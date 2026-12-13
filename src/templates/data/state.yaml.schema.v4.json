@@ -115,8 +115,9 @@
       "properties": {
         "project":         { "type": "string" },
         "active_epic":     { "type": ["integer", "null"], "minimum": 0 },
-        "umbrella_branch": { "type": ["string", "null"] },
-        "mode":            { "type": "string", "enum": ["parallel", "sequential"] },
+        "umbrella_branch":     { "type": ["string", "null"] },
+        "scope_change_active": { "type": "boolean" },
+        "mode":                { "type": "string", "enum": ["parallel", "sequential"] },
         "stack_order":     { "type": "array", "items": { "type": "string" } },
         "shared_worktree": { "type": ["string", "null"] },
         "stories": {

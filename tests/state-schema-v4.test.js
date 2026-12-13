@@ -205,4 +205,39 @@ describe('state.yaml.schema.v4 — provider-shape latitude on ticket_sync', () =
     };
     expect(validate(state), JSON.stringify(validate.errors, null, 2)).toBe(true);
   });
+
+  it('accepts sprint.scope_change_active boolean (#77)', () => {
+    const state = getSeededState();
+    state.sprint.scope_change_active = true;
+    expect(validate(state), JSON.stringify(validate.errors, null, 2)).toBe(true);
+    state.sprint.scope_change_active = false;
+    expect(validate(state), JSON.stringify(validate.errors, null, 2)).toBe(true);
+  });
+
+  it('accepts aped-ux step-07 state shape and aped-arch step-09 ID arrays (#77, #81)', () => {
+    const state = getSeededState();
+    state.pipeline.phases.ux = {
+      status: 'done',
+      output: 'docs/aped/ux/',
+    };
+    state.pipeline.phases.architecture = {
+      status: 'done',
+      output: 'docs/aped/architecture.md',
+      watch_items: ['W-1', 'W-2'],
+      residual_gaps: ['G-1'],
+      epic_zero_stories: ['E0.1'],
+    };
+    expect(validate(state), JSON.stringify(validate.errors, null, 2)).toBe(true);
+  });
+
+  it('rejects integer watch_items / residual_gaps / epic_zero_stories (#81)', () => {
+    const state = getSeededState();
+    state.pipeline.phases.architecture = {
+      status: 'done',
+      watch_items: 2,
+      residual_gaps: 1,
+      epic_zero_stories: 3,
+    };
+    expect(validate(state)).toBe(false);
+  });
 });

@@ -64,10 +64,58 @@ function buildSkillIndex() {
   return lines.join('\n');
 }
 
+// Shared runtime output_path resolver snippet (issue #75). Sources
+// <apedDir>/scripts/lib-output-path.sh when present, with an inline sed
+// fallback so standalone single-script unit tests also honour config.yaml.
+function resolveOutputPathSnippet(a, o, rootVar = 'PROJECT_ROOT') {
+  return `if [[ -f "\$${rootVar}/${a}/scripts/lib-output-path.sh" ]]; then
+  # shellcheck disable=SC1091
+  source "\$${rootVar}/${a}/scripts/lib-output-path.sh"
+  OUTPUT_PATH=\$(aped_resolve_output_path "\$${rootVar}" "${o}")
+else
+  OUTPUT_PATH="${o}"
+  if [[ -f "\$${rootVar}/${a}/config.yaml" ]]; then
+    _aped_op=\$(sed -n 's/^[[:space:]]*output_path:[[:space:]]*//p' "\$${rootVar}/${a}/config.yaml" 2>/dev/null | head -n 1 | sed 's/[[:space:]]*#.*\$//' | tr -d "\\"'[:space:]")
+    _aped_op="\${_aped_op%/}"
+    [[ -n "\$_aped_op" ]] && OUTPUT_PATH="\$_aped_op"
+  fi
+fi`;
+}
+
 export function scripts(c) {
   const a = c.apedDir;
   const o = c.outputDir;
   return [
+    {
+      path: `${a}/scripts/lib-output-path.sh`,
+      executable: true,
+      content: `#!/usr/bin/env bash
+# APED shared helper — resolve output_path from ${a}/config.yaml.
+# Falls back to the scaffold-time default when config.yaml or output_path is absent.
+# Usage:
+#   source "\$PROJECT_ROOT/${a}/scripts/lib-output-path.sh"
+#   OUTPUT_PATH=\$(aped_resolve_output_path "\$PROJECT_ROOT" "${o}")
+
+aped_resolve_output_path() {
+  local root="\${1:-.}"
+  local fallback="\${2:-${o}}"
+  local cfg="\$root/${a}/config.yaml"
+  local val=""
+  if [[ -f "\$cfg" ]]; then
+    if command -v yq >/dev/null 2>&1; then
+      val=\$(yq eval '.output_path // ""' "\$cfg" 2>/dev/null || echo "")
+      [[ "\$val" == "null" ]] && val=""
+    fi
+    if [[ -z "\$val" ]]; then
+      val=\$(sed -n 's/^[[:space:]]*output_path:[[:space:]]*//p' "\$cfg" 2>/dev/null | head -n 1 | sed 's/[[:space:]]*#.*\$//' | tr -d "\\"'[:space:]")
+    fi
+  fi
+  val="\${val%/}"
+  [[ -n "\$val" ]] || val="\${fallback%/}"
+  printf '%s' "\$val"
+}
+`,
+    },
     {
       path: `${a}/aped-analyze/scripts/validate-brief.sh`,
       executable: true,
@@ -987,22 +1035,22 @@ for file in "\${REQUIRED_FILES[@]}"; do
   fi
 done
 
-# Check design-spec.md has required sections
+# Check design-spec.md has required content (tokens, typography, UI library, breakpoints)
 if [[ -f "$UX_DIR/design-spec.md" ]]; then
-  SPEC_SECTIONS=(
-    "## Tech Stack"
-    "## Architecture"
-    "## Conventions"
-    "## Dependencies"
-  )
-
-  # Reuse pattern: check for sections about design tokens and UI library
-  if ! grep -q "color\\|Color\\|palette\\|token" "$UX_DIR/design-spec.md" 2>/dev/null; then
+  if ! grep -qiE "color|colour|palette|token" "$UX_DIR/design-spec.md" 2>/dev/null; then
     ISSUES+=("MISSING CONTENT: design-spec.md has no color/token definitions")
   fi
 
-  if ! grep -q "typography\\|Typography\\|font\\|Font" "$UX_DIR/design-spec.md" 2>/dev/null; then
+  if ! grep -qiE "typography|font|police" "$UX_DIR/design-spec.md" 2>/dev/null; then
     ISSUES+=("MISSING CONTENT: design-spec.md has no typography definitions")
+  fi
+
+  if ! grep -qiE "ui library|component library|shadcn|radix|mui|chakra|mantine|ant design|custom|biblioth" "$UX_DIR/design-spec.md" 2>/dev/null; then
+    ISSUES+=("MISSING CONTENT: design-spec.md does not declare a UI library (or custom)")
+  fi
+
+  if ! grep -qiE "breakpoint|responsive|viewport|375|768|1440" "$UX_DIR/design-spec.md" 2>/dev/null; then
+    ISSUES+=("MISSING CONTENT: design-spec.md has no responsive breakpoint definitions")
   fi
 fi
 
@@ -1284,7 +1332,7 @@ fi
 set -euo pipefail
 
 usage() {
-  echo "Usage: \$0 --worktree <path> --story <key> --ticket <id> --branch <ref> [--mode parallel|sequential] [--project-root <path>]" >&2
+  echo "Usage: \$0 --worktree <path> --story <key> --ticket <id> --branch <ref> [--mode parallel|sequential] [--project-root <path>] [--umbrella <ref>]" >&2
 }
 
 WORKTREE=""
@@ -1293,15 +1341,17 @@ TICKET_ID=""
 BRANCH_NAME=""
 SPRINT_MODE="parallel"
 PROJECT_ROOT=""
+UMBRELLA_BRANCH=""
 
 while [[ \$# -gt 0 ]]; do
   case "\$1" in
-    --worktree)     WORKTREE="\${2:-}";     shift 2 ;;
-    --story)        STORY_KEY="\${2:-}";    shift 2 ;;
-    --ticket)       TICKET_ID="\${2:-}";    shift 2 ;;
-    --branch)       BRANCH_NAME="\${2:-}";  shift 2 ;;
-    --mode)         SPRINT_MODE="\${2:-}";  shift 2 ;;
-    --project-root) PROJECT_ROOT="\${2:-}"; shift 2 ;;
+    --worktree)     WORKTREE="\${2:-}";        shift 2 ;;
+    --story)        STORY_KEY="\${2:-}";       shift 2 ;;
+    --ticket)       TICKET_ID="\${2:-}";       shift 2 ;;
+    --branch)       BRANCH_NAME="\${2:-}";     shift 2 ;;
+    --mode)         SPRINT_MODE="\${2:-}";     shift 2 ;;
+    --project-root) PROJECT_ROOT="\${2:-}";    shift 2 ;;
+    --umbrella)     UMBRELLA_BRANCH="\${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown arg: \$1" >&2; usage; exit 1 ;;
   esac
@@ -1358,7 +1408,8 @@ ticket: \$TICKET_ID
 branch: \$BRANCH_NAME
 project_root: \$PROJECT_ROOT
 sprint_mode: \$SPRINT_MODE
-created_at: \$(date -u +%Y-%m-%dT%H:%M:%SZ)
+\${UMBRELLA_BRANCH:+umbrella_branch: \$UMBRELLA_BRANCH
+}created_at: \$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
 
 printf '%s\\n' "\$MARKER_PATH"
@@ -1411,13 +1462,20 @@ if [[ ! -d "\$PROJECT_ROOT/.git" ]] && ! git -C "\$PROJECT_ROOT" rev-parse --git
   exit 2
 fi
 
+${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
+STATE_FILE_TMP="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
+CONFIG_FILE_TMP="\$PROJECT_ROOT/${a}/config.yaml"
+UMBRELLA_BRANCH=""
+if command -v yq >/dev/null 2>&1 && [[ -f "\$STATE_FILE_TMP" ]]; then
+  UMBRELLA_BRANCH=\$(yq eval '.sprint.umbrella_branch // ""' "\$STATE_FILE_TMP" 2>/dev/null || echo "")
+  [[ "\$UMBRELLA_BRANCH" == "null" ]] && UMBRELLA_BRANCH=""
+fi
+
 # Resolve BASE_REF when not given on the command line. Read state.yaml first
 # (sprint umbrella wins) then config.yaml.base_branch, then HEAD.
 if [[ -z "\$BASE_REF" ]]; then
-  STATE_FILE_TMP="\$PROJECT_ROOT/${o}/state.yaml"
-  CONFIG_FILE_TMP="\$PROJECT_ROOT/${a}/config.yaml"
-  if command -v yq >/dev/null 2>&1 && [[ -f "\$STATE_FILE_TMP" ]]; then
-    BASE_REF=\$(yq eval '.sprint.umbrella_branch // ""' "\$STATE_FILE_TMP" 2>/dev/null || echo "")
+  if [[ -n "\$UMBRELLA_BRANCH" ]]; then
+    BASE_REF="\$UMBRELLA_BRANCH"
   fi
   if [[ -z "\$BASE_REF" || "\$BASE_REF" == "null" ]]; then
     if command -v yq >/dev/null 2>&1 && [[ -f "\$CONFIG_FILE_TMP" ]]; then
@@ -1446,8 +1504,6 @@ BRANCH_NAME="feature/\${TICKET_ID}-\${STORY_KEY}"
 SPRINT_MODE="parallel"
 SHARED_WORKTREE=""
 if command -v yq >/dev/null 2>&1; then
-  STATE_FILE_TMP="\$PROJECT_ROOT/${o}/state.yaml"
-  CONFIG_FILE_TMP="\$PROJECT_ROOT/${a}/config.yaml"
   if [[ -f "\$STATE_FILE_TMP" ]]; then
     m=\$(yq eval '.sprint.mode // ""' "\$STATE_FILE_TMP" 2>/dev/null || echo "")
     [[ -n "\$m" && "\$m" != "null" ]] && SPRINT_MODE="\$m"
@@ -1562,6 +1618,7 @@ bash "\$PROJECT_ROOT/${a}/scripts/write-worktree-marker.sh" \\
   --branch       "\$BRANCH_NAME" \\
   --mode         "\$SPRINT_MODE" \\
   --project-root "\$PROJECT_ROOT" \\
+  \${UMBRELLA_BRANCH:+--umbrella "\$UMBRELLA_BRANCH"} \\
   >/dev/null
 
 bash "\$PROJECT_ROOT/${a}/scripts/log.sh" worktree_created \\
@@ -1812,7 +1869,8 @@ STALE_LOCK_SECONDS=\${APED_STALE_LOCK_SECONDS:-300}
 LOCK_TIMEOUT_SECONDS=\${APED_LOCK_TIMEOUT_SECONDS:-5}
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-STATE_FILE="\$PROJECT_ROOT/${o}/state.yaml"
+${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
+STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
 LOCK_DIR="\$PROJECT_ROOT/${a}/.state.lock"
 BACKUP_FILE="\$PROJECT_ROOT/${a}/state.yaml.backup"
 
@@ -2051,7 +2109,7 @@ append_correction() {
   local schema_v
   schema_v=\$(yq eval '.schema_version // 1' "\$STATE_FILE" 2>/dev/null || echo 1)
   schema_v=\${schema_v%.0}
-  if [[ "\$schema_v" == "1" ]]; then
+  if ! [[ "\$schema_v" =~ ^[0-9]+\$ ]] || (( schema_v < 2 )); then
     echo "ERROR: append-correction requires state.yaml schema v2 or later (current: v\$schema_v). Run \\\`bash \$(dirname "\$0")/migrate-state.sh\\\` to migrate first, or — on legacy 3.x scaffolds — append directly to the top-level \\\`corrections:\\\` array in state.yaml until you upgrade." >&2
     return 3
   fi
@@ -2111,7 +2169,7 @@ append_correction() {
         }
       ' "\$cfg" 2>/dev/null)
     fi
-    [[ -z "\$corrections_path" ]] && corrections_path="${o}/state-corrections.yaml"
+    [[ -z "\$corrections_path" ]] && corrections_path="\$OUTPUT_PATH/state-corrections.yaml"
   fi
 
   local corrections_abs="\$PROJECT_ROOT/\$corrections_path"
@@ -2307,7 +2365,8 @@ set -u
 set -o pipefail
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-STATE_FILE="\$PROJECT_ROOT/${o}/state.yaml"
+${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
+STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
 BACKUP_FILE="\$PROJECT_ROOT/${a}/state.yaml.backup"
 
 if [[ ! -f "\$STATE_FILE" ]]; then
@@ -2519,7 +2578,8 @@ exit 0
 set -uo pipefail
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-STATE_FILE="\$PROJECT_ROOT/${o}/state.yaml"
+${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
+STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
 WRITE_MODE="false"
 
 if [[ "\${1:-}" == "--write" ]]; then
@@ -3198,7 +3258,8 @@ esac
 set -uo pipefail
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-STATE_FILE="\$PROJECT_ROOT/${o}/state.yaml"
+${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
+STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
 APED_DIR_ABS="\$PROJECT_ROOT/${a}"
 
 if [[ ! -f "\$STATE_FILE" ]]; then
@@ -3225,7 +3286,7 @@ fi
 
 # Read state.corrections_path from config.yaml — returns default if absent.
 read_corrections_path() {
-  local default="${o}/state-corrections.yaml"
+  local default="\$OUTPUT_PATH/state-corrections.yaml"
   local cfg=""
   for candidate in "\$APED_DIR_ABS/config.yaml" "\$PROJECT_ROOT/.aped/config.yaml"; do
     if [[ -f "\$candidate" ]]; then cfg="\$candidate"; break; fi
@@ -3255,7 +3316,7 @@ migrate_v1_to_v2() {
   local corrections_path
   corrections_path=\$(read_corrections_path)
   local corrections_abs="\$PROJECT_ROOT/\$corrections_path"
-  local backup="\$PROJECT_ROOT/${o}/state.yaml.pre-v2-migration.bak"
+  local backup="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml.pre-v2-migration.bak"
 
   echo "Migrating state.yaml schema 1 → 2 (extracting corrections to \$corrections_path)..." >&2
 
@@ -3400,7 +3461,7 @@ migrate_v2_to_v3() {
     return 4
   fi
 
-  local backup="\$PROJECT_ROOT/${o}/state.yaml.pre-v3-migration.bak"
+  local backup="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml.pre-v3-migration.bak"
   echo "Migrating state.yaml schema 2 → 3 (extracting sprint.parallel_limit / sprint.review_limit to config.yaml)..." >&2
 
   # 1. Backup before any mutation.
@@ -3477,7 +3538,7 @@ migrate_v3_to_v4() {
     return 3
   fi
 
-  local backup="\$PROJECT_ROOT/${o}/state.yaml.pre-v4-migration.bak"
+  local backup="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml.pre-v4-migration.bak"
   echo "Migrating state.yaml schema 3 → 4 (seeding sprint.mode, sprint.stack_order)..." >&2
 
   if ! cp -f "\$STATE_FILE" "\$backup"; then
@@ -3567,7 +3628,8 @@ if [[ "\${1:-}" == "--format" ]]; then
 fi
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-STATE_FILE="\$PROJECT_ROOT/${o}/state.yaml"
+${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
+STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
 [[ -f "\$STATE_FILE" ]] || { echo "ERROR: \$STATE_FILE not found" >&2; exit 3; }
 
 declare -a ENTRIES=()
@@ -3687,7 +3749,8 @@ KEY="\${2:-}"
 }
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-STATE_FILE="\$PROJECT_ROOT/${o}/state.yaml"
+${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
+STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
 APED_DIR="\$PROJECT_ROOT/${a}"
 CONFIG_FILE="\$APED_DIR/config.yaml"
 
@@ -3715,7 +3778,7 @@ WORKTREE=\$(field_for_story "\$KEY" "worktree" || true)
   exit 3
 }
 
-STORY_FILE="\$WORKTREE/${o}/stories/\${KEY}.md"
+STORY_FILE="\$WORKTREE/\$OUTPUT_PATH/stories/\${KEY}.md"
 
 check_story_ready() {
   [[ -f "\$STORY_FILE" ]] || { fail "story file missing at \$STORY_FILE"; return; }
@@ -3732,7 +3795,7 @@ check_story_ready() {
   fi
 
   # Story file must be committed on the worktree's branch.
-  if ! git -C "\$WORKTREE" log --oneline -- "${o}/stories/\${KEY}.md" 2>/dev/null | grep -q .; then
+  if ! git -C "\$WORKTREE" log --oneline -- "\$OUTPUT_PATH/stories/\${KEY}.md" 2>/dev/null | grep -q .; then
     fail "story file is not committed on the feature branch"
   fi
 
@@ -3928,7 +3991,8 @@ acquire_lock() {
 }
 
 CONFIG_FILE="\$MAIN_ROOT/${a}/config.yaml"
-STATE_FILE="\$MAIN_ROOT/${o}/state.yaml"
+${resolveOutputPathSnippet(a, o, 'MAIN_ROOT')}
+STATE_FILE="\$MAIN_ROOT/\$OUTPUT_PATH/state.yaml"
 INBOX_DIR="\$MAIN_ROOT/${a}/checkins"
 LOCK_FILE="\$INBOX_DIR/.lock"
 

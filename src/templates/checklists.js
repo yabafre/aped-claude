@@ -28,7 +28,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **last-test-exit cache** updated (.aped/.last-test-exit = 0)
 - [ ] **Story file Dev Agent Record** filled (NO Review Record — that's aped-review's territory)
 - [ ] **Story file status** updated to review (not still ready-for-dev)
-- [ ] **state.yaml updated** (pipeline.phases.dev.status = complete)
+- [ ] **state.yaml updated** (pipeline.phases.dev.status = done)
 - [ ] **Ticket synced** (if ticket_system != none: status → In Review, comment with summary)
 - [ ] **PR created** with link to story (only in classic solo mode without sprint umbrella)
 - [ ] **dev-done check-in posted** (worktree/parallel-sprint mode only)
@@ -87,7 +87,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **oracle-prd.sh** passed (0 ERROR lines)
 - [ ] **FR count** ≥ 10 (per validate-prd.sh)
 - [ ] **No anti-pattern words** (easy, intuitive, fast, simple, etc.)
-- [ ] **state.yaml updated** (pipeline.phases.prd.status = complete)
+- [ ] **state.yaml updated** (pipeline.phases.prd.status = done)
 - [ ] **NFRs** have measurable thresholds (not "should be performant")
 `,
     },
@@ -100,7 +100,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **Every PRD FR** referenced in at least one component
 - [ ] **Every component** has Owner + Tech stack
 - [ ] **ADR section** present with at least one decision
-- [ ] **state.yaml updated** (pipeline.phases.arch.status = complete)
+- [ ] **state.yaml updated** (pipeline.phases.architecture.status = done)
 `,
     },
     {
@@ -111,7 +111,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **oracle-epics.sh** passed (0 ERROR lines)
 - [ ] **Every PRD FR** covered by at least one epic
 - [ ] **Every epic** has ≥ 1 story with a key
-- [ ] **state.yaml updated** (pipeline.phases.epics.status = complete)
+- [ ] **state.yaml updated** (pipeline.phases.epics.status = done)
 - [ ] **Story keys** follow format: epicN-storyN-slug
 `,
     },
@@ -123,7 +123,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **Screen inventory** present with ≥ 3 screens
 - [ ] **Components list** present with ≥ 3 components
 - [ ] **User flows** documented for each critical path
-- [ ] **state.yaml updated** (pipeline.phases.ux.status = complete)
+- [ ] **state.yaml updated** (pipeline.phases.ux.status = done)
 `,
     },
     {
@@ -134,7 +134,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **Umbrella PR created** (if sprint mode)
 - [ ] **CI green** on umbrella/main
 - [ ] **Tickets closed** (all sprint tickets → Done)
-- [ ] **state.yaml updated** (pipeline.phases.ship.status = complete)
+- [ ] **state.yaml updated** (pipeline.phases.ship.status = done)
 - [ ] **CHANGELOG updated** (if applicable)
 `,
     },
@@ -178,7 +178,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **Analysis file written** to {{OUTPUT_DIR}}/
 - [ ] **Existing codebase scanned** (if brownfield)
 - [ ] **Dependencies identified**
-- [ ] **state.yaml updated** (pipeline.phases.analyze.status = complete)
+- [ ] **state.yaml updated** (pipeline.phases.analyze.status = done)
 `,
     },
     {
@@ -209,7 +209,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **Retro report written** to {{OUTPUT_DIR}}/
 - [ ] **Lessons extracted** (what went well / what didn't / action items)
 - [ ] **Action items** have owners and deadlines
-- [ ] **state.yaml updated** (pipeline.phases.retro.status = complete)
+- [ ] **state.yaml updated** (pipeline.phases.retro.status = done)
 `,
     },
     {
