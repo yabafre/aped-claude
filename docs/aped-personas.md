@@ -188,7 +188,7 @@ Invoked by the **Story Leader** (the implementer persona, no specific name — u
 
 ### Architecture Council — councils now persist to state.yaml (since 3.12.0)
 
-When the Architecture Council (Winston / Lena / Raj / Nina / Maya) is dispatched, the verdict now persists to `state.yaml` under `pipeline.phases.architecture.councils_dispatched: [{id, subject, specialists, verdict}]`. ADRs persist as `pipeline.phases.architecture.adrs: [{id, subject, path, author}]`. Watch items, residual gaps, and Epic 0 stories are recorded as counts. Tooling can rely on these without re-parsing `architecture.md`.
+When the Architecture Council (Winston / Lena / Raj / Nina / Maya) is dispatched, the verdict now persists to `state.yaml` under `pipeline.phases.architecture.councils_dispatched: [{id, subject, specialists, verdict}]`. ADRs persist as `pipeline.phases.architecture.adrs: [{id, subject, path, author}]`. Watch items, residual gaps, and Epic 0 stories are recorded as string ID arrays (`["W-1", …]`, `["G-1", …]`, `["E0.1", …]`; counts via `.length`). Tooling can rely on these without re-parsing `architecture.md`.
 
 ### Tool surface update
 

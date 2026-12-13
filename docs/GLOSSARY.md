@@ -28,7 +28,7 @@ Last updated: v6.11.0.
 
 **FR / NFR** — Functional / Non-Functional Requirement, bullets under `## Functional Requirements` / `## Non-Functional Requirements` in `prd.md`. Cohort-3 schema accepts `FR1:`, `FR-1:`, and `**FR-1:**` forms.
 
-**E0.x story** — Epic Zero story: foundation work surfaced by the arch process and tracked under `## Phase 8 — Epic Zero` in `architecture.md`. Counted into `state.yaml.pipeline.phases.architecture.epic_zero_stories`.
+**E0.x story** — Epic Zero story: foundation work surfaced by the arch process and tracked under `## Phase 8 — Epic Zero` in `architecture.md`. Recorded as an ID array in `state.yaml.pipeline.phases.architecture.epic_zero_stories`.
 
 **W-item / G-item** — Watch item (W) and Residual gap (G), recorded under `## Phase 6 — Watch Items` and `## Phase 7 — Residual Gaps` in `architecture.md` (since 6.11.0). Counted into the matching state.yaml arrays.
 

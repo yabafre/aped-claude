@@ -261,7 +261,7 @@ Cumulative changes from Tier 4 (3.11.0) and Tier 5+6 (3.12.0). Only deltas from 
 - 🛡️ **Spec-reviewer dispatch** (since 3.12.0) — calibration: screen/flow inconsistency, missing component inventory entries, accessibility gaps (focus order, aria-labels, contrast tokens, touch targets ≥44pt), viewport assumptions explicit.
 
 ### `aped-arch`
-- 📊 **State.yaml structured records** (since 3.12.0): writes `pipeline.phases.architecture.{mode, councils_dispatched, adrs, watch_items, residual_gaps, epic_zero_stories}`. Council verdicts persisted as `[{id, subject, specialists, verdict}]`; ADRs as `[{id, subject, path, author}]`. Tooling can rely on these counts.
+- 📊 **State.yaml structured records** (since 3.12.0): writes `pipeline.phases.architecture.{mode, councils_dispatched, adrs, watch_items, residual_gaps, epic_zero_stories}`. Council verdicts persisted as `[{id, subject, specialists, verdict}]`; ADRs as `[{id, subject, path, author}]`; watch items, residual gaps, and Epic 0 stories as string ID arrays (`["W-1", …]`, `["G-1", …]`, `["E0.1", …]`).
 
 ### `aped-epics`
 - 🛡️ **Spec-reviewer dispatch** (since 3.12.0) — calibration: story granularity (split / merge), orphan FRs (no story covers them), `depends_on` cycles, FR-coverage gap vs PRD.

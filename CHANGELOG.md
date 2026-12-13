@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`.aped/scripts/lib-output-path.sh` shared runtime resolver (#75).** All 8 state/sprint scripts (`sync-state.sh`, `validate-state.sh`, `sprint-dispatch.sh`, `migrate-state.sh`, `check-active-worktrees.sh`, `check-auto-approve.sh`, `checkin.sh`, `digest-state.sh`) and both hooks (`guardrail.sh`, `upstream-lock.sh`) now resolve `output_path` from `.aped/config.yaml` at runtime (defaulting to the scaffold-time `outputDir` when absent), fixing non-default layouts such as `output_path: docs`.
+- **`write-worktree-marker.sh --umbrella <ref>` (#75).** `sprint-dispatch.sh` now propagates `sprint.umbrella_branch` into the worktree marker so worktree sessions always know the sprint umbrella branch.
+
+### Fixed
+
+- **`upstream-lock.sh` false positives (#76).** Scoped the in-progress check strictly to `sprint.stories.*.status == "in-progress"` (via `yq` with an `awk` fallback) and ignored comment lines for `scope_change_active`. Fresh scaffolds and in-progress phases such as `aped-arch` no longer lock themselves out of writing upstream docs.
+- **`state.yaml` schema v3/v4 drift (#77, #81).** Added `sprint.scope_change_active` (boolean) to `state.yaml.schema.v3.json` and `v4.json`, dropped non-schema `preview` / `design_system` fields from `aped-ux` step 07 fallback state (they live in `design-spec.md`), and updated `aped-arch` step 09 (plus docs) to write `watch_items`, `residual_gaps`, and `epic_zero_stories` as string ID arrays (`["W-1", …]`, `[]` when empty) matching schema v4.
+- **Squash-merge sprint pipeline fixes (#75).** `aped-ship` Integration Check now respects `merged_into_umbrella: true` and checks merged PRs instead of false-halting on squash-merged / deleted local branches; `aped-lead` strips divergent worktree `state.yaml` changes from story branches before `gh pr merge --squash`; `aped-review` resolves `sprint.umbrella_branch` from the worktree marker or main worktree's `state.yaml` and halts if empty.
+- **`sync-state.sh append-correction` schema guard (#66).** Hardened the v2+ check to a numeric `< 2` comparison.
+- **Completion checklists alignment (#78).** Standardized all checklists in `src/templates/checklists.js` to `status = done` and `pipeline.phases.architecture.status = done`.
+- **`aped-ux` workflow & validator polish (#79).** Moved `lint-placeholders.sh`, inline self-review, and `spec-reviewer` dispatch from step 06 to step 07 (after the 4 spec files are written); removed dead `SPEC_SECTIONS` in `validate-ux.sh` and added UI library + breakpoint checks; switched step 03 to non-interactive `npx shadcn@latest init -y -t vite -b radix -p nova --no-monorepo < /dev/null`.
+- **Non-English `document_output_language` vs schema-pinned headings (#80).** Clarified across `aped-arch`, `aped-prd`, `aped-epics`, and `aped-story` that schema-pinned `##`/`###` skeleton headings stay verbatim in English while section bodies follow `{document_output_language}`, and clarified bold-label formatting (no `###` sub-headings) for `aped-arch` Phase 1.
+
 ## [6.14.0] - 2026-06-04
 
 ### **Codex is now a first-class scaffold target, not a broken symlink.**
