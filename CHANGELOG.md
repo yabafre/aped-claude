@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.14.1] - 2026-12-13
+
 ### Added
 
 - **`.aped/scripts/lib-output-path.sh` shared runtime resolver (#75).** All 8 state/sprint scripts (`sync-state.sh`, `validate-state.sh`, `sprint-dispatch.sh`, `migrate-state.sh`, `check-active-worktrees.sh`, `check-auto-approve.sh`, `checkin.sh`, `digest-state.sh`) and both hooks (`guardrail.sh`, `upstream-lock.sh`) now resolve `output_path` from `.aped/config.yaml` at runtime (defaulting to the scaffold-time `outputDir` when absent), fixing non-default layouts such as `output_path: docs`.
