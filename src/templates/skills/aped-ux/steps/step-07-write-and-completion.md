@@ -3,6 +3,7 @@ step: 7
 reads:
   - "{{APED_DIR}}/skills/aped-skills/checklist-ux.md"
   - "{{APED_DIR}}/aped-ux/scripts/validate-ux.sh"
+  - "{{APED_DIR}}/scripts/lint-placeholders.sh"
 writes:
   - "{{OUTPUT_DIR}}/ux/design-spec.md"
   - "{{OUTPUT_DIR}}/ux/screen-inventory.md"
@@ -10,20 +11,22 @@ writes:
   - "{{OUTPUT_DIR}}/ux/flows.md"
   - "state.yaml#pipeline.phases.ux"
   - "mcp/aped_state.advance"
+  - "subagent/spec-reviewer"
 mutates_state: true
 ---
 
-# Step 7: Write UX Spec, Validate, Update State, Completion Gate
+# Step 7: Write UX Spec, Lint, Review, Validate, Update State, Completion Gate
 
 ## MANDATORY EXECUTION RULES (READ FIRST):
 
 - 🛑 The preview app stays at `{{OUTPUT_DIR}}/ux-preview/` — it's the live source of truth
+- 🛑 Spec-reviewer dispatched AFTER the 4 spec files are written and self-review passes; HALT on persistent NACK
 - 🛑 BEFORE declaring complete, Read `{{APED_DIR}}/skills/aped-skills/checklist-ux.md` fresh
 - 🚫 Do NOT auto-chain `aped-arch` or `aped-epics` — the user decides
 
 ## YOUR TASK
 
-Write the 4-file UX spec, run validation, update state.yaml, walk the completion gate.
+Write the 4-file UX spec, run placeholder lint + inline self-review + spec-reviewer, run `validate-ux.sh`, update state.yaml, walk the completion gate.
 
 ## OUTPUT — 4 FILES
 
@@ -38,6 +41,71 @@ mkdir -p {{OUTPUT_DIR}}/ux
 
 The preview app at `{{OUTPUT_DIR}}/ux-preview/` IS the source of truth for downstream skills. Use React Grab to inspect it rather than static screenshots.
 
+## INLINE SELF-REVIEW (after the 4 spec files are written)
+
+1. **Placeholder lint** — loop over `{{OUTPUT_DIR}}/ux/`:
+   ```bash
+   for f in {{OUTPUT_DIR}}/ux/*.md; do
+     bash {{APED_DIR}}/scripts/lint-placeholders.sh "$f" || exit 1
+   done
+   ```
+   Every file must exit 0; abort on first failure and present output.
+2. **Screen/flow consistency** — every screen referenced by a flow exists; every flow only references existing screens.
+3. **Component inventory complete** — every component used in a screen mock appears in components inventory with props and states.
+4. **Accessibility check** — focus order matches visual order; icon buttons have `aria-label`; semantic tokens (not hardcoded) used; touch targets ≥44×44pt.
+5. **Viewport assumptions explicit** — spec names breakpoints supported (e.g. 375 / 768 / 1440) and what changes per breakpoint.
+
+If issues, fix inline. No re-review.
+
+## SPEC-REVIEWER DISPATCH
+
+Use the `Agent` tool (`subagent_type: "general-purpose"`) with this verbatim prompt (substitute `[ARTEFACT_FILE_PATH]` with `{{OUTPUT_DIR}}/ux/design-spec.md` and mention the sibling files in `{{OUTPUT_DIR}}/ux/`):
+
+```
+You are a spec document reviewer. Verify this UX spec is complete and ready for planning.
+
+**Spec to review:** [ARTEFACT_FILE_PATH]
+
+## What to Check
+
+| Category | What to Look For |
+|----------|------------------|
+| Completeness | TODOs, placeholders, missing screens referenced by flows, missing component entries |
+| Consistency | Screen/flow mismatches, components in mocks but absent from inventory |
+| Clarity | Screens whose purpose can't be inferred from the spec alone |
+| Accessibility | Focus order gaps, missing aria-labels, hardcoded colors instead of semantic tokens |
+| YAGNI | Screens or components no flow or FR requires |
+
+Approve unless serious gaps would lead to a flawed implementation.
+
+## Output Format
+
+## Spec Review
+
+**Status:** Approved | Issues Found
+
+**Issues (if any):**
+- [Section X]: [specific issue]
+
+**Recommendations (advisory):** ...
+```
+
+When the reviewer returns:
+- **Approved** → proceed to `validate-ux.sh` below.
+- **Issues Found** → fix flagged issues inline (or `[O]verride` with reason), then re-dispatch ONCE. If second pass still flags, HALT and present to user.
+
+## SELF-REVIEW CHECKLIST
+
+Each `[ ]` must flip to `[x]` or HALT.
+
+- [ ] **Placeholder lint** — all `ux/*.md` files exit 0.
+- [ ] **Design tokens declared** — colour, typography, spacing scales explicitly listed.
+- [ ] **Screen → flow** — every screen has at least one flow that references it.
+- [ ] **Component inventory complete** — every component used in a screen mock appears in inventory.
+- [ ] **PRD FR coverage** — every PRD FR with a UI surface has at least one mocked screen.
+- [ ] **No lorem ipsum** — every mock uses real or realistic content drawn from the PRD.
+- [ ] **Spec-reviewer dispatched** — Approved (or `[O]verride` recorded).
+
 ## VALIDATION
 
 ```bash
@@ -50,7 +118,7 @@ If validation fails: fix missing files or content and re-validate.
 
 **Prefer MCP**: `aped_state.advance(phase: "ux", status: "done")`.
 
-**Fallback**: edit `{{OUTPUT_DIR}}/state.yaml`:
+**Fallback**: edit `{{OUTPUT_DIR}}/state.yaml` (preview path and design-system details live in `{{OUTPUT_DIR}}/ux/design-spec.md`, not in `state.yaml`, per schema v4):
 
 ```yaml
 pipeline:
@@ -59,10 +127,6 @@ pipeline:
     ux:
       status: "done"
       output: "{{OUTPUT_DIR}}/ux/"
-      preview: "{{OUTPUT_DIR}}/ux-preview/"
-      design_system:
-        ui_library: "{library}"
-        tokens: "{{OUTPUT_DIR}}/ux-preview/src/tokens/"
 ```
 
 ## NEXT-STEP MESSAGE
