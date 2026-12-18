@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Strict TypeScript + Zod + `tsup` runtime engine (`src/runtime/*.ts` → `dist/runtime/aped-rt.mjs`).** Zero-dependency bundled CLI scaffolded at `.aped/scripts/aped-rt.mjs` providing 10 deterministic engines: `state` (Beads-inspired conflict-free per-story `.jsonl` event logs + DAG readiness), `custom-config` (5-layer `.aped/custom/*.toml` overrides with git worktree fallback), `render-skill` (JIT dead-branch elimination + content-addressed snapshots), `progress` (document-as-state `<!-- open -->` gate), `spec-lint` (EARS + ASD-STE100 + placeholders), `ui-lint` (anti-slop CSS/JSX/Tailwind + A11y linter), `merge-findings` (root-cause deduplication with multi-lens provenance), `git-evidence` (measure-vs-judge churn/merge split), `recon-citations` (`path:line (symbol) @ sha` verification + staleness), and `find-polluter` (cross-platform test-polluter bisector).
+- **New CLI subcommands:** `aped-method rt <cmd>`, `aped-method audit-harness` (audits `CLAUDE.md`/`AGENTS.md` line budget, permissions hygiene, `safe-bash`, and custom TOML validity), and `aped-method add-design-skills` (`skills.sh` composition bridge for `unslop`, `ui-taste`, `frontend-design`, `web-design-guidelines`, `impeccable`).
+- **5-layer customization starter (`.aped/custom/README.md`, `.aped/custom/rules.toml`)**, preserved across `--update` and protected from orphan cleanup alongside `.aped/render/`.
+- **Windows / non-symlink `--copy` skill deployment mode** (`copySkills` / `copy-dir`).
+
+### Security
+
+- **Security-First default guardrails.** Replaced blanket shell wildcards (`Bash(bash:*)`, `Bash(node:*)`, `Bash(python3:*)`) in default `.claude/settings.local.json` with scoped allowlists and promoted `safe-bash.js` (`PreToolUse` on `Bash`) into core guardrails.
+
 ## [6.14.2] - 2026-12-18
 
 ### Fixed

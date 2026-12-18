@@ -1866,7 +1866,7 @@ printf '%s\\n' "\$JSON" >> "\$LOG_FILE" 2>/dev/null || {
 set -euo pipefail
 
 STALE_LOCK_SECONDS=\${APED_STALE_LOCK_SECONDS:-300}
-LOCK_TIMEOUT_SECONDS=\${APED_LOCK_TIMEOUT_SECONDS:-5}
+LOCK_TIMEOUT_SECONDS=\${APED_LOCK_TIMEOUT_SECONDS:-15}
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 ${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
@@ -1894,10 +1894,17 @@ lock_age_seconds() {
 
 stat_mtime() {
   local target="\$1"
-  local now mtime
+  local now mtime=""
   now=\$(date +%s)
-  # Linux: stat -c; macOS/BSD: stat -f
-  mtime=\$(stat -c %Y "\$target" 2>/dev/null || stat -f %m "\$target" 2>/dev/null || echo "\$now")
+  # Detect GNU vs BSD stat cleanly (never invoke GNU \`stat -f\`, which means --file-system).
+  if stat --version >/dev/null 2>&1; then
+    mtime=\$(stat -c %Y "\$target" 2>/dev/null || true)
+  else
+    mtime=\$(stat -f %m "\$target" 2>/dev/null || true)
+  fi
+  if ! [[ "\$mtime" =~ ^[0-9]+\$ ]]; then
+    mtime="\$now"
+  fi
   echo \$((now - mtime))
 }
 
@@ -1911,20 +1918,33 @@ reclaim_stale_lock_if_any() {
   fi
 }
 
+LOCK_OWNER=""
+release_lock() {
+  [[ -n "\$LOCK_OWNER" ]] || return 0
+  if [[ -f "\$LOCK_DIR/owner" ]] && [[ "\$(cat "\$LOCK_DIR/owner" 2>/dev/null || true)" == "\$LOCK_OWNER" ]]; then
+    rm -rf "\$LOCK_DIR" 2>/dev/null || true
+  fi
+  LOCK_OWNER=""
+}
+
 acquire_lock() {
   local waited=0
-  reclaim_stale_lock_if_any
   until mkdir "\$LOCK_DIR" 2>/dev/null; do
-    (( waited >= LOCK_TIMEOUT_SECONDS * 10 )) && {
+    if (( waited == 0 )); then
+      reclaim_stale_lock_if_any
+      mkdir "\$LOCK_DIR" 2>/dev/null && break
+    fi
+    (( waited >= LOCK_TIMEOUT_SECONDS * 20 )) && {
       echo "ERROR: could not acquire \$LOCK_DIR within \${LOCK_TIMEOUT_SECONDS}s. Another sync-state may be running. If you believe it is stuck, remove \$LOCK_DIR manually." >&2
       return 1
     }
-    sleep 0.1
+    sleep 0.05
     waited=\$((waited + 1))
   done
+  LOCK_OWNER="\$\$-\${RANDOM:-0}"
   date +%s > "\$LOCK_DIR/stamp"
-  # shellcheck disable=SC2064
-  trap "rm -rf '\$LOCK_DIR' 2>/dev/null || true" EXIT INT TERM
+  printf '%s\\n' "\$LOCK_OWNER" > "\$LOCK_DIR/owner"
+  trap 'release_lock' EXIT INT TERM
 }
 
 # ── Atomic write + backup ────────────────────────────────────────────────
@@ -2710,7 +2730,7 @@ exit 0
 set -euo pipefail
 
 STALE_LOCK_SECONDS=\${APED_STALE_LOCK_SECONDS:-300}
-LOCK_TIMEOUT_SECONDS=\${APED_LOCK_TIMEOUT_SECONDS:-5}
+LOCK_TIMEOUT_SECONDS=\${APED_LOCK_TIMEOUT_SECONDS:-15}
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 APED_DIR_REL="${a}"
@@ -2810,9 +2830,17 @@ json_pretty() {
 # ── Lock helpers (mirror sync-state.sh) ──────────────────────────────────
 stat_mtime() {
   local target="\$1"
-  local now mtime
+  local now mtime=""
   now=\$(date +%s)
-  mtime=\$(stat -c %Y "\$target" 2>/dev/null || stat -f %m "\$target" 2>/dev/null || echo "\$now")
+  # Detect GNU vs BSD stat cleanly (never invoke GNU \`stat -f\`, which means --file-system).
+  if stat --version >/dev/null 2>&1; then
+    mtime=\$(stat -c %Y "\$target" 2>/dev/null || true)
+  else
+    mtime=\$(stat -f %m "\$target" 2>/dev/null || true)
+  fi
+  if ! [[ "\$mtime" =~ ^[0-9]+\$ ]]; then
+    mtime="\$now"
+  fi
   echo \$((now - mtime))
 }
 
@@ -2833,22 +2861,38 @@ reclaim_stale_lock_if_any() {
   fi
 }
 
+LOCK_OWNER=""
+LOCK_HELD_DIR=""
+release_lock() {
+  [[ -n "\$LOCK_HELD_DIR" ]] || return 0
+  if [[ -f "\$LOCK_HELD_DIR/owner" ]] && [[ "\$(cat "\$LOCK_HELD_DIR/owner" 2>/dev/null || true)" == "\$LOCK_OWNER" ]]; then
+    rm -rf "\$LOCK_HELD_DIR" 2>/dev/null || true
+  fi
+  LOCK_HELD_DIR=""
+  LOCK_OWNER=""
+}
+
 acquire_lock() {
   local lock_dir="\$1"
   local waited=0
   mkdir -p "\$(dirname "\$lock_dir")"
-  reclaim_stale_lock_if_any "\$lock_dir"
   until mkdir "\$lock_dir" 2>/dev/null; do
-    (( waited >= LOCK_TIMEOUT_SECONDS * 10 )) && {
+    if (( waited == 0 )); then
+      reclaim_stale_lock_if_any "\$lock_dir"
+      mkdir "\$lock_dir" 2>/dev/null && break
+    fi
+    (( waited >= LOCK_TIMEOUT_SECONDS * 20 )) && {
       echo "ERROR: could not acquire \$lock_dir within \${LOCK_TIMEOUT_SECONDS}s. Another sync-log writer may be running. If stuck, remove the directory manually." >&2
       return 1
     }
-    sleep 0.1
+    sleep 0.05
     waited=\$((waited + 1))
   done
+  LOCK_OWNER="\$\$-\${RANDOM:-0}"
+  LOCK_HELD_DIR="\$lock_dir"
   date +%s > "\$lock_dir/stamp"
-  # shellcheck disable=SC2064
-  trap "rm -rf '\$lock_dir' 2>/dev/null || true" EXIT INT TERM
+  printf '%s\\n' "\$LOCK_OWNER" > "\$lock_dir/owner"
+  trap 'release_lock' EXIT INT TERM
 }
 
 lock_dir_for_log() {
@@ -5079,6 +5123,14 @@ exec node "\$WALKER" "\$SCHEMA" "\$TARGET"
       path: `${a}/scripts/aped-review/merge-findings.mjs`,
       executable: true,
       content: readFileSync(join(__scriptsDirname, 'scripts/aped-review/merge-findings.mjs'), 'utf-8'),
+    },
+    {
+      // v7.0 — unified TypeScript/Zod zero-dep runtime CLI (state, custom-config,
+      // render-skill, progress, spec-lint, ui-lint, merge-findings, git-evidence,
+      // recon-citations, find-polluter).
+      path: `${a}/scripts/aped-rt.mjs`,
+      executable: true,
+      content: readFileSync(join(__scriptsDirname, '..', '..', 'dist', 'runtime', 'aped-rt.mjs'), 'utf-8'),
     },
   ];
 }

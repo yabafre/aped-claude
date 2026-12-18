@@ -1,5 +1,5 @@
 import * as p from '@clack/prompts';
-import { existsSync, mkdirSync, readFileSync, writeFileSync as writeFS, chmodSync, lstatSync, readlinkSync, rmSync, symlinkSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync as writeFS, chmodSync, lstatSync, readlinkSync, rmSync, symlinkSync, readdirSync, cpSync } from 'node:fs';
 import { join, dirname, isAbsolute, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import color from 'picocolors';
@@ -72,6 +72,9 @@ const SUBCOMMANDS = new Set([
   'enable',
   'status',
   'state',
+  'rt',
+  'audit-harness',
+  'add-design-skills',
 ]);
 
 // Subcommands that take a second positional action (e.g. `sync-logs prune`).
@@ -113,6 +116,12 @@ const VALID_ARG_KEYS = new Set([
   'provider',
   // Subcommand-scoped (state): --write persists the digest to STATE.md.
   'write',
+  // v7.0 flags: --copy (Windows/no-symlink copy mode), --skills, --apply, --strict, --range.
+  'copy',
+  'skills',
+  'apply',
+  'strict',
+  'range',
 ]);
 
 const HELP_TEXT = `aped-method — Scaffold and operate the APED pipeline in Claude Code
@@ -444,6 +453,7 @@ export async function run() {
       ticketSystem: args.tickets || args.ticketSystem || defaults.ticketSystem || DEFAULTS.ticketSystem,
       gitProvider: args.git || args.gitProvider || defaults.gitProvider || DEFAULTS.gitProvider,
       cliVersion: CLI_VERSION,
+      copySkills: args.copy === true,
     };
 
     if (!VALID_TICKET_VALUES.has(config.ticketSystem)) {
@@ -550,6 +560,7 @@ export async function run() {
   );
 
   config.cliVersion = CLI_VERSION;
+  config.copySkills = args.copy === true;
 
   // ── Summary ──
   const modeTag = mode === 'update'
@@ -804,7 +815,7 @@ async function scaffoldWithProgress(config, mode) {
   const groupMap = Object.fromEntries(groups.map((g) => [g.key, g]));
 
   for (const tpl of templates) {
-    if (tpl.type === 'symlink')                                { groupMap.symlinks.items.push(tpl); continue; }
+    if (tpl.type === 'symlink' || tpl.type === 'copy-dir')     { groupMap.symlinks.items.push(tpl); continue; }
     const pt = tpl.path;
     if (pt.includes('/hooks/') || pt.includes('settings'))     groupMap.hooks.items.push(tpl);
     else if (pt.includes('/scripts/'))                         groupMap.scripts.items.push(tpl);
@@ -817,13 +828,8 @@ async function scaffoldWithProgress(config, mode) {
   // Artifacts that must survive an `--update`.
   const preserveOnUpdate = new Set([
     join(config.outputDir, 'state.yaml'),
-    // 4.1.0 — corrections live outside state.yaml (schema v2). Preserve the
-    // user's accumulated corrections through engine updates, same as state.yaml.
-    // The path here matches the default `state.corrections_path` in config.yaml;
-    // a user who customizes that key will see the default path emitted on
-    // first install and their custom path used at runtime — both coexist
-    // safely (the default is the seed, the custom path is where writes go).
     join(config.outputDir, 'state-corrections.yaml'),
+    join(config.apedDir, 'custom', 'rules.toml'),
   ]);
 
   let created = 0;
@@ -848,6 +854,22 @@ async function scaffoldWithProgress(config, mode) {
           message(`${group.label} ${color.dim(`(${i + 1}/${group.items.length})`)} ${color.dim(fileName)}`);
 
           mkdirSync(dirname(fullPath), { recursive: true });
+
+          if (tpl.type === 'copy-dir') {
+            const srcDir = join(cwd, tpl.source);
+            if (existsSync(srcDir)) {
+              const existed = existsSync(fullPath);
+              rmSync(fullPath, { recursive: true, force: true });
+              cpSync(srcDir, fullPath, { recursive: true });
+              if (existed) { groupUpdated++; updated++; }
+              else { groupCreated++; created++; }
+            } else {
+              groupSkipped++;
+              skipped++;
+            }
+            await sleep(10);
+            continue;
+          }
 
           if (tpl.type === 'symlink') {
             let existingLink = null;
@@ -1075,6 +1097,9 @@ export function computeOrphans({ apedDir, templatedPaths, filesOnDisk, allowlist
     `${apedDir}/hooks/`,
     `${apedDir}/mcp/`,
     `${apedDir}/visual-companion/`,
+    // v7.0 — 5-layer customization overrides & JIT compiled skill snapshots.
+    `${apedDir}/custom/`,
+    `${apedDir}/render/`,
   ];
 
   const allowSet = new Set(allowlist);

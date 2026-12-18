@@ -22,6 +22,7 @@ import {
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import color from 'picocolors';
 import { inspectInstallation } from './doctor.js';
 import { repairSkillSymlinks, summarizeSymlinkInspection } from './symlink-manager.js';
@@ -63,6 +64,21 @@ export async function runSubcommand(command, args) {
 
   if (command === 'doctor') {
     printDoctorReport(inspectInstallation(config));
+    return;
+  }
+
+  if (command === 'rt') {
+    runRuntimeSubcommand(config);
+    return;
+  }
+
+  if (command === 'audit-harness') {
+    runAuditHarnessSubcommand(config);
+    return;
+  }
+
+  if (command === 'add-design-skills') {
+    runAddDesignSkillsSubcommand(args);
     return;
   }
 
@@ -224,6 +240,167 @@ export async function runSubcommand(command, args) {
     runStateSubcommand(config, args);
     return;
   }
+}
+
+function runRuntimeSubcommand(config) {
+  // Forward raw CLI arguments after `rt` directly to the bundled TS/Zod runtime CLI.
+  const rtIdx = process.argv.indexOf('rt');
+  const forwardArgs = rtIdx !== -1 ? process.argv.slice(rtIdx + 1) : ['--help'];
+  const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+  const bundledScript = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'runtime', 'aped-rt.mjs');
+  const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+  if (!existsSync(scriptPath)) {
+    throw new UserError('aped-rt.mjs not found — run `npm run build` or `aped-method --update`.');
+  }
+  const r = spawnSync(process.execPath, [scriptPath, ...forwardArgs], { stdio: 'inherit' });
+  if (r.status !== 0) {
+    process.exitCode = r.status ?? 1;
+  }
+}
+
+function runAuditHarnessSubcommand(config) {
+  p.intro(`${color.green(color.bold('APED Harness Audit'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const cwd = process.cwd();
+  const findings = [];
+
+  // 1. Check CLAUDE.md / AGENTS.md line budget (Hashimoto/Cherny <= 100-line map discipline)
+  for (const name of ['CLAUDE.md', 'AGENTS.md']) {
+    const fp = join(cwd, name);
+    if (!existsSync(fp)) continue;
+    const lines = readFileSync(fp, 'utf-8').split('\n').length;
+    if (lines > 120) {
+      findings.push({
+        status: 'warn',
+        label: `${name} bloat`,
+        message: `${lines} lines (target <= 100 lines; move domain rules into .claude/rules/*.md with paths: globs).`,
+      });
+    } else {
+      findings.push({
+        status: 'pass',
+        label: `${name} budget`,
+        message: `${lines} lines (lean).`,
+      });
+    }
+  }
+
+  // 2. Check .claude/settings.local.json for overly permissive blanket Bash(*) allowlists
+  const settingsPath = join(cwd, '.claude', 'settings.local.json');
+  if (existsSync(settingsPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(settingsPath, 'utf-8'));
+      const allow = Array.isArray(parsed?.permissions?.allow) ? parsed.permissions.allow : [];
+      const overlyBroad = allow.filter((rule) =>
+        ['Bash(bash:*)', 'Bash(sh:*)', 'Bash(node:*)', 'Bash(python3:*)'].includes(rule),
+      );
+      if (overlyBroad.length > 0) {
+        findings.push({
+          status: 'warn',
+          label: 'Permissions hygiene',
+          message: `Overly broad allowlist rules detected: ${overlyBroad.join(', ')}. Replace with scoped commands.`,
+        });
+      } else {
+        findings.push({
+          status: 'pass',
+          label: 'Permissions hygiene',
+          message: 'No blanket shell interpreter wildcards found.',
+        });
+      }
+      const preTool = JSON.stringify(parsed?.hooks?.PreToolUse || []);
+      findings.push({
+        status: preTool.includes('safe-bash') ? 'pass' : 'warn',
+        label: 'safe-bash guardrail',
+        message: preTool.includes('safe-bash')
+          ? 'Active on PreToolUse(Bash).'
+          : 'Not wired — run `aped-method safe-bash` or `aped-method --update`.',
+      });
+    } catch {
+      findings.push({ status: 'fail', label: 'settings.local.json', message: 'Invalid JSON.' });
+    }
+  }
+
+  // 3. Verify bundled TS/Zod runtime CLI presence & custom TOML validity
+  const rtPath = join(cwd, config.apedDir, 'scripts', 'aped-rt.mjs');
+  if (existsSync(rtPath)) {
+    const checkCustom = spawnSync(
+      process.execPath,
+      [rtPath, 'custom-config', '--skill', 'aped-dev', '--root', cwd, '--aped-dir', config.apedDir],
+      { encoding: 'utf-8' },
+    );
+    findings.push({
+      status: checkCustom.status === 0 ? 'pass' : 'fail',
+      label: 'Custom TOML schema',
+      message: checkCustom.status === 0
+        ? 'All .aped/custom/*.toml overrides pass strict Zod validation.'
+        : (checkCustom.stderr.trim() || 'Validation failed.'),
+    });
+  } else {
+    findings.push({
+      status: 'warn',
+      label: 'aped-rt.mjs runtime',
+      message: `Missing at ${config.apedDir}/scripts/aped-rt.mjs — run \`aped-method --update\`.`,
+    });
+  }
+
+  let hasFail = false;
+  for (const f of findings) {
+    const icon = f.status === 'pass' ? color.green('✓') : f.status === 'warn' ? color.yellow('!') : color.red('x');
+    if (f.status === 'fail') hasFail = true;
+    p.log.message(`${icon} ${color.bold(f.label)} — ${f.message}`);
+  }
+  if (hasFail) {
+    process.exitCode = 1;
+    p.outro(color.red('Harness audit found blocking issues.'));
+  } else {
+    p.outro(color.green('Harness audit complete.'));
+  }
+}
+
+const DESIGN_SKILL_CATALOG = {
+  'unslop': 'heydamir/unslop',
+  'ui-taste': 'uizze/ui-taste',
+  'frontend-design': 'anthropics/skills@frontend-design',
+  'web-design-guidelines': 'vercel-labs/agent-skills@web-design-guidelines',
+  'impeccable': 'pbakaus/impeccable',
+};
+
+function runAddDesignSkillsSubcommand(args = {}) {
+  p.intro(`${color.green(color.bold('APED Design Skills Bridge (skills.sh)'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const requested = typeof args.skills === 'string' && args.skills.trim()
+    ? args.skills.split(',').map((s) => s.trim()).filter(Boolean)
+    : Object.keys(DESIGN_SKILL_CATALOG);
+
+  const commands = [];
+  for (const name of requested) {
+    const pkg = DESIGN_SKILL_CATALOG[name];
+    if (!pkg) {
+      p.log.warn(`Unknown design skill "${name}". Known: ${Object.keys(DESIGN_SKILL_CATALOG).join(', ')}`);
+      continue;
+    }
+    commands.push({ name, cmd: ['skills', 'add', pkg, '-y'] });
+  }
+
+  if (commands.length === 0) {
+    p.outro(color.yellow('No valid design skills selected.'));
+    return;
+  }
+
+  if (!args.apply) {
+    p.log.info('Dry-run (pass `--apply` to execute). External skills preserve their original licenses (CC-BY-4.0 / Apache-2.0 / MIT):');
+    for (const item of commands) {
+      p.log.message(`  npx ${item.cmd.join(' ')}`);
+    }
+    p.outro(color.dim('Run `aped-method add-design-skills --apply` to install into .agents/skills/.'));
+    return;
+  }
+
+  for (const item of commands) {
+    p.log.step(`Installing ${color.bold(item.name)} via skills.sh...`);
+    const r = spawnSync('npx', ['--yes', ...item.cmd], { cwd: process.cwd(), stdio: 'inherit' });
+    if (r.status !== 0) {
+      p.log.warn(`Failed to install ${item.name} (exit ${r.status}).`);
+    }
+  }
+  p.outro(color.green('Design skill composition finished.'));
 }
 
 function runStateSubcommand(config, args = {}) {

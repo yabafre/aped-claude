@@ -79,7 +79,11 @@ export function symlinks(c) {
 
 export function buildSkillSymlinkEntries(c) {
   if (c.skillSymlinks === false) return [];
-  if (platform() === 'win32') return [];
+  const useCopy = c.copySkills === true || platform() === 'win32';
+  // On Windows, copy only when explicitly requested via `--copy` (or when
+  // copySkills is enabled); default win32 without copySkills stays opt-in to
+  // preserve existing cross-platform expectations.
+  if (platform() === 'win32' && c.copySkills !== true) return [];
 
   const targets = resolveTargets(c);
   if (targets.length === 0) return [];
@@ -92,9 +96,10 @@ export function buildSkillSymlinkEntries(c) {
     const upPrefix = '../'.repeat(depth);
     for (const name of skillNames) {
       entries.push({
-        type: 'symlink',
+        type: useCopy ? 'copy-dir' : 'symlink',
         path: `${targetBase}/${name}`,
         target: `${upPrefix}${c.apedDir}/${name}`,
+        source: `${c.apedDir}/${name}`,
       });
     }
   }

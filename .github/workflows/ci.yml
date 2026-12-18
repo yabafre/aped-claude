@@ -28,6 +28,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Build runtime & TypeScript check
+        run: npm run build && npm run typecheck
+
       - name: Syntax check
         run: npm run check
 
@@ -71,6 +74,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
+
+      - name: Build runtime
+        run: npm run build
 
       - name: Scaffold e2e
         run: bash .github/scripts/scaffold-e2e.sh
