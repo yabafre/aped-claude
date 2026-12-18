@@ -137,6 +137,7 @@ aped-method codex           # (6.14.0+) project the Codex surface (.agents/skill
 aped-method audit-harness   # (6.15.0+) audit CLAUDE.md/AGENTS.md budget, permissions hygiene, safe-bash, and custom TOML config
 aped-method rt <cmd>        # (6.15.0+) run deterministic TypeScript runtime engines (state, spec-lint, ui-lint, custom-config, ...)
 aped-method v7-hooks        # (6.16.0+) install 2026 lifecycle hooks (PreCompact, PostCompact, PostToolUse, TaskCompleted)
+aped-method eval            # (6.17.0+) run deterministic skill routing & regression eval suite
 aped-status                # sprint dashboard (inside Claude Code)
 aped-method status          # (6.2.0+) check whether APED routing is enabled
 aped-method disable         # (6.2.0+) suppress APED routing in this project

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.17.0] - 2026-12-19
+
 ### Added
 
 - **4 new AI-native SDLC skills:** `/aped-recon` (evidence-backed deep recon with `path:line (symbol) @ sha` citations verified by `aped-rt.mjs`), `/aped-forge` (multi-persona adversarial idea pressure-tester), `/aped-ingest` (cited note synthesis from transcripts, threads, and voice memos), and `/aped-walkthrough` (guided human review of commits, PRs, and files).
