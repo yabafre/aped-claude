@@ -177,12 +177,16 @@ describe('sync-log.sh', () => {
     const start = run(`bash ${scriptPath} start linear`, { CLAUDE_PROJECT_DIR: sandbox });
     const log = start.stdout.trim();
 
-    // Background two phase calls and wait — assert both writes survive.
+    // Background two phase calls and wait on each PID explicitly so a
+    // non-zero exit from either writer fails the test instead of being
+    // masked by bare `wait`.
     const r = run(
       `bash -c '
         bash ${scriptPath} phase ${log} p1 complete '"'"'{"calls":1}'"'"' &
+        pid1=$!
         bash ${scriptPath} phase ${log} p2 complete '"'"'{"calls":2}'"'"' &
-        wait
+        pid2=$!
+        wait "$pid1" && wait "$pid2"
       '`,
       { CLAUDE_PROJECT_DIR: sandbox },
     );
