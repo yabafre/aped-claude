@@ -5,7 +5,7 @@
 [![Node](https://img.shields.io/node/v/aped-method.svg?style=flat-square)](https://nodejs.org)
 [![License](https://img.shields.io/npm/l/aped-method.svg?style=flat-square)](./LICENSE)
 
-**Turn Claude Code into a disciplined dev pipeline.** APED scaffolds 40 skills, core security/coherence hooks, native subagents, path-scoped rules, and parallel-sprint mode into any [Claude Code](https://claude.ai/download) or Codex project. Every phase produces an artefact, requires explicit user validation, and hands off through a coherence hook that warns on skipped steps.
+**Turn Claude Code into a disciplined dev pipeline.** APED scaffolds 44 skills, core security/coherence hooks, native subagents, path-scoped rules, and parallel-sprint mode into any [Claude Code](https://claude.ai/download) or Codex project. Every phase produces an artefact, requires explicit user validation, and hands off through a coherence hook that warns on skipped steps.
 
 Cross-tool ready: skills are symlinked to `.opencode/` and `.agents/` when those marker directories exist — one source of truth, every IDE sees the same scaffold. With a `.codex/` (or `.agents/`) marker present, APED also projects a conventional OpenAI Codex surface: skills under `.agents/skills/`, the MCP + hooks config in `.codex/config.toml` / `.codex/hooks.json`, and a root `AGENTS.md`.
 
@@ -121,7 +121,7 @@ Each opt-in subcommand also accepts `--uninstall` to remove its installed bits.
 
 ## Skill catalog
 
-APED ships **40 skills** as directories under `src/templates/skills/aped-*/`. Invoke them by name via Claude Code's Skill tool, or — recommended — let the runtime route automatically by using a phrase that matches the skill's `description:` (e.g. "create the prd", "run an architecture review", "kick off dev").
+APED ships **44 skills** as directories under `src/templates/skills/aped-*/`. Invoke them by name via Claude Code's Skill tool, or — recommended — let the runtime route automatically by using a phrase that matches the skill's `description:` (e.g. "create the prd", "run an architecture review", "kick off dev").
 
 Each skill is a directory: `SKILL.md` (entry), optional `workflow.md` (phases), optional `steps/step-NN-*.md` (micro-steps). The 10 phase skills (`aped-analyze`, `aped-prd`, `aped-ux`, `aped-arch`, `aped-epics`, `aped-story`, `aped-dev`, `aped-review`, `aped-debug`, `aped-brainstorm`) are fully decomposed into 6–12 steps each; the other 26 are inline `SKILL.md` (optionally with `workflow.md`).
 
@@ -230,7 +230,7 @@ flowchart TD
   seq --> done
 ```
 
-Every optimization above is **opt-in** — pick the ones that match a real pain you're feeling, not a theoretical risk. The default install ships only the core hooks (`guardrail.sh`, `upstream-lock.sh`, `safe-bash.js`) and 40 skills routed by description-matching. Layer on the rest as the project grows.
+Every optimization above is **opt-in** — pick the ones that match a real pain you're feeling, not a theoretical risk. The default install ships only the core hooks (`guardrail.sh`, `upstream-lock.sh`, `safe-bash.js`) and 44 skills routed by description-matching. Layer on the rest as the project grows.
 
 ## What gets scaffolded
 

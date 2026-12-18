@@ -51,6 +51,15 @@ Half of a retro is looking back (what did we learn). The other half is looking f
    Count total vs done
    If not all done: ask user — proceed with partial retro or wait for completion?
    ```
+3. **Measure objectively before judging** (separate non-merge churn from merge-commit churn and detect cross-story god-file hotspots):
+   ```bash
+   node {{APED_DIR}}/scripts/aped-rt.mjs git-evidence --range <epic-base-sha>..HEAD
+   ```
+4. **Cross-Story Aggregate Checks & Compound Memory**:
+   - Inspect `hotspots` and `files` from `git-evidence` for cross-ticket duplication, architecture delta, and growing god-files no single story diff could see.
+   - Reconcile `{{OUTPUT_DIR}}/epics-context/epic-{epic-number}-context.md` with what actually shipped.
+   - For every recurring pitfall logged in `{{OUTPUT_DIR}}/lessons.md`, ask first whether a deterministic hook, linter, or `.claude/rules/` entry can prevent it permanently; when mechanized, tag the lesson `[MECHANIZED]`.
+   - Feed any unresolved runtime/product drift back into a new `{{OUTPUT_DIR}}/intent.md` (or invoke `aped-iterate`) so the lifecycle stays closed.
 
 ## Phase 1: Deep Story Analysis (parallel specialists)
 
