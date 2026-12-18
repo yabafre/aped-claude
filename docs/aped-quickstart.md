@@ -218,7 +218,7 @@ Both modes are reversible: `aped-method enable` reads the marker mode and either
 - *The ticket diverges from my local story* → normal if the team edited the ticket. Sync to the story, resolve the HALT.
 - *A worktree stays `in-progress` with no activity* → `aped-lead` to see the latest check-in; `aped-course` if scope has changed.
 
-Full resource: [`docs/TROUBLESHOOTING.md`](https://github.com/yabafre/aped-claude/blob/main/packages/create-aped/docs/TROUBLESHOOTING.md) in the repo.
+Full resource: [`docs/TROUBLESHOOTING.md`](https://github.com/yabafre/cadenz/blob/main/docs/TROUBLESHOOTING.md) in the repo.
 
 ---
 
@@ -232,8 +232,8 @@ Full resource: [`docs/TROUBLESHOOTING.md`](https://github.com/yabafre/aped-claud
 
 ## 8. Useful links
 
-- 📦 [npm: aped-method](https://www.npmjs.com/package/aped-method)
-- 💻 [github.com/yabafre/aped-claude](https://github.com/yabafre/aped-claude)
+- 📦 [npm: cadenz](https://www.npmjs.com/package/cadenz) (legacy alias: `aped-method`)
+- 💻 [github.com/yabafre/cadenz](https://github.com/yabafre/cadenz)
 - 🧰 [workmux](https://github.com/raine/workmux) — recommended tmux orchestrator for sprints
 
 ---

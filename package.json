@@ -60,13 +60,13 @@
     "aped"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/yabafre/aped-claude#readme",
+  "homepage": "https://github.com/yabafre/cadenz#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yabafre/aped-claude.git"
+    "url": "git+https://github.com/yabafre/cadenz.git"
   },
   "bugs": {
-    "url": "https://github.com/yabafre/aped-claude/issues"
+    "url": "https://github.com/yabafre/cadenz/issues"
   },
   "author": "yabafre",
   "engines": {

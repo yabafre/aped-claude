@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Canonical repository & npm metadata updated to `yabafre/cadenz` and `npmjs.com/package/cadenz`.** Updated `package.json` (`repository`, `homepage`, `bugs`), CLI help URL, `SECURITY.md`, `MIGRATING.md`, and `docs/*` links after renaming the GitHub repository from `yabafre/aped-claude` to `yabafre/cadenz`.
+
 ## [7.0.0] - 2026-12-19
 
 ### Changed
@@ -2035,24 +2039,24 @@ Live testing surfaced (1) no way to see live worktree status because workmux was
 ### Changed
 - Zero auto-chaining between phases: every skill ends on "Run `/aped-X` when ready" — the user controls the pace.
 
-[Unreleased]: https://github.com/yabafre/aped-claude/compare/v3.7.1...HEAD
-[3.7.1]: https://github.com/yabafre/aped-claude/compare/v3.7.0...v3.7.1
-[3.7.0]: https://github.com/yabafre/aped-claude/compare/v3.6.0...v3.7.0
-[3.6.0]: https://github.com/yabafre/aped-claude/compare/v3.5.9...v3.6.0
-[3.5.9]: https://github.com/yabafre/aped-claude/compare/v3.5.8...v3.5.9
-[3.5.2]: https://github.com/yabafre/aped-claude/compare/v3.5.1...v3.5.2
-[3.5.1]: https://github.com/yabafre/aped-claude/compare/v3.5.0...v3.5.1
-[3.5.0]: https://github.com/yabafre/aped-claude/compare/v3.4.4...v3.5.0
-[3.4.4]: https://github.com/yabafre/aped-claude/compare/v3.4.3...v3.4.4
-[3.4.3]: https://github.com/yabafre/aped-claude/compare/v3.4.2...v3.4.3
-[3.4.2]: https://github.com/yabafre/aped-claude/compare/v3.4.1...v3.4.2
-[3.4.1]: https://github.com/yabafre/aped-claude/compare/v3.4.0...v3.4.1
-[3.4.0]: https://github.com/yabafre/aped-claude/compare/v3.3.1...v3.4.0
-[3.3.1]: https://github.com/yabafre/aped-claude/compare/v3.3.0...v3.3.1
-[3.3.0]: https://github.com/yabafre/aped-claude/compare/v3.2.1...v3.3.0
-[3.2.1]: https://github.com/yabafre/aped-claude/compare/v3.2.0...v3.2.1
-[3.2.0]: https://github.com/yabafre/aped-claude/compare/v3.1.0...v3.2.0
-[3.1.0]: https://github.com/yabafre/aped-claude/compare/v3.0.2...v3.1.0
-[3.0.2]: https://github.com/yabafre/aped-claude/compare/v3.0.1...v3.0.2
-[3.0.1]: https://github.com/yabafre/aped-claude/compare/v3.0.0...v3.0.1
-[3.0.0]: https://github.com/yabafre/aped-claude/releases/tag/v3.0.0
+[Unreleased]: https://github.com/yabafre/cadenz/compare/v3.7.1...HEAD
+[3.7.1]: https://github.com/yabafre/cadenz/compare/v3.7.0...v3.7.1
+[3.7.0]: https://github.com/yabafre/cadenz/compare/v3.6.0...v3.7.0
+[3.6.0]: https://github.com/yabafre/cadenz/compare/v3.5.9...v3.6.0
+[3.5.9]: https://github.com/yabafre/cadenz/compare/v3.5.8...v3.5.9
+[3.5.2]: https://github.com/yabafre/cadenz/compare/v3.5.1...v3.5.2
+[3.5.1]: https://github.com/yabafre/cadenz/compare/v3.5.0...v3.5.1
+[3.5.0]: https://github.com/yabafre/cadenz/compare/v3.4.4...v3.5.0
+[3.4.4]: https://github.com/yabafre/cadenz/compare/v3.4.3...v3.4.4
+[3.4.3]: https://github.com/yabafre/cadenz/compare/v3.4.2...v3.4.3
+[3.4.2]: https://github.com/yabafre/cadenz/compare/v3.4.1...v3.4.2
+[3.4.1]: https://github.com/yabafre/cadenz/compare/v3.4.0...v3.4.1
+[3.4.0]: https://github.com/yabafre/cadenz/compare/v3.3.1...v3.4.0
+[3.3.1]: https://github.com/yabafre/cadenz/compare/v3.3.0...v3.3.1
+[3.3.0]: https://github.com/yabafre/cadenz/compare/v3.2.1...v3.3.0
+[3.2.1]: https://github.com/yabafre/cadenz/compare/v3.2.0...v3.2.1
+[3.2.0]: https://github.com/yabafre/cadenz/compare/v3.1.0...v3.2.0
+[3.1.0]: https://github.com/yabafre/cadenz/compare/v3.0.2...v3.1.0
+[3.0.2]: https://github.com/yabafre/cadenz/compare/v3.0.1...v3.0.2
+[3.0.1]: https://github.com/yabafre/cadenz/compare/v3.0.0...v3.0.1
+[3.0.0]: https://github.com/yabafre/cadenz/releases/tag/v3.0.0

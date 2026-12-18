@@ -250,7 +250,7 @@ EXAMPLES
   aped-method --fresh                    Wipe & reinstall (creates backup)
 
 DOCS
-  https://github.com/yabafre/aped-claude
+  https://github.com/yabafre/cadenz
 `;
 
 // ── UserError: surfaced with exit 1 (bad input). Other errors → exit 2 via bin wrapper. ──

@@ -64,4 +64,4 @@ After cleanup, every skill invocation goes through the Skill tool or natural-lan
 - Re-run `aped-method symlink` if you added a new IDE marker directory (`.opencode/`, `.agents/`, `.codex/`) since the last install — fresh symlinks land only where the marker exists.
 - Review `state.yaml` for any phase that needs re-anchoring against the new skill layout. The schema is `state.yaml.schema.vN.json` under `.aped/data/`; mismatches surface as WARN on `validate-state.sh`.
 
-If anything resists the auto-migration, file an issue at [yabafre/aped-claude](https://github.com/yabafre/aped-claude/issues) with the output of `aped-method doctor` attached.
+If anything resists the auto-migration, file an issue at [yabafre/cadenz](https://github.com/yabafre/cadenz/issues) with the output of `cadenz doctor` attached.

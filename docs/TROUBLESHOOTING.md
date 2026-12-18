@@ -784,7 +784,7 @@ Run with `--debug` to get a stack trace on error:
 npx aped-method --debug
 ```
 
-Then open an issue at <https://github.com/yabafre/aped-claude/issues> with:
+Then open an issue at <https://github.com/yabafre/cadenz/issues> with:
 - `aped-method --version`
 - `node --version`
 - platform (`uname -a` or `ver`)
