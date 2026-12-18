@@ -13,7 +13,7 @@
 //   aped-rt recon-citations <markdown-file> [--cwd <repo>]
 //   aped-rt find-polluter --target <test> <candidates...>
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveCustomization } from './custom-config.js';
@@ -247,6 +247,17 @@ export function runRuntimeCli(argv: string[]): number {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+function isDirectExecution(): boolean {
+  if (!process.argv[1]) return false;
+  const resolvedHref = pathToFileURL(resolve(process.argv[1])).href;
+  if (import.meta.url === resolvedHref) return true;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectExecution()) {
   process.exit(runRuntimeCli(process.argv.slice(2)));
 }

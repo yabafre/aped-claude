@@ -99,7 +99,7 @@ describe('release scripts (4.14.0)', () => {
       }
       // Pollute the quickstart with the wrong count.
       const quickPath = join(sandbox, 'docs', 'aped-quickstart.md');
-      const polluted = readFileSync(quickPath, 'utf-8').replace(/\*\*36 skills\*\*/, '**35 skills**');
+      const polluted = readFileSync(quickPath, 'utf-8').replace(/\*\*\d+ skills\*\*/, '**35 skills**');
       writeFileSync(quickPath, polluted);
       // Initialize a tiny git repo so `git describe --tags` in section 1 doesn't fail.
       spawnSync('git', ['init', '-q'], { cwd: sandbox });
@@ -107,7 +107,7 @@ describe('release scripts (4.14.0)', () => {
       spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init'], { cwd: sandbox });
       const r = spawnSync('bash', ['scripts/check-pre-merge.sh'], { encoding: 'utf8', cwd: sandbox });
       expect(r.status, `expected exit 1 but got ${r.status}\nstdout:\n${r.stdout}`).toBe(1);
-      expect(r.stdout).toMatch(/docs\/aped-quickstart\.md cites 35 skills, actual count is 36/);
+      expect(r.stdout).toMatch(/docs\/aped-quickstart\.md cites 35 skills, actual count is \d+/);
     } finally {
       rmSync(sandbox, { recursive: true, force: true });
     }

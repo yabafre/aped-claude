@@ -6,6 +6,8 @@ import { guardrail } from './guardrail.js';
 import { symlinks } from './symlinks.js';
 import { checklists } from './checklists.js';
 import { ethos } from './ethos.js';
+import { agents } from './agents.js';
+import { rules } from './rules.js';
 
 export function getTemplates(config) {
   return [
@@ -18,5 +20,7 @@ export function getTemplates(config) {
     ...references(config),
     ...guardrail(config),
     ...checklists(config),
+    ...agents(config),
+    ...rules(config),
   ];
 }

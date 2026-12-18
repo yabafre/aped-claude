@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Native `.claude/agents/*.md` & `.claude/rules/*.md` projection.** Scaffolds 5 specialized native Claude Code subagents (`aped-implementer`, `aped-reviewer`, `aped-verifier`, `aped-researcher`, `aped-designer`) and 4 path-scoped `.claude/rules/*.md` modules (`code-quality`, `security`, `testing`, `ui-craft`).
+- **`REVIEW.md` declarative review policy** scaffolded at project root with `Always check`, `Style`, and `Skip` sections consumed by `/aped-review` and automated PR reviewers.
+- **2026 Claude Code lifecycle hooks (`v7-hooks`).** Added `PostToolUse` (`post-edit-lint.sh`), `PostCompact` (`post-compact-rehydrate.sh`), `Stop` (`stop-verify.sh`), `TaskCompleted` (`task-completed-gate.sh`), and `ConfigChange` (`config-change-audit.sh`) hook emitters.
+- **Unified v7 orchestration & build skills:** `/aped-facilitate`, `/aped-build`, `/aped-build-auto`, and `/aped-orchestrate` (multi-story DAG parallel coordinator using `aped-rt.mjs`).
+- **Anti-slop UI craft upgrades:** Upgraded `/aped-ux` (taste direction, 9-step visual polish order, `skills.sh` composition) and `/aped-review` (anti-slop UI lens + `ui-lint` integration).
+
+### Fixed
+
+- **`aped-rt.ts` macOS `/var` symlink CLI entrypoint check.** Normalized `process.argv[1]` with `realpathSync` so direct invocation works identically inside `/var/folders/...` temporary directories.
+
 ## [6.15.0] - 2026-12-18
 
 ### Added
@@ -15,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New CLI subcommands:** `aped-method rt <cmd>`, `aped-method audit-harness` (audits `CLAUDE.md`/`AGENTS.md` line budget, permissions hygiene, `safe-bash`, and custom TOML validity), and `aped-method add-design-skills` (`skills.sh` composition bridge for `unslop`, `ui-taste`, `frontend-design`, `web-design-guidelines`, `impeccable`).
 - **5-layer customization starter (`.aped/custom/README.md`, `.aped/custom/rules.toml`)**, preserved across `--update` and protected from orphan cleanup alongside `.aped/render/`.
 - **Windows / non-symlink `--copy` skill deployment mode** (`copySkills` / `copy-dir`).
+- **Native `.claude/agents/aped-*.md` subagents** (`aped-locator` on `haiku`; `aped-code-simplifier`, `aped-verify-app`, `aped-blind-hunter`, `aped-edge-case-hunter`, `aped-ui-auditor` on `sonnet`).
+- **Path-scoped `.claude/rules/aped-*.md` modular rules** (`tdd-and-tests`, `ui-craft`, `security`, `writing-discipline`) + preserved `REVIEW.md` review rubric.
+- **2026 lifecycle hooks & subcommands:** `compact-hooks` (`PreCompact` + `PostCompact`), `task-completed` (`TaskCompleted` exit-code-2 verification gate), `auto-format` (`PostToolUse` Biome/Prettier/Ruff/gofmt), and `ui-lint-hook` (`PostToolUse` anti-slop UI linter), all with `--uninstall` parity.
+- **v7 skills & UX upgrade:** added `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, and `aped-ux/references/anti-slop-craft.md` (5-line Direction, 9 ordered passes, `ui-lint`, Visual Verification Receipt); upgraded `aped-review` with `REVIEW.md` loading, delayed claims-check, and `ui-lint` in Aria.
 
 ### Fixed
 

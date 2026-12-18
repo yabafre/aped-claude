@@ -391,3 +391,140 @@ export function typeScriptQualityTemplates(c) {
     },
   ];
 }
+
+export function compactHooksTemplates(c) {
+  const a = c.apedDir;
+  return [
+    {
+      path: `${a}/hooks/pre-compact.js`,
+      executable: true,
+      content: substitute(loadTemplate('hooks/pre-compact.js'), c),
+    },
+    {
+      path: `${a}/hooks/post-compact.js`,
+      executable: true,
+      content: substitute(loadTemplate('hooks/post-compact.js'), c),
+    },
+    {
+      path: '.claude/settings.local.json',
+      content: stringifySettings({
+        hooks: {
+          PreCompact: [
+            {
+              matcher: '',
+              hooks: [
+                {
+                  type: 'command',
+                  command: `\${CLAUDE_PROJECT_DIR}/${a}/hooks/pre-compact.js`,
+                  timeout: 5,
+                },
+              ],
+            },
+          ],
+          PostCompact: [
+            {
+              matcher: '',
+              hooks: [
+                {
+                  type: 'command',
+                  command: `\${CLAUDE_PROJECT_DIR}/${a}/hooks/post-compact.js`,
+                  timeout: 5,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    },
+  ];
+}
+
+export function taskCompletedTemplates(c) {
+  const a = c.apedDir;
+  return [
+    {
+      path: `${a}/hooks/post-task-completed.js`,
+      executable: true,
+      content: substitute(loadTemplate('hooks/post-task-completed.js'), c),
+    },
+    {
+      path: '.claude/settings.local.json',
+      content: stringifySettings({
+        hooks: {
+          TaskCompleted: [
+            {
+              matcher: '',
+              hooks: [
+                {
+                  type: 'command',
+                  command: `\${CLAUDE_PROJECT_DIR}/${a}/hooks/post-task-completed.js`,
+                  timeout: 120,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    },
+  ];
+}
+
+export function autoFormatTemplates(c) {
+  const a = c.apedDir;
+  return [
+    {
+      path: `${a}/hooks/post-edit-format.js`,
+      executable: true,
+      content: substitute(loadTemplate('hooks/post-edit-format.js'), c),
+    },
+    {
+      path: '.claude/settings.local.json',
+      content: stringifySettings({
+        hooks: {
+          PostToolUse: [
+            {
+              matcher: 'Write|Edit|MultiEdit',
+              hooks: [
+                {
+                  type: 'command',
+                  command: `\${CLAUDE_PROJECT_DIR}/${a}/hooks/post-edit-format.js`,
+                  timeout: 6,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    },
+  ];
+}
+
+export function uiLintHookTemplates(c) {
+  const a = c.apedDir;
+  return [
+    {
+      path: `${a}/hooks/post-edit-ui-lint.js`,
+      executable: true,
+      content: substitute(loadTemplate('hooks/post-edit-ui-lint.js'), c),
+    },
+    {
+      path: '.claude/settings.local.json',
+      content: stringifySettings({
+        hooks: {
+          PostToolUse: [
+            {
+              matcher: 'Write|Edit|MultiEdit',
+              hooks: [
+                {
+                  type: 'command',
+                  command: `\${CLAUDE_PROJECT_DIR}/${a}/hooks/post-edit-ui-lint.js`,
+                  timeout: 6,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    },
+  ];
+}
