@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.0.1] - 2026-12-19
+
 ### Changed
 
 - **Canonical repository & npm metadata updated to `yabafre/cadenz` and `npmjs.com/package/cadenz`.** Updated `package.json` (`repository`, `homepage`, `bugs`), CLI help URL, `SECURITY.md`, `MIGRATING.md`, and `docs/*` links after renaming the GitHub repository from `yabafre/aped-claude` to `yabafre/cadenz`.
