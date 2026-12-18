@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" shape-rendering="crispEdges" role="img" aria-label="cadenz favicon">
+  <rect width="32" height="32" rx="6" fill="#0A0A0B"/>
+  <g transform="translate(4, 4) scale(0.375)">
+    <rect x="16" y="8" width="32" height="8" fill="#FAFAFA"/>
+    <rect x="8" y="16" width="8" height="8" fill="#FAFAFA"/>
+    <rect x="8" y="24" width="8" height="16" fill="#FAFAFA"/>
+    <rect x="24" y="28" width="20" height="8" fill="#FAFAFA"/>
+    <rect x="48" y="28" width="8" height="8" fill="#22C55E"/>
+    <rect x="8" y="40" width="8" height="8" fill="#FAFAFA"/>
+    <rect x="16" y="48" width="32" height="8" fill="#FAFAFA"/>
+  </g>
+</svg>

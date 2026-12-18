@@ -1,5 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="cadenz mark">
-  <!-- Precision stepped geometric C-harness (Plan -> Build -> Verify cadence) -->
-  <path d="M18 14H48V22H26V42H48V50H18C13.5817 50 10 46.4183 10 42V22C10 17.5817 13.5817 14 18 14Z" fill="currentColor"/>
-  <rect x="30" y="28" width="24" height="8" rx="1.5" fill="currentColor"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" shape-rendering="crispEdges" role="img" aria-label="cadenz mark">
+  <!-- Concept A — Stepped C (Terminal / Arcade 8x8 pixel-grid geometry) -->
+  <!-- Top stepped bar -->
+  <rect x="16" y="8" width="32" height="8" fill="#FAFAFA"/>
+  <rect x="8" y="16" width="8" height="8" fill="#FAFAFA"/>
+  <!-- Left spine -->
+  <rect x="8" y="24" width="8" height="16" fill="#FAFAFA"/>
+  <!-- Middle cadence step + phosphor green terminal cursor block -->
+  <rect x="24" y="28" width="20" height="8" fill="#FAFAFA"/>
+  <rect x="48" y="28" width="8" height="8" fill="#22C55E"/>
+  <!-- Bottom stepped bar -->
+  <rect x="8" y="40" width="8" height="8" fill="#FAFAFA"/>
+  <rect x="16" y="48" width="32" height="8" fill="#FAFAFA"/>
 </svg>

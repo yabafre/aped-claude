@@ -19,7 +19,7 @@ A disciplined dev pipeline for [Claude Code](https://claude.ai/download), scaffo
 
 **The flow**: `Analyze → PRD → UX → Arch → Epics → Story → Dev → Review`
 
-**44 skills** cover it all: ideation, critique, adaptive facilitation, anti-slop UX, parallel orchestration, external ticket intake, retrospective, pre-mortem, design exploration, issue triage, and maintenance. Invoked via natural-language triggers or the Skill tool. Since v6.0.0, every skill is a directory with at least a `SKILL.md` (the entry the loader reads) — the 10 phase skills also carry `workflow.md` + `steps/step-NN-*.md` files so Claude only loads the slice relevant to the current operation.
+**44 skills** cover it all as of **v7.0.0** (`npx cadenz`, legacy alias `npx aped-method`): ideation, critique, adaptive facilitation, anti-slop UX, parallel orchestration, external ticket intake, retrospective, pre-mortem, design exploration, issue triage, and maintenance. Invoked via natural-language triggers or the Skill tool. Since v6.0.0, every skill is a directory with at least a `SKILL.md` (the entry the loader reads) — the 10 phase skills also carry `workflow.md` + `steps/step-NN-*.md` files so Claude only loads the slice relevant to the current operation.
 
 ---
 

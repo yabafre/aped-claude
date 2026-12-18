@@ -1,13 +1,14 @@
 # Security Policy
 
-`aped-method` (package on npm, repository [yabafre/aped-claude](https://github.com/yabafre/aped-claude)) is a CLI that scaffolds files into a user's project. It runs on a developer machine with the privileges of the invoking user, so the security posture matters even though the tool itself performs no network calls after install.
+`cadenz` (formerly `aped-method` on npm, repository [yabafre/aped-claude](https://github.com/yabafre/aped-claude)) is a CLI that scaffolds files into a user's project. It runs on a developer machine with the privileges of the invoking user, so the security posture matters even though the tool itself performs no network calls after install.
 
 ## Supported Versions
 
-Security patches are issued for the latest `6.x` minor release only.
+Security patches are issued for the latest `7.x` and `6.17.x` minor releases.
 
 | Version  | Supported          |
 | -------- | ------------------ |
+| 7.0.x   | :white_check_mark: |
 | 6.17.x  | :white_check_mark: |
 | 6.16.x  | :white_check_mark: |
 | 6.15.x  | :white_check_mark: |

@@ -1,6 +1,20 @@
-# Migrating between APED major versions
+# Migrating between cadenz / APED major versions
 
-APED has shipped two structural breaks since the early days:
+## From 6.x (`aped-method`) → 7.0 (`cadenz`)
+
+`aped-method` is now **`cadenz`** (`npx cadenz`, with `aped-method` retained as a backward-compatible CLI alias). All existing `.aped/` installations upgrade in place without losing configuration, `lessons.md`, `epic-N-context.md`, or artifacts:
+
+```bash
+npx cadenz --update
+```
+
+- **Preserved `.aped/config.yaml`:** `--update` merges your existing config instead of resetting custom keys (`base_branch`, `sprint.*`, `from_ticket.*`, `sync_logs.*`).
+- **5-layer customization:** put team and personal overrides under `.aped/custom/rules.toml`, `<skill>.toml`, `*.user.toml` so future updates never overwrite your customizations.
+- **Security-first defaults:** blanket `Bash(bash:*)` / `Bash(node:*)` allowlists are replaced by scoped commands + `safe-bash.js` active by default. Run `cadenz audit-harness` after upgrading.
+
+---
+
+APED previously shipped two structural breaks:
 
 - **4.0.0** retired the `/aped-X` slash-command surface; skills became the only invocation path (Skill tool + natural-language routing via `description:` triggers).
 - **6.0.0** moved every skill into a directory (`aped-X/SKILL.md` + optional `workflow.md` + `steps/step-NN-*.md`).

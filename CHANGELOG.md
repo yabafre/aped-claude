@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Rebrand to `cadenz` v7.0.0 (`npx cadenz` with backward-compatible `aped-method` alias).** Shipped `bin/cadenz.js` alongside `bin/aped-method.js`, updated CLI banner, README dual-theme header, and quickstart references to `7.0.0`.
+
+### Added
+
+- **Concept A (Stepped C) Terminal/Arcade brand identity kit (`assets/brand/`).** Added pixel-grid SVG logo suite (`cadenz-mark.svg`, `cadenz-favicon.svg`, `cadenz-logo-dark.svg`, `cadenz-logo-light.svg`) and raster hero banner (`cadenz-arcade-banner.png`).
+
 ## [6.17.0] - 2026-12-19
 
 ### Added
@@ -38,11 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New CLI subcommands:** `aped-method rt <cmd>`, `aped-method audit-harness` (audits `CLAUDE.md`/`AGENTS.md` line budget, permissions hygiene, `safe-bash`, and custom TOML validity), and `aped-method add-design-skills` (`skills.sh` composition bridge for `unslop`, `ui-taste`, `frontend-design`, `web-design-guidelines`, `impeccable`).
 - **5-layer customization starter (`.aped/custom/README.md`, `.aped/custom/rules.toml`)**, preserved across `--update` and protected from orphan cleanup alongside `.aped/render/`.
 - **Windows / non-symlink `--copy` skill deployment mode** (`copySkills` / `copy-dir`).
-- **Native `.claude/agents/aped-*.md` subagents** (`aped-locator` on `haiku`; `aped-code-simplifier`, `aped-verify-app`, `aped-blind-hunter`, `aped-edge-case-hunter`, `aped-ui-auditor` on `sonnet`).
-- **Path-scoped `.claude/rules/aped-*.md` modular rules** (`tdd-and-tests`, `ui-craft`, `security`, `writing-discipline`) + preserved `REVIEW.md` review rubric.
-- **2026 lifecycle hooks & subcommands:** `compact-hooks` (`PreCompact` + `PostCompact`), `task-completed` (`TaskCompleted` exit-code-2 verification gate), `auto-format` (`PostToolUse` Biome/Prettier/Ruff/gofmt), and `ui-lint-hook` (`PostToolUse` anti-slop UI linter), all with `--uninstall` parity.
-- **v7 skills & UX upgrade:** added `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`, and `aped-ux/references/anti-slop-craft.md` (5-line Direction, 9 ordered passes, `ui-lint`, Visual Verification Receipt); upgraded `aped-review` (`REVIEW.md`, delayed claims-check, `ui-lint` in Aria) and `aped-retro` (`git-evidence`, cross-story aggregate checks, `[MECHANIZED]` compound memory loop).
-- **Deterministic eval runner (`aped-method eval` / `aped-rt eval`)** with `pass@k` & `pass^k` reliability metrics and **`cadenz` Linear/Vercel vector brand kit** (`assets/brand/cadenz-*.svg`).
 
 ### Fixed
 
