@@ -1,8 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" width="280" height="64" fill="none" role="img" aria-label="cadenz logo dark">
-  <rect width="280" height="64" rx="12" fill="#0A0A0B"/>
-  <g transform="translate(20, 12) scale(0.625)">
-    <path d="M18 14H48V22H26V42H48V50H18C13.5817 50 10 46.4183 10 42V22C10 17.5817 13.5817 14 18 14Z" fill="#FAFAFA"/>
-    <rect x="30" y="28" width="24" height="8" rx="1.5" fill="#FAFAFA"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" width="320" height="72" fill="none" shape-rendering="crispEdges" role="img" aria-label="cadenz logo dark">
+  <rect width="320" height="72" rx="10" fill="#0A0A0B"/>
+  <rect x="0.5" y="0.5" width="319" height="71" rx="9.5" stroke="#27272A"/>
+  <!-- Stepped C pixel-grid mark -->
+  <g transform="translate(18, 12) scale(0.75)">
+    <rect x="16" y="8" width="32" height="8" fill="#FAFAFA"/>
+    <rect x="8" y="16" width="8" height="8" fill="#FAFAFA"/>
+    <rect x="8" y="24" width="8" height="16" fill="#FAFAFA"/>
+    <rect x="24" y="28" width="20" height="8" fill="#FAFAFA"/>
+    <rect x="48" y="28" width="8" height="8" fill="#22C55E"/>
+    <rect x="8" y="40" width="8" height="8" fill="#FAFAFA"/>
+    <rect x="16" y="48" width="32" height="8" fill="#FAFAFA"/>
   </g>
-  <text x="76" y="42" fill="#FAFAFA" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="30" font-weight="500" letter-spacing="-0.03em">cadenz</text>
+  <text x="82" y="46" fill="#FAFAFA" font-family="'JetBrains Mono', 'Berkeley Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="30" font-weight="600" letter-spacing="0.02em">cadenz</text>
+  <rect x="206" y="42" width="10" height="4" fill="#22C55E"/>
 </svg>

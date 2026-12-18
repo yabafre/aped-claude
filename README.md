@@ -1,30 +1,36 @@
-# APED Method
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/cadenz-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/brand/cadenz-logo-light.svg" />
+    <img alt="cadenz" src="./assets/brand/cadenz-logo-dark.svg" width="320" />
+  </picture>
+</p>
 
-[![npm version](https://img.shields.io/npm/v/aped-method.svg?style=flat-square)](https://www.npmjs.com/package/aped-method)
-[![npm downloads](https://img.shields.io/npm/dm/aped-method.svg?style=flat-square)](https://www.npmjs.com/package/aped-method)
-[![Node](https://img.shields.io/node/v/aped-method.svg?style=flat-square)](https://nodejs.org)
-[![License](https://img.shields.io/npm/l/aped-method.svg?style=flat-square)](./LICENSE)
+# cadenz _(formerly APED Method)_
 
-**Turn Claude Code into a disciplined dev pipeline.** APED scaffolds 44 skills, core security/coherence hooks, native subagents, path-scoped rules, and parallel-sprint mode into any [Claude Code](https://claude.ai/download) or Codex project. Every phase produces an artefact, requires explicit user validation, and hands off through a coherence hook that warns on skipped steps.
+[![npm version](https://img.shields.io/npm/v/cadenz.svg?style=flat-square)](https://www.npmjs.com/package/cadenz)
+[![Node](https://img.shields.io/node/v/cadenz.svg?style=flat-square)](https://nodejs.org)
+[![License](https://img.shields.io/npm/l/cadenz.svg?style=flat-square)](./LICENSE)
 
-Cross-tool ready: skills are symlinked to `.opencode/` and `.agents/` when those marker directories exist — one source of truth, every IDE sees the same scaffold. With a `.codex/` (or `.agents/`) marker present, APED also projects a conventional OpenAI Codex surface: skills under `.agents/skills/`, the MCP + hooks config in `.codex/config.toml` / `.codex/hooks.json`, and a root `AGENTS.md`.
+**Harness-First AI-Native SDLC for Claude Code & Codex.** `cadenz` scaffolds 44 skills, a zero-dependency TypeScript/Zod runtime (`aped-rt.mjs`), native `.claude/agents/`, path-scoped `.claude/rules/`, core security/coherence hooks, anti-slop UX playbooks, and conflict-free multi-worktree orchestration into any [Claude Code](https://claude.ai/download) or Codex project.
 
-> Upgrading? See [MIGRATING.md](./MIGRATING.md) for 5.x → 6.x and 3.x → 4.x paths.
+Cross-tool ready: skills are symlinked (or copied via `--copy` on Windows) to `.claude/skills/`, `.opencode/skills/`, and `.agents/skills/` — one source of truth, every agent sees the same scaffold. With a `.codex/` (or `.agents/`) marker present, `cadenz` also projects a conventional OpenAI Codex surface: `.agents/skills/`, `.codex/config.toml`, `.codex/hooks.json`, and a root `AGENTS.md`.
+
+> Upgrading from `aped-method` 6.x? See [MIGRATING.md](./MIGRATING.md) — `aped-method` remains wired as a backward-compatible CLI alias.
+
+```bash
+npx cadenz
+```
 
 ```
-npx aped-method
-```
-
-```
-     █████╗ ██████╗ ███████╗██████╗
-    ██╔══██╗██╔══██╗██╔════╝██╔══██╗
-    ███████║██████╔╝█████╗  ██║  ██║
-    ██╔══██║██╔═══╝ ██╔══╝  ██║  ██║
-    ██║  ██║██║     ███████╗██████╔╝
-    ╚═╝  ╚═╝╚═╝     ╚══════╝╚═════╝
-          M  E  T  H  O  D
-
-    Analyze → PRD → UX → Arch → Epics → Story → Dev → Review
+    ██████   ██████╗ █████╗ ██████╗ ███████╗███╗   ██╗███████╗
+   ██       ██╔════╝██╔══██╗██╔══██╗██╔════╝████╗  ██║╚══███╔╝
+   ██  ████ ██║     ███████║██║  ██║█████╗  ██╔██╗ ██║  ███╔╝
+   ██       ██║     ██╔══██║██║  ██║██╔══╝  ██║╚██╗██║ ███╔╝
+    ██████  ╚██████╗██║  ██║██████╔╝███████╗██║ ╚████║███████╗
+            ╚═════╝ ╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═══╝╚══════╝
+   ────────────────────────────────────────────────────────────
+      PLAN → DESIGN → BUILD → VERIFY → SHIP  ·  AI-NATIVE HARNESS
 ```
 
 ## The pipeline at a glance

@@ -129,13 +129,27 @@ const VALID_ARG_KEYS = new Set([
   'range',
 ]);
 
-const HELP_TEXT = `aped-method — Scaffold and operate the APED pipeline in Claude Code
+const HELP_TEXT = `cadenz (formerly aped-method) — Harness-First AI-Native SDLC for Claude Code & Codex
 
 USAGE
-  aped-method [options]
-  aped-method <subcommand> [options]
+  cadenz [options]
+  cadenz <subcommand> [options]
+  (legacy alias: aped-method)
 
-SUBCOMMANDS
+V7 HARNESS SUBCOMMANDS
+  rt <cmd>                Run bundled TypeScript/Zod runtime CLI (state, custom-config,
+                          render-skill, progress, spec-lint, ui-lint, merge-findings,
+                          git-evidence, recon-citations, find-polluter, eval)
+  eval                    Run deterministic harness/skill/spec/UI evals (pass@k & pass^k)
+  audit-harness           Audit CLAUDE.md/AGENTS.md budget, permissions, safe-bash & custom TOML
+  add-design-skills       Compose external skills.sh design packs (unslop, ui-taste,
+                          frontend-design, web-design-guidelines, impeccable)
+  compact-hooks           Install PreCompact + PostCompact recovery hooks (--uninstall)
+  task-completed          Install TaskCompleted exit-code-2 verification gate (--uninstall)
+  auto-format             Install PostToolUse Biome/Prettier/Ruff/gofmt hook (--uninstall)
+  ui-lint-hook            Install PostToolUse anti-slop UI/A11y linter hook (--uninstall)
+
+CORE SUBCOMMANDS
   doctor                  Verify that an APED scaffold is healthy
   statusline              Install or refresh the APED Claude Code status line
   safe-bash               Install the optional APED Bash safety hook
@@ -375,7 +389,7 @@ export async function run() {
   }
 
   if (args.version) {
-    console.log(`aped-method v${CLI_VERSION}`);
+    console.log(`cadenz v${CLI_VERSION}`);
     return;
   }
 
@@ -406,25 +420,25 @@ export async function run() {
   if (cols >= 50) {
     const LOGO = [
       '',
-      `  ${color.green(color.bold('     █████╗ ██████╗ ███████╗██████╗'))}`,
-      `  ${color.green(color.bold('    ██╔══██╗██╔══██╗██╔════╝██╔══██╗'))}`,
-      `  ${color.green(color.bold('    ███████║██████╔╝█████╗  ██║  ██║'))}`,
-      `  ${color.green(color.bold('    ██╔══██║██╔═══╝ ██╔══╝  ██║  ██║'))}`,
-      `  ${color.green(color.bold('    ██║  ██║██║     ███████╗██████╔╝'))}`,
-      `  ${color.green(color.bold('    ╚═╝  ╚═╝╚═╝     ╚══════╝╚═════╝'))}`,
-      `  ${color.dim('    ─────────────────────────────────')}`,
-      `  ${color.green(color.bold('          M  E  T  H  O  D'))}`,
-      `  ${color.dim('    ─────────────────────────────────')}`,
+      `  ${color.white(color.bold('  ██████  '))}${color.white(color.bold(' ██████╗ █████╗ ██████╗ ███████╗███╗   ██╗███████╗'))}`,
+      `  ${color.white(color.bold(' ██       '))}${color.white(color.bold('██╔════╝██╔══██╗██╔══██╗██╔════╝████╗  ██║╚══███╔╝'))}`,
+      `  ${color.white(color.bold(' ██  ███'))}${color.green(color.bold('█ '))}${color.white(color.bold('██║     ███████║██║  ██║█████╗  ██╔██╗ ██║  ███╔╝ '))}`,
+      `  ${color.white(color.bold(' ██       '))}${color.white(color.bold('██║     ██╔══██║██║  ██║██╔══╝  ██║╚██╗██║ ███╔╝  '))}`,
+      `  ${color.white(color.bold('  ██████  '))}${color.white(color.bold('╚██████╗██║  ██║██████╔╝███████╗██║ ╚████║███████╗'))}`,
+      `  ${color.dim('          ╚═════╝ ╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═══╝╚══════╝')}`,
+      `  ${color.dim('  ────────────────────────────────────────────────────────────')}`,
+      `  ${color.green(color.bold('  PLAN → DESIGN → BUILD → VERIFY → SHIP'))}${color.dim('  ·  AI-NATIVE HARNESS')}`,
+      `  ${color.dim('  ────────────────────────────────────────────────────────────')}`,
       '',
     ].join('\n');
     console.log(LOGO);
   }
 
   const PIPELINE = cols >= 80
-    ? `  ${color.green(color.bold('A'))}${color.dim('nalyze')}  ${color.dim('→')}  ${color.green(color.bold('P'))}${color.dim('RD')}  ${color.dim('→')}  ${color.magenta(color.bold('UX'))}  ${color.dim('→')}  ${color.blue(color.bold('A'))}${color.dim('rch')}  ${color.dim('→')}  ${color.yellow(color.bold('E'))}${color.dim('pics')}  ${color.dim('→')}  ${color.green(color.bold('D'))}${color.dim('ev')}  ${color.dim('→')}  ${color.red(color.bold('R'))}${color.dim('eview')}`
-    : `  ${color.green('A')}${color.dim('→')}${color.green('P')}${color.dim('→')}${color.magenta('UX')}${color.dim('→')}${color.blue('Arch')}${color.dim('→')}${color.yellow('E')}${color.dim('→')}${color.green('D')}${color.dim('→')}${color.red('R')}`;
+    ? `  ${color.green(color.bold('Recon'))} ${color.dim('→')} ${color.green(color.bold('Facilitate'))} ${color.dim('→')} ${color.magenta(color.bold('UX'))} ${color.dim('→')} ${color.blue(color.bold('Plan'))} ${color.dim('→')} ${color.green(color.bold('Build'))} ${color.dim('→')} ${color.yellow(color.bold('Verify'))} ${color.dim('→')} ${color.red(color.bold('Ship'))}`
+    : `  ${color.green('Recon')}${color.dim('→')}${color.green('Spec')}${color.dim('→')}${color.magenta('UX')}${color.dim('→')}${color.green('Build')}${color.dim('→')}${color.yellow('Verify')}${color.dim('→')}${color.red('Ship')}`;
 
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  p.intro(`${color.white(color.bold('cadenz'))}${color.green(color.bold('_'))} ${color.dim(`v${CLI_VERSION}`)}`);
   p.log.message(PIPELINE);
 
   // ── Detect existing installation (with path-safety validation on config) ──
