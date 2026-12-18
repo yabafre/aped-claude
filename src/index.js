@@ -75,6 +75,10 @@ const SUBCOMMANDS = new Set([
   'rt',
   'audit-harness',
   'add-design-skills',
+  'compact-hooks',
+  'task-completed',
+  'auto-format',
+  'ui-lint-hook',
 ]);
 
 // Subcommands that take a second positional action (e.g. `sync-logs prune`).
@@ -829,6 +833,7 @@ async function scaffoldWithProgress(config, mode) {
   const preserveOnUpdate = new Set([
     join(config.outputDir, 'state.yaml'),
     join(config.outputDir, 'state-corrections.yaml'),
+    join(config.outputDir, 'REVIEW.md'),
     join(config.apedDir, 'custom', 'rules.toml'),
   ]);
 

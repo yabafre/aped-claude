@@ -227,7 +227,7 @@ A provider-agnostic ticket abstraction. Skills call `aped-ticket` methods (`crea
 
 #### Skill count
 
-APED ships **36 skills** as of v6.9.0.
+APED ships **40 skills** as of v7.0-beta.
 
 ### 6.0.0 — BMAD-style skill decomposition
 

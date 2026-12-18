@@ -42,6 +42,10 @@ import {
   contextMonitorTemplates,
   promptInjectionTemplates,
   mcpStateTemplates,
+  compactHooksTemplates,
+  taskCompletedTemplates,
+  autoFormatTemplates,
+  uiLintHookTemplates,
 } from './templates/optional-features.js';
 import {
   DEFAULTS,
@@ -180,6 +184,68 @@ export async function runSubcommand(command, args) {
       return;
     }
     await installFeature('prompt-injection', promptInjectionTemplates(config), config);
+    return;
+  }
+
+  if (command === 'compact-hooks') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'compact-hooks (PreCompact)',
+        event: 'PreCompact',
+        hookFragment: `/${config.apedDir}/hooks/pre-compact.js`,
+        scriptRelPath: 'hooks/pre-compact.js',
+      });
+      uninstallHookFeature(config, {
+        name: 'compact-hooks (PostCompact)',
+        event: 'PostCompact',
+        hookFragment: `/${config.apedDir}/hooks/post-compact.js`,
+        scriptRelPath: 'hooks/post-compact.js',
+      });
+      return;
+    }
+    await installFeature('compact-hooks', compactHooksTemplates(config), config);
+    return;
+  }
+
+  if (command === 'task-completed') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'task-completed',
+        event: 'TaskCompleted',
+        hookFragment: `/${config.apedDir}/hooks/post-task-completed.js`,
+        scriptRelPath: 'hooks/post-task-completed.js',
+      });
+      return;
+    }
+    await installFeature('task-completed', taskCompletedTemplates(config), config);
+    return;
+  }
+
+  if (command === 'auto-format') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'auto-format',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/post-edit-format.js`,
+        scriptRelPath: 'hooks/post-edit-format.js',
+      });
+      return;
+    }
+    await installFeature('auto-format', autoFormatTemplates(config), config);
+    return;
+  }
+
+  if (command === 'ui-lint-hook') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'ui-lint-hook',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/post-edit-ui-lint.js`,
+        scriptRelPath: 'hooks/post-edit-ui-lint.js',
+      });
+      return;
+    }
+    await installFeature('ui-lint-hook', uiLintHookTemplates(config), config);
     return;
   }
 

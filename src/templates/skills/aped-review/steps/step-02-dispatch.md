@@ -25,7 +25,7 @@ mutates_state: false
 | **Edge & hallucination auditor** | Boundary + identifier presence | Off-by-ones, empty inputs, nil propagation, concurrent access, locale; flags any production identifier (function, type, table, column) absent from the diff context as a potential hallucination. |
 | **Aria** *(conditional)* | Visual & UI craft review | Frontend stories with a preview app only. **Validates** rendered UI, design tokens, a11y, and anti-slop craft. |
 
-Send a SINGLE `Agent` message with three (or four) parallel tool calls. No `TeamCreate` — these are plain subagents.
+Send a SINGLE `Agent` message with three (or four) parallel tool calls. No `TeamCreate` — these are plain subagents. If `{{OUTPUT_DIR}}/REVIEW.md` exists, pass its path to every auditor so project-specific priorities and nit caps apply.
 
 The Lead also runs `bash {{APED_DIR}}/aped-review/scripts/git-audit.sh` inline (no subagent — it's a pure script). Its output joins the merge in step 03.
 
@@ -110,15 +110,9 @@ Output:
 ```
 You are the Edge & hallucination auditor.
 
-Two passes:
-1. Boundary conditions — walk every branching path: empty inputs, nil/undefined
-   propagation, off-by-ones, concurrent access, locale edge cases. Method-driven,
-   exhaustive.
-2. Identifier presence — list every production identifier (function name, type,
-   import, table, column, enum value) introduced by the diff. For each, confirm
-   it exists in the codebase or in a referenced library; flag any that don't as
-   a potential hallucination (the canonical case: spec-wishful-thinking that
-   leaks into code with no real implementation).
+Two passes (strictly in order — trace code BEFORE reading the story/claims file to avoid confirmation bias):
+1. Boundary conditions & deletion impact — walk every branching path (empty inputs, nil/undefined propagation, off-by-ones, concurrent access, locale edge cases) and grep deleted/renamed symbols for dangling callers.
+2. Identifier presence & delayed claims-check — list every production identifier (function name, type, import, table, column, enum value) introduced by the diff and verify it exists; only THEN read the story's ACs to flag untested promises.
 
 Output:
 ## Edge & Hallucination Report
@@ -136,7 +130,7 @@ Output:
 - `subagent_type: "general-purpose"`
 - *"Pixel-perfect or nothing."*
 
-Aria validates dev's visual verification pass — does not redo it from scratch. She re-inspects only when dev flagged an unresolved visual issue, a design-spec violation is suspected, or cross-component consistency needs a check.
+Aria validates dev's visual verification pass — does not redo it from scratch. She runs `node {{APED_DIR}}/scripts/aped-rt.mjs ui-lint <changed-ui-files>` first, then re-inspects rendered UI when dev flagged an unresolved visual issue, a design-spec violation is suspected, or cross-component consistency needs a check.
 
 Use whichever browser/DOM inspection tool is available in the active host (Playwright, browser preview, or optional DOM inspector MCP). If no interactive browser runtime is available: fall back to static code/token/a11y review and append `Visual Review: code-only — browser runtime unavailable at <ISO>` to the Review Record in step 05 (advisory note, never a hard BLOCKER).
 

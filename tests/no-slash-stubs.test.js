@@ -27,7 +27,15 @@ describe('no slash-command stubs are scaffolded (4.0.0 contract)', () => {
 
   it('emits no aped-*.md template at the .claude root either', () => {
     const all = getTemplates(config);
-    const slashStubs = all.filter((t) => /^\.claude\/.*aped-[a-z0-9-]+\.md$/.test(t.path));
+    // Native Claude Code subagents (.claude/agents/) and path-scoped rules
+    // (.claude/rules/) are valid 2026 surfaces; slash-command stubs at
+    // .claude/aped-*.md or .claude/commands/aped-*.md remain forbidden.
+    const slashStubs = all.filter(
+      (t) =>
+        /^\.claude\/.*aped-[a-z0-9-]+\.md$/.test(t.path) &&
+        !t.path.startsWith('.claude/agents/') &&
+        !t.path.startsWith('.claude/rules/'),
+    );
     expect(slashStubs).toEqual([]);
   });
 

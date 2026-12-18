@@ -31,6 +31,7 @@ Run through ALL checks BEFORE presenting to the user:
 - **Light/Dark Mode** — contrast ratios in both, dividers visible, scrim legibility.
 - **Layout** — safe areas, fixed bars, tested 3 devices, spacing rhythm, text readability.
 - **Accessibility** — labels, hints, errors, color independence, reduced motion, ARIA.
+- **Anti-Slop Lint** — run `node {{APED_DIR}}/scripts/aped-rt.mjs ui-lint <preview-src>` and resolve every `HIGH`/`MEDIUM` finding; pass the Template Test from `{{APED_DIR}}/aped-ux/references/anti-slop-craft.md`.
 
 If any check fails: fix before showing to user.
 
