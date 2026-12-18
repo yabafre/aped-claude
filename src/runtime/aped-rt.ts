@@ -26,6 +26,7 @@ import { mergeReviewFindings } from './merge-findings.js';
 import { collectGitEvidence } from './git-evidence.js';
 import { verifyCitations } from './recon-citations.js';
 import { bisectPolluter } from './find-polluter.js';
+import { runHarnessEvals } from './eval-runner.js';
 import { spawnSync } from 'node:child_process';
 import type { StoryEvent } from './schemas.js';
 
@@ -40,6 +41,7 @@ export const RUNTIME_COMMANDS = [
   'git-evidence',
   'recon-citations',
   'find-polluter',
+  'eval',
 ] as const;
 
 export function runRuntimeCli(argv: string[]): number {
@@ -236,6 +238,23 @@ export function runRuntimeCli(argv: string[]): number {
         });
         process.stdout.write(JSON.stringify(result, null, 2) + '\n');
         return 0;
+      }
+
+      case 'eval': {
+        let projectRoot = process.cwd();
+        let apedDir = '.aped';
+        let outputDir = 'docs/aped';
+        let k = 3;
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--root' && args[i + 1]) projectRoot = args[++i]!;
+          else if (a === '--aped-dir' && args[i + 1]) apedDir = args[++i]!;
+          else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+          else if (a === '--k' && args[i + 1]) k = Number.parseInt(args[++i]!, 10) || 3;
+        }
+        const report = runHarnessEvals({ projectRoot, apedDir, outputDir, k });
+        process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+        return report.ok ? 0 : 1;
       }
 
       default:

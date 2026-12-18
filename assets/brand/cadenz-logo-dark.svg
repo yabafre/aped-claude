@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" width="280" height="64" fill="none" role="img" aria-label="cadenz logo dark">
+  <rect width="280" height="64" rx="12" fill="#0A0A0B"/>
+  <g transform="translate(20, 12) scale(0.625)">
+    <path d="M18 14H48V22H26V42H48V50H18C13.5817 50 10 46.4183 10 42V22C10 17.5817 13.5817 14 18 14Z" fill="#FAFAFA"/>
+    <rect x="30" y="28" width="24" height="8" rx="1.5" fill="#FAFAFA"/>
+  </g>
+  <text x="76" y="42" fill="#FAFAFA" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="30" font-weight="500" letter-spacing="-0.03em">cadenz</text>
+</svg>

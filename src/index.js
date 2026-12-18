@@ -79,6 +79,7 @@ const SUBCOMMANDS = new Set([
   'task-completed',
   'auto-format',
   'ui-lint-hook',
+  'eval',
 ]);
 
 // Subcommands that take a second positional action (e.g. `sync-logs prune`).

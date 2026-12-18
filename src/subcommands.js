@@ -86,6 +86,19 @@ export async function runSubcommand(command, args) {
     return;
   }
 
+  if (command === 'eval') {
+    const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+    const bundledScript = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'runtime', 'aped-rt.mjs');
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'eval', '--root', process.cwd(), '--aped-dir', config.apedDir, '--output-dir', config.outputDir],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
   if (!existsSync(join(process.cwd(), config.apedDir, 'config.yaml'))) {
     throw new UserError(`No APED installation found at ${config.apedDir}/config.yaml`);
   }

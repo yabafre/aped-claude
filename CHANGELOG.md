@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **4 new AI-native SDLC skills:** `/aped-recon` (evidence-backed deep recon with `path:line (symbol) @ sha` citations verified by `aped-rt.mjs`), `/aped-forge` (multi-persona adversarial idea pressure-tester), `/aped-ingest` (cited note synthesis from transcripts, threads, and voice memos), and `/aped-walkthrough` (guided human review of commits, PRs, and files).
+- **Upgraded `/aped-retro`** with measure-vs-judge separation (`git-evidence`), acceptance gate, and structured improvement tracking.
+- **Deterministic skill eval runner (`aped-method eval`)** (`src/eval-runner.js`) validating routing rubrics, frontmatter, and anti-slop regressions across the skill suite.
+- **Initial `cadenz` brand asset kit (`assets/brand/`).**
+
 ## [6.16.0] - 2026-12-18
 
 ### Added
@@ -32,7 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Native `.claude/agents/aped-*.md` subagents** (`aped-locator` on `haiku`; `aped-code-simplifier`, `aped-verify-app`, `aped-blind-hunter`, `aped-edge-case-hunter`, `aped-ui-auditor` on `sonnet`).
 - **Path-scoped `.claude/rules/aped-*.md` modular rules** (`tdd-and-tests`, `ui-craft`, `security`, `writing-discipline`) + preserved `REVIEW.md` review rubric.
 - **2026 lifecycle hooks & subcommands:** `compact-hooks` (`PreCompact` + `PostCompact`), `task-completed` (`TaskCompleted` exit-code-2 verification gate), `auto-format` (`PostToolUse` Biome/Prettier/Ruff/gofmt), and `ui-lint-hook` (`PostToolUse` anti-slop UI linter), all with `--uninstall` parity.
-- **v7 skills & UX upgrade:** added `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, and `aped-ux/references/anti-slop-craft.md` (5-line Direction, 9 ordered passes, `ui-lint`, Visual Verification Receipt); upgraded `aped-review` with `REVIEW.md` loading, delayed claims-check, and `ui-lint` in Aria.
+- **v7 skills & UX upgrade:** added `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`, and `aped-ux/references/anti-slop-craft.md` (5-line Direction, 9 ordered passes, `ui-lint`, Visual Verification Receipt); upgraded `aped-review` (`REVIEW.md`, delayed claims-check, `ui-lint` in Aria) and `aped-retro` (`git-evidence`, cross-story aggregate checks, `[MECHANIZED]` compound memory loop).
+- **Deterministic eval runner (`aped-method eval` / `aped-rt eval`)** with `pass@k` & `pass^k` reliability metrics and **`cadenz` Linear/Vercel vector brand kit** (`assets/brand/cadenz-*.svg`).
 
 ### Fixed
 

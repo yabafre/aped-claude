@@ -13,6 +13,7 @@
   "sideEffects": false,
   "files": [
     "bin/aped-method.js",
+    "assets/brand/*.svg",
     "dist/runtime/*.mjs",
     "src/index.js",
     "src/subcommands.js",
