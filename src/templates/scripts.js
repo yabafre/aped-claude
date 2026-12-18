@@ -5080,5 +5080,13 @@ exec node "\$WALKER" "\$SCHEMA" "\$TARGET"
       executable: true,
       content: readFileSync(join(__scriptsDirname, 'scripts/aped-review/merge-findings.mjs'), 'utf-8'),
     },
+    {
+      // v7.0 — unified TypeScript/Zod zero-dep runtime CLI (state, custom-config,
+      // render-skill, progress, spec-lint, ui-lint, merge-findings, git-evidence,
+      // recon-citations, find-polluter).
+      path: `${a}/scripts/aped-rt.mjs`,
+      executable: true,
+      content: readFileSync(join(__scriptsDirname, '..', '..', 'dist', 'runtime', 'aped-rt.mjs'), 'utf-8'),
+    },
   ];
 }

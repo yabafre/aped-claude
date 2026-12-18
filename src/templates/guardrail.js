@@ -1,3 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __guardrailDir = dirname(fileURLToPath(import.meta.url));
+
 export function guardrail(c) {
   const a = c.apedDir;
   const o = c.outputDir;
@@ -462,6 +468,13 @@ exit 0
 `,
     },
     {
+      path: `${a}/hooks/safe-bash.js`,
+      executable: true,
+      content: readFileSync(join(__guardrailDir, 'hooks/safe-bash.js'), 'utf-8')
+        .split('{{APED_DIR}}').join(a)
+        .split('{{OUTPUT_DIR}}').join(o),
+    },
+    {
       path: `.claude/settings.local.json`,
       content: `{
   "hooks": {
@@ -487,21 +500,34 @@ exit 0
             "timeout": 3
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\${CLAUDE_PROJECT_DIR}/${a}/hooks/safe-bash.js",
+            "timeout": 3
+          }
+        ]
       }
     ]
   },
   "permissions": {
     "allow": [
-      "Bash(git:*)",
-      "Bash(gh:*)",
-      "Bash(glab:*)",
-      "Bash(npm:*)",
-      "Bash(pnpm:*)",
-      "Bash(pnpx:*)",
-      "Bash(npx:*)",
-      "Bash(node:*)",
-      "Bash(bash:*)",
-      "Bash(python3:*)"
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(node ${a}/scripts/aped-rt.mjs:*)",
+      "Bash(bash ${a}/scripts/check-enabled.sh:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run:*)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm run:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh issue view:*)"
     ]
   }
 }

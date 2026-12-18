@@ -747,5 +747,42 @@ this KB for cross-PRD persistence.
 - Empty KB (only this README present) is the default shape after \`npx aped-method\`.
 `,
     },
+    {
+      path: `${a}/custom/README.md`,
+      content: `# APED 5-Layer Customization (\`${a}/custom/\`)
+
+Shipped skills under \`${a}/aped-*/\` are immutable and safely overwritten on \`aped-method --update\`.
+Put all team and personal overrides here:
+
+1. **Shipped defaults** (\`<skill>/customize.toml\`)
+2. **Team cross-skill rules** (\`${a}/custom/rules.toml\`, committed)
+3. **Team per-skill override** (\`${a}/custom/<skill>.toml\`, committed)
+4. **Personal cross-skill rules** (\`${a}/custom/rules.user.toml\`, gitignored)
+5. **Personal per-skill override** (\`${a}/custom/<skill>.user.toml\`, gitignored)
+
+In linked git worktrees, missing \`*.user.toml\` files automatically fall back read-only to the main checkout.
+Verify overrides at any time with:
+
+\`\`\`bash
+node ${a}/scripts/aped-rt.mjs custom-config --skill aped-dev
+npx aped-method audit-harness
+\`\`\`
+`,
+    },
+    {
+      path: `${a}/custom/rules.toml`,
+      content: `# Committed team cross-skill rules (Layer 2).
+# Uncomment and adapt as needed — preserved across \`aped-method --update\`.
+#
+# [[rules]]
+# match = "aped-*"
+# persistent_facts = [
+#   "Never edit generated files under src/gen/.",
+# ]
+# principles = [
+#   "Prefer deterministic hooks/linters over prose rules.",
+# ]
+`,
+    },
   ];
 }
