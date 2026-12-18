@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.16.0] - 2026-12-18
+
 ### Added
 
 - **Native `.claude/agents/*.md` & `.claude/rules/*.md` projection.** Scaffolds 5 specialized native Claude Code subagents (`aped-implementer`, `aped-reviewer`, `aped-verifier`, `aped-researcher`, `aped-designer`) and 4 path-scoped `.claude/rules/*.md` modules (`code-quality`, `security`, `testing`, `ui-craft`).
