@@ -1,6 +1,6 @@
 # Security Policy
 
-`cadenz` (formerly `aped-method` on npm, repository [yabafre/aped-claude](https://github.com/yabafre/aped-claude)) is a CLI that scaffolds files into a user's project. It runs on a developer machine with the privileges of the invoking user, so the security posture matters even though the tool itself performs no network calls after install.
+`cadenz` (formerly `aped-method` on npm, repository [yabafre/cadenz](https://github.com/yabafre/cadenz)) is a CLI that scaffolds files into a user's project. It runs on a developer machine with the privileges of the invoking user, so the security posture matters even though the tool itself performs no network calls after install.
 
 ## Supported Versions
 
@@ -38,7 +38,7 @@ Security patches are issued for the latest `7.x` and `6.17.x` minor releases.
 
 Preferred channels, in order:
 
-1. **GitHub Security Advisories** — [open a private advisory](https://github.com/yabafre/aped-claude/security/advisories/new). This is the primary channel: it creates a private discussion, lets us coordinate a fix and CVE, and publishes the advisory atomically with the patch release.
+1. **GitHub Security Advisories** — [open a private advisory](https://github.com/yabafre/cadenz/security/advisories/new). This is the primary channel: it creates a private discussion, lets us coordinate a fix and CVE, and publishes the advisory atomically with the patch release.
 2. **Private email** — `fred@bonjour.email` with the subject prefix `[aped-method security]`. Use this only if GitHub Advisories is not an option.
 
 Include, when possible:

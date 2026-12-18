@@ -238,10 +238,10 @@ Two MCP servers ship with the scaffold and are auto-registered in `.claude/setti
 
 ## Resources
 
-- 📚 Skill source: `src/templates/skills/aped-*/SKILL.md` in [the source repo](https://github.com/yabafre/aped-claude/tree/main/packages/create-aped/src/templates/skills) — every skill is a BMAD-style directory carrying its own `description:`, triggers, and (for the 10 phase skills) micro-step files under `steps/`.
-- 🆘 Troubleshooting: [`docs/TROUBLESHOOTING.md`](https://github.com/yabafre/aped-claude/blob/main/packages/create-aped/docs/TROUBLESHOOTING.md)
-- 📦 npm: [`aped-method`](https://www.npmjs.com/package/aped-method) — latest **6.0.0** with provenance attestation.
-- 💻 Source: [github.com/yabafre/aped-claude](https://github.com/yabafre/aped-claude)
+- 📚 Skill source: `src/templates/skills/aped-*/SKILL.md` in [the source repo](https://github.com/yabafre/cadenz/tree/main/src/templates/skills) — every skill is a BMAD-style directory carrying its own `description:`, triggers, and (for the 10 phase skills) micro-step files under `steps/`.
+- 🆘 Troubleshooting: [`docs/TROUBLESHOOTING.md`](https://github.com/yabafre/cadenz/blob/main/docs/TROUBLESHOOTING.md)
+- 📦 npm: [`cadenz`](https://www.npmjs.com/package/cadenz) — latest **7.0.0** with provenance attestation.
+- 💻 Source: [github.com/yabafre/cadenz](https://github.com/yabafre/cadenz)
 
 ---
 
