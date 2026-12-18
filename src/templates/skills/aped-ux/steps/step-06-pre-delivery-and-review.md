@@ -37,7 +37,7 @@ If any check fails: fix before showing to user.
 ## F5 — USER REVIEW CYCLE (load-bearing)
 
 1. Run `npm run dev` and give the user the local URL.
-2. **Use React Grab for visual review** — call `mcp__react-grab-mcp__get_element_context` to inspect specific UI elements the user selects. Gives you the component tree, props, and styles of any element the user points to.
+2. **Visual inspection** — inspect rendered screens at desktop + mobile viewports using the available browser tool (Playwright, browser preview, or optional DOM inspector MCP if configured) to verify layout, tokens, spacing, and interactive states.
 3. Present pre-delivery checklist results.
 4. Ask: *"Review each screen. What needs to change?"*
 5. Categories of feedback: Layout / Content / Style / Flow / Components / Dark mode.

@@ -882,6 +882,10 @@ async function scaffoldWithProgress(config, mode) {
             if (preserveOnUpdate.has(tpl.path)) {
               groupSkipped++;
               skipped++;
+            } else if (tpl.path === `${config.apedDir}/config.yaml`) {
+              mergeConfigYaml(fullPath, tpl.content, config.cliVersion);
+              groupUpdated++;
+              updated++;
             } else if (tpl.path.endsWith('settings.local.json')) {
               mergeSettings(fullPath, tpl.content);
               groupUpdated++;
@@ -1170,6 +1174,71 @@ function getInstalledOptionalTemplates(config, cwd = process.cwd()) {
   return templates;
 }
 
+// Merge an updated config.yaml template into an existing user config.yaml
+// without wiping custom keys (base_branch, sprint.*, from_ticket.*, hooks.*,
+// sync_logs.*, etc.). Preserves all existing lines/comments verbatim, bumps
+// `aped_version`, and appends any newly introduced top-level YAML sections
+// from the template that are absent from the user's file.
+function mergeConfigYaml(existingPath, templateContent, cliVersion) {
+  const existing = readFileSync(existingPath, 'utf-8');
+
+  const splitTopLevelBlocks = (src) => {
+    const lines = src.replace(/\r\n/g, '\n').split('\n');
+    const blocks = [];
+    let pendingComments = [];
+    let current = null;
+
+    for (const line of lines) {
+      const topKeyMatch = line.match(/^([a-zA-Z0-9_]+):(.*)$/);
+      if (topKeyMatch) {
+        if (current) blocks.push(current);
+        current = {
+          key: topKeyMatch[1],
+          lines: [...pendingComments, line],
+        };
+        pendingComments = [];
+      } else if (!current) {
+        pendingComments.push(line);
+      } else if (line.trim() === '' || line.startsWith('#')) {
+        pendingComments.push(line);
+      } else {
+        if (pendingComments.length > 0) {
+          current.lines.push(...pendingComments);
+          pendingComments = [];
+        }
+        current.lines.push(line);
+      }
+    }
+    if (current) blocks.push(current);
+    return blocks;
+  };
+
+  const existingKeys = new Set(splitTopLevelBlocks(existing).map((b) => b.key));
+  const templateBlocks = splitTopLevelBlocks(templateContent);
+
+  let merged = existing.replace(/\r\n/g, '\n');
+  if (cliVersion) {
+    if (/^aped_version:\s*.*$/m.test(merged)) {
+      merged = merged.replace(/^aped_version:\s*.*$/m, `aped_version: ${cliVersion}`);
+    } else {
+      merged = `${merged.trimEnd()}\naped_version: ${cliVersion}\n`;
+    }
+  }
+
+  const missingBlocks = templateBlocks.filter((b) => !existingKeys.has(b.key));
+  if (missingBlocks.length > 0) {
+    const appendix = missingBlocks
+      .map((b) => b.lines.join('\n').replace(/^\n+/, '').replace(/\n+$/, ''))
+      .join('\n\n');
+    merged = `${merged.trimEnd()}\n\n${appendix}\n`;
+  } else if (!merged.endsWith('\n')) {
+    merged += '\n';
+  }
+
+  writeFS(existingPath, merged, 'utf-8');
+  return { addedKeys: missingBlocks.map((b) => b.key) };
+}
+
 function mergeSettings(filePath, newContent, options = {}) {
   try {
     const existing = JSON.parse(readFileSync(filePath, 'utf-8'));
@@ -1279,5 +1348,6 @@ export {
   semverCompare,
   detectExisting,
   parseArgs,
+  mergeConfigYaml,
   mergeSettings,
 };

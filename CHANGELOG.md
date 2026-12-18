@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`--update` config preservation (`mergeConfigYaml`).** Updates now preserve all user customizations in `.aped/config.yaml` (`base_branch`, `sprint.*`, `from_ticket.*`, `sync_logs.*`, etc.), bump `aped_version`, and append newly introduced template blocks.
+- **`merge-findings.mjs` packaging.** Now scaffolded to `.aped/scripts/aped-review/merge-findings.mjs` and included in `package.json` `files`.
+- **Hook `--uninstall` parity.** Wired `--uninstall` for `worktree-scope`, `tdd-red-marker`, `commit-gate`, `context-monitor`, and `prompt-injection` (in addition to `session-start` and `visual-companion`).
+- **State schema & lock unification.** Aligned `guardrail.sh`, `state.yaml.schema.v4.json`, `state-schema.mjs`, and `aped-state-server.mjs` (unified phase enum + shared `.state.lock`).
+- **Code-editing skill `allowed-paths` & portability.** Fixed `write` paths on `aped-dev`, `aped-debug`, `aped-quick`, `aped-qa`, and `aped-claude`, removed hardcoded `feature-dev:*` subagent types and `react-grab-mcp` hard BLOCKER, and removed unused `src/scaffold.js`.
+
 ## [6.14.1] - 2026-12-13
 
 ### Added

@@ -5075,5 +5075,10 @@ fi
 exec node "\$WALKER" "\$SCHEMA" "\$TARGET"
 `,
     },
+    {
+      path: `${a}/scripts/aped-review/merge-findings.mjs`,
+      executable: true,
+      content: readFileSync(join(__scriptsDirname, 'scripts/aped-review/merge-findings.mjs'), 'utf-8'),
+    },
   ];
 }

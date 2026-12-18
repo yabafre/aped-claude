@@ -85,8 +85,8 @@ CURRENT_PHASE="none"
 if [[ -f "\$STATE_FILE" ]]; then
   RAW_PHASE=\$(grep 'current_phase:' "\$STATE_FILE" 2>/dev/null | head -n 1 | sed 's|.*current_phase:[[:space:]]*||;s|["'\\'']||g;s|[[:space:]]*$||' || true)
   case "\$RAW_PHASE" in
-    none|analyze|prd|ux|architecture|sprint) CURRENT_PHASE="\$RAW_PHASE" ;;
-    *)                                       CURRENT_PHASE="none" ;;
+    none|brainstorm|analyze|context|prd|ux|arch|architecture|epics|stories|sprint|dev|review|ship|retro) CURRENT_PHASE="\$RAW_PHASE" ;;
+    *)                                                                                                  CURRENT_PHASE="none" ;;
   esac
 fi
 
