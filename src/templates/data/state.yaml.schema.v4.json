@@ -29,7 +29,7 @@
       "properties": {
         "current_phase": {
           "type": "string",
-          "enum": ["none", "analyze", "context", "prd", "ux", "architecture", "epics", "sprint"]
+          "enum": ["none", "brainstorm", "analyze", "context", "prd", "ux", "arch", "architecture", "epics", "stories", "sprint", "dev", "review", "ship", "retro"]
         },
         "phases": {
           "type": "object",

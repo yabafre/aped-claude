@@ -60,7 +60,7 @@ function readConfigField(key, fallback = '') {
 
 const OUTPUT_DIR = readConfigField('output_path', 'docs/aped');
 const STATE_FILE = join(PROJECT_ROOT, OUTPUT_DIR, 'state.yaml');
-const LOCK_DIR = join(PROJECT_ROOT, APED_DIR, '.mcp.lock');
+const LOCK_DIR = join(PROJECT_ROOT, APED_DIR, '.state.lock');
 const LOCK_TTL_MS = 30_000;
 
 // ── yq shell helpers ───────────────────────────────────────────────────────

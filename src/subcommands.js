@@ -98,26 +98,71 @@ export async function runSubcommand(command, args) {
   }
 
   if (command === 'worktree-scope') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'worktree-scope',
+        event: 'PreToolUse',
+        hookFragment: `/${config.apedDir}/hooks/worktree-scope.js`,
+        scriptRelPath: 'hooks/worktree-scope.js',
+      });
+      return;
+    }
     await installFeature('worktree-scope', worktreeScopeTemplates(config), config);
     return;
   }
 
   if (command === 'tdd-red-marker') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'tdd-red-marker',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/tdd-red-marker.js`,
+        scriptRelPath: 'hooks/tdd-red-marker.js',
+      });
+      return;
+    }
     await installFeature('tdd-red-marker', tddRedMarkerTemplates(config), config);
     return;
   }
 
   if (command === 'commit-gate') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'commit-gate',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/commit-gate.js`,
+        scriptRelPath: 'hooks/commit-gate.js',
+      });
+      return;
+    }
     await installFeature('commit-gate', commitGateTemplates(config), config);
     return;
   }
 
   if (command === 'context-monitor') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'context-monitor',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/context-monitor.js`,
+        scriptRelPath: 'hooks/context-monitor.js',
+      });
+      return;
+    }
     await installFeature('context-monitor', contextMonitorTemplates(config), config);
     return;
   }
 
   if (command === 'prompt-injection') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'prompt-injection',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/prompt-injection.js`,
+        scriptRelPath: 'hooks/prompt-injection.js',
+      });
+      return;
+    }
     await installFeature('prompt-injection', promptInjectionTemplates(config), config);
     return;
   }
@@ -331,15 +376,16 @@ function runSyncLogsSubcommand(config, args) {
   }
 }
 
-// Remove the SessionStart hook entry that points at this APED install
-// from .claude/settings.local.json. Leaves the hook .sh file in place
-// (cheap to keep, and a future re-install is just a JSON edit away).
-function uninstallSessionStart(config) {
+// Generic hook uninstaller: removes every hook entry under `hooks[event]`
+// whose `command` references `hookFragment` from .claude/settings.local.json,
+// keeping the hook script file in place for cheap re-enable, and re-syncs
+// the Codex surface when targeted.
+function uninstallHookFeature(config, { name, event, hookFragment, scriptRelPath }) {
   p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
   const settingsPath = join(process.cwd(), '.claude/settings.local.json');
   if (!existsSync(settingsPath)) {
     p.log.warn('No .claude/settings.local.json to uninstall from.');
-    p.outro(color.dim('session-start: nothing to do.'));
+    p.outro(color.dim(`${name}: nothing to do.`));
     return;
   }
 
@@ -352,21 +398,20 @@ function uninstallSessionStart(config) {
     return;
   }
 
-  const sessionStart = parsed?.hooks?.SessionStart;
-  if (!Array.isArray(sessionStart) || sessionStart.length === 0) {
-    p.log.warn('No SessionStart hook entries found.');
-    p.outro(color.dim('session-start: nothing to do.'));
+  const entries = parsed?.hooks?.[event];
+  if (!Array.isArray(entries) || entries.length === 0) {
+    p.log.warn(`No ${event} hook entries found.`);
+    p.outro(color.dim(`${name}: nothing to do.`));
     return;
   }
 
-  const apedHookFragment = `/${config.apedDir}/hooks/session-start.sh`;
   let removed = 0;
   const filteredOuter = [];
-  for (const handler of sessionStart) {
+  for (const handler of entries) {
     const inner = Array.isArray(handler.hooks) ? handler.hooks : [];
     const keptInner = inner.filter((hk) => {
       const cmd = String(hk.command || '');
-      const isOurs = cmd.includes(apedHookFragment);
+      const isOurs = cmd.includes(hookFragment);
       if (isOurs) removed++;
       return !isOurs;
     });
@@ -376,17 +421,32 @@ function uninstallSessionStart(config) {
   }
 
   if (filteredOuter.length === 0) {
-    delete parsed.hooks.SessionStart;
+    delete parsed.hooks[event];
     if (parsed.hooks && Object.keys(parsed.hooks).length === 0) {
       delete parsed.hooks;
     }
   } else {
-    parsed.hooks.SessionStart = filteredOuter;
+    parsed.hooks[event] = filteredOuter;
   }
 
   writeFS(settingsPath, JSON.stringify(parsed, null, 2) + '\n', 'utf-8');
-  p.log.success(`Removed ${removed} APED SessionStart hook entr${removed === 1 ? 'y' : 'ies'} from settings.local.json.`);
-  p.outro(color.dim('session-start uninstalled. Hook script kept at hooks/session-start.sh — re-run install to re-enable.'));
+  if (isCodexTargeted()) {
+    projectCodexSurface(config);
+  }
+  p.log.success(`Removed ${removed} APED ${event} hook entr${removed === 1 ? 'y' : 'ies'} from settings.local.json.`);
+  p.outro(color.dim(`${name} uninstalled. Hook script kept at ${scriptRelPath} — re-run install to re-enable.`));
+}
+
+// Remove the SessionStart hook entry that points at this APED install
+// from .claude/settings.local.json. Leaves the hook .sh file in place
+// (cheap to keep, and a future re-install is just a JSON edit away).
+function uninstallSessionStart(config) {
+  uninstallHookFeature(config, {
+    name: 'session-start',
+    event: 'SessionStart',
+    hookFragment: `/${config.apedDir}/hooks/session-start.sh`,
+    scriptRelPath: 'hooks/session-start.sh',
+  });
 }
 
 // Remove the visual-companion directory from the project. No settings.json

@@ -2,16 +2,18 @@
 // Consumed by aped-state-server.mjs (MCP) and validate-state.sh (bash oracle).
 // When adding a new top-level key, update ONLY this file.
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 4;
 
 export const TOP_LEVEL_KEYS = [
   'schema_version', 'project_name', 'pipeline', 'sprint',
-  'corrections_pointer', 'corrections_count', 'lead', 'mcp',
+  'corrections_pointer', 'corrections_count', 'ticket_sync',
+  'backlog_future_scope', 'lead', 'mcp',
 ];
 
 export const PHASES = [
-  'none', 'brainstorm', 'prd', 'ux', 'arch', 'epics',
-  'stories', 'dev', 'review', 'ship', 'retro',
+  'none', 'brainstorm', 'analyze', 'context', 'prd', 'ux',
+  'arch', 'architecture', 'epics', 'stories', 'sprint',
+  'dev', 'review', 'ship', 'retro',
 ];
 
 // STATUSES are EXPANDed in 6.4.1 to admit the downstream-signal vocabulary

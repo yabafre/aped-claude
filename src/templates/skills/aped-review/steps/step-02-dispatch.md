@@ -23,7 +23,7 @@ mutates_state: false
 | **Spec auditor** | AC verbatim + task evidence | Every AC has at least one test asserting it; every `[x]` task has code evidence at file:line. |
 | **Code auditor** | File-surface aware code review | Security, performance, reliability, test quality, the 5 testing anti-patterns. Lens adapts to backend / frontend / infra detected in step 01. |
 | **Edge & hallucination auditor** | Boundary + identifier presence | Off-by-ones, empty inputs, nil propagation, concurrent access, locale; flags any production identifier (function, type, table, column) absent from the diff context as a potential hallucination. |
-| **Aria** *(conditional)* | Visual review via React Grab MCP | Frontend stories with a preview app only. **Validates** dev's React Grab work, does not redo it. |
+| **Aria** *(conditional)* | Visual & UI craft review | Frontend stories with a preview app only. **Validates** rendered UI, design tokens, a11y, and anti-slop craft. |
 
 Send a SINGLE `Agent` message with three (or four) parallel tool calls. No `TeamCreate` — these are plain subagents.
 
@@ -33,7 +33,7 @@ The Lead also runs `bash {{APED_DIR}}/aped-review/scripts/git-audit.sh` inline (
 
 ### Spec auditor
 
-- `subagent_type: "feature-dev:code-explorer"`
+- `subagent_type: "general-purpose"`
 - *"Show me the AC in the test, verbatim."*
 
 ```
@@ -63,7 +63,7 @@ Output:
 
 ### Code auditor
 
-- `subagent_type: "feature-dev:code-reviewer"`
+- `subagent_type: "general-purpose"`
 - *"Security and performance are non-negotiable."*
 
 ```
@@ -136,9 +136,9 @@ Output:
 - `subagent_type: "general-purpose"`
 - *"Pixel-perfect or nothing."*
 
-Aria validates dev's React Grab pass — does not redo it from scratch. She re-inspects only when dev flagged an unresolved visual issue, a design-spec violation is suspected, or cross-component consistency needs a check.
+Aria validates dev's visual verification pass — does not redo it from scratch. She re-inspects only when dev flagged an unresolved visual issue, a design-spec violation is suspected, or cross-component consistency needs a check.
 
-If React Grab MCP is unavailable: fall back to static screenshots + code review, append `Visual Review: deferred — React Grab MCP unavailable at <ISO>` to the Review Record in step 05. Treat persistent MCP unavailability as BLOCKER unless the user explicitly waives.
+Use whichever browser/DOM inspection tool is available in the active host (Playwright, browser preview, or optional DOM inspector MCP). If no interactive browser runtime is available: fall back to static code/token/a11y review and append `Visual Review: code-only — browser runtime unavailable at <ISO>` to the Review Record in step 05 (advisory note, never a hard BLOCKER).
 
 ## Degraded mode
 

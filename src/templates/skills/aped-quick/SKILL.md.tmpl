@@ -3,8 +3,8 @@ name: aped-quick
 keep-coding-instructions: true
 description: 'Use when user says "quick fix", "quick feature", "hotfix", "small change", "just fix this", "aped quick", or invokes aped-quick. Bypasses the full A→P→E→D→R pipeline — use only for isolated fixes.'
 allowed-paths:
-  write: ["{{OUTPUT_DIR}}/**", "{{APED_DIR}}/**"]
-  read-only: ["src/**", "tests/**", "package.json"]
+  write: ["src/**", "tests/**", "package.json", "{{OUTPUT_DIR}}/**", "{{APED_DIR}}/**"]
+  read-only: ["{{OUTPUT_DIR}}/prd.md", "{{OUTPUT_DIR}}/architecture.md"]
 argument-hint: "<title> [fix|feature|refactor]"
 license: MIT
 metadata:

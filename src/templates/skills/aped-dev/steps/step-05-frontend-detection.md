@@ -50,7 +50,7 @@ Never assume `npm` — projects on bun/pnpm/yarn fail the script silently if you
 
 ### 2. Inspect root layout (baseline)
 
-Before writing any component, use `mcp__react-grab-mcp__get_element_context` to inspect the **root layout** — understand the existing component tree, props, and styles as baseline.
+Before writing any component, inspect the **root layout** using the host's browser/DOM inspection tool (Playwright, browser preview, or optional `react-grab-mcp` if configured) — understand the existing component tree, props, and styles as baseline.
 
 ### 3. Visual check at GREEN
 

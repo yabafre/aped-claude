@@ -3,7 +3,7 @@ name: aped-claude
 keep-coding-instructions: true
 description: 'Use when user says "update CLAUDE.md", "sync claude rules", "aped claude", or invokes aped-claude. Merges — never overwrites user customizations.'
 allowed-paths:
-  write: ["{{OUTPUT_DIR}}/**", "{{APED_DIR}}/**"]
+  write: ["CLAUDE.md", "AGENTS.md", "{{OUTPUT_DIR}}/**", "{{APED_DIR}}/**"]
   read-only: ["src/**", "tests/**", "package.json"]
 license: MIT
 metadata:
@@ -84,7 +84,7 @@ Full catalog: `{{APED_DIR}}/skills/SKILL-INDEX.md`.
 - **Gates are mandatory.** When a skill says "⏸ HALT" or "⏸ GATE", wait for explicit user confirmation regardless of harness auto-mode. Auto-mode never bypasses APED gates.
 - **Validate before persisting** to `{{OUTPUT_DIR}}/`.
 - **Story-driven dev.** No code without a story file. Use `aped-story` first.
-- **Frontend = visual verification.** Use `mcp__react-grab-mcp__get_element_context` at every GREEN.
+- **Frontend = visual verification.** Inspect the rendered UI (browser preview, Playwright, or optional DOM inspector MCP when configured) at every GREEN.
 
 ### State
 
