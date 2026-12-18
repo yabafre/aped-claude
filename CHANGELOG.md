@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-19
+
 ### Changed
 
 - **Rebrand to `cadenz` v7.0.0 (`npx cadenz` with backward-compatible `aped-method` alias).** Shipped `bin/cadenz.js` alongside `bin/aped-method.js`, updated CLI banner, README dual-theme header, and quickstart references to `7.0.0`.
