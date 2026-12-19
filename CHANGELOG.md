@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Declarative `aped-facilitate` templates (`.aped/templates/facilitate/{intent,prd,arch,adr,security,spec}.md`).** Six document-as-state templates with `not_for`, `forbid_id_prefixes`, and `<!-- open -->` markers tracked deterministically by `aped-rt.mjs progress`.
+- **Fresh-context autonomous loop runner (`src/runtime/loop-runner.ts` → `cadenz run <story>` / `aped-rt.mjs run`).** Drives bounded headless iterations via `claude -p` or `codex exec` with `--dry-run`, `--verify`, 3-strike identical-failure circuit breaker, and JSONL event logging.
+- **2026 Lifecycle hooks completed:** `cadenz stop-verify [--uninstall]` (`Stop` exit-code-2 verification loop with `stop_hook_active` guard) and `cadenz subagent-stop [--uninstall]` (`SubagentStop` evidence-contract advisory for review/audit subagents).
+- **`aped-customize` skill (45th skill)** for managing 5-layer `.aped/custom/*.toml` overrides and scaffolding custom project skills (`--new-skill`).
+- **Dumb Zone FIC mode in `context-monitor.js`** (`APED_DUMB_ZONE_MODE=1` raises thresholds to 55% remaining / 40% remaining; explicit `APED_CONTEXT_*_THRESHOLD` overrides supported).
+- **`context: fork` extended** to `aped-review`, `aped-retro`, and `aped-qa` alongside `aped-recon`, `aped-orchestrate`, and `aped-walkthrough`.
+- **`aped-context` v7 governance:** added `<= 100`-line Cost-of-Retrieval filter, git SHA provenance stamp, Mechanization Bias (`[MECHANIZED]`), and 4-Grounds Human-Rule Ledger.
+
 ## [7.0.3] - 2026-12-19
 
 ### Fixed

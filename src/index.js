@@ -79,6 +79,9 @@ const SUBCOMMANDS = new Set([
   'task-completed',
   'auto-format',
   'ui-lint-hook',
+  'stop-verify',
+  'subagent-stop',
+  'run',
   'eval',
 ]);
 
@@ -121,12 +124,20 @@ const VALID_ARG_KEYS = new Set([
   'provider',
   // Subcommand-scoped (state): --write persists the digest to STATE.md.
   'write',
-  // v7.0 flags: --copy (Windows/no-symlink copy mode), --skills, --apply, --strict, --range.
+  // v7.0 / v7.1 flags: --copy, --skills, --apply, --strict, --range, loop-runner flags.
   'copy',
   'skills',
   'apply',
   'strict',
   'range',
+  'story',
+  'runner',
+  'maxIterations',
+  'circuitBreaker',
+  'verify',
+  'dryRun',
+  'loop',
+  'auto',
 ]);
 
 const HELP_TEXT = `cadenz (formerly aped-method) — Harness-First AI-Native SDLC for Claude Code & Codex
@@ -148,6 +159,10 @@ V7 HARNESS SUBCOMMANDS
   task-completed          Install TaskCompleted exit-code-2 verification gate (--uninstall)
   auto-format             Install PostToolUse Biome/Prettier/Ruff/gofmt hook (--uninstall)
   ui-lint-hook            Install PostToolUse anti-slop UI/A11y linter hook (--uninstall)
+  stop-verify             Install Stop exit-code-2 verification loop hook (--uninstall)
+  subagent-stop           Install SubagentStop evidence-contract hook (--uninstall)
+  run <story>             Run fresh-context autonomous loop via claude -p or codex exec
+                          (--runner=claude|codex, --max-iterations=5, --verify="npm test", --dry-run)
 
 CORE SUBCOMMANDS
   doctor                  Verify that an APED scaffold is healthy

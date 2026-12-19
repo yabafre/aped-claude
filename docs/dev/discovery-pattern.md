@@ -1,7 +1,7 @@
 # Discovery Pattern — cadenz / APED skill input loading
 
 **Audience:** `cadenz` (APED) skill authors editing files under `src/templates/skills/`.
-**Status:** Canonical pattern across all **44 skills**. Copy-paste when creating or refactoring any pipeline-phase skill.
+**Status:** Canonical pattern across all **45 skills**. Copy-paste when creating or refactoring any pipeline-phase skill.
 **Related decisions:** `project_aped_doc_consumption` memory (2026-04-25 — drop inter-phase gates, adopt BMAD-style consume-everything-found).
 **Last updated:** v7.0.1.
 

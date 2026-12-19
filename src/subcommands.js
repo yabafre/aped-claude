@@ -46,6 +46,8 @@ import {
   taskCompletedTemplates,
   autoFormatTemplates,
   uiLintHookTemplates,
+  stopVerifyTemplates,
+  subagentStopTemplates,
 } from './templates/optional-features.js';
 import {
   DEFAULTS,
@@ -93,6 +95,24 @@ export async function runSubcommand(command, args) {
     const r = spawnSync(
       process.execPath,
       [scriptPath, 'eval', '--root', process.cwd(), '--aped-dir', config.apedDir, '--output-dir', config.outputDir],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
+  if (command === 'run') {
+    const runIdx = process.argv.indexOf('run');
+    const forwardArgs = runIdx !== -1 ? process.argv.slice(runIdx + 1) : [];
+    const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+    const bundledScript = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'runtime', 'aped-rt.mjs');
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    if (!existsSync(scriptPath)) {
+      throw new UserError('aped-rt.mjs not found — run `npm run build` or `cadenz --update`.');
+    }
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'run', '--cwd', process.cwd(), '--output-dir', config.outputDir, ...forwardArgs],
       { stdio: 'inherit' },
     );
     if (r.status !== 0) process.exitCode = r.status ?? 1;
@@ -259,6 +279,34 @@ export async function runSubcommand(command, args) {
       return;
     }
     await installFeature('ui-lint-hook', uiLintHookTemplates(config), config);
+    return;
+  }
+
+  if (command === 'stop-verify') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'stop-verify',
+        event: 'Stop',
+        hookFragment: `/${config.apedDir}/hooks/stop-verify.js`,
+        scriptRelPath: 'hooks/stop-verify.js',
+      });
+      return;
+    }
+    await installFeature('stop-verify', stopVerifyTemplates(config), config);
+    return;
+  }
+
+  if (command === 'subagent-stop') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'subagent-stop',
+        event: 'SubagentStop',
+        hookFragment: `/${config.apedDir}/hooks/subagent-stop.js`,
+        scriptRelPath: 'hooks/subagent-stop.js',
+      });
+      return;
+    }
+    await installFeature('subagent-stop', subagentStopTemplates(config), config);
     return;
   }
 

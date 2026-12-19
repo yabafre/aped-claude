@@ -8,6 +8,7 @@ import { checklists } from './checklists.js';
 import { ethos } from './ethos.js';
 import { agents } from './agents.js';
 import { rules } from './rules.js';
+import { facilitateTemplates } from './facilitate-templates.js';
 
 export function getTemplates(config) {
   return [
@@ -22,5 +23,6 @@ export function getTemplates(config) {
     ...checklists(config),
     ...agents(config),
     ...rules(config),
+    ...facilitateTemplates(config),
   ];
 }
