@@ -24,7 +24,8 @@ export interface UnhobbleFinding {
     | 'duplicate-instructions'
     | 'hard-rule-classification'
     | 'harness-substrate'
-    | 'orphan-duplicates';
+    | 'orphan-duplicates'
+    | 'stale-reference';
   file: string;
   line?: number;
   message: string;
@@ -39,6 +40,17 @@ export interface HardRuleClassification {
   reason: string;
 }
 
+export type LedgerDisposition = 'retain' | 'rewrite' | 'relocate' | 'automate' | 'delete';
+
+export interface InstructionLedgerEntry {
+  file: string;
+  line: number;
+  text: string;
+  disposition: LedgerDisposition;
+  reason: string;
+  missingPaths?: string[];
+}
+
 export interface UnhobbleAuditReport {
   ok: boolean;
   filesScanned: number;
@@ -47,6 +59,7 @@ export interface UnhobbleAuditReport {
   boosterDensityPer1k: number;
   findings: UnhobbleFinding[];
   hardRules: HardRuleClassification[];
+  instructionLedger?: InstructionLedgerEntry[];
   summary: {
     high: number;
     medium: number;
@@ -107,10 +120,104 @@ function collectFiles(dir: string, exts: string[], out: string[] = [], maxDepth 
   return out;
 }
 
+export function buildInstructionLedger(projectRoot: string): InstructionLedgerEntry[] {
+  const entries: InstructionLedgerEntry[] = [];
+  const pathRefRe = /`((?:src|tests|docs|scripts|\.claude|\.cadenz)\/[A-Za-z0-9._/@-]+)`/g;
+
+  for (const rootDoc of ['CLAUDE.md', 'AGENTS.md']) {
+    const abs = join(projectRoot, rootDoc);
+    if (!existsSync(abs)) continue;
+    const lines = readFileSync(abs, 'utf-8').split('\n');
+    lines.forEach((raw, idx) => {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('```') || trimmed.startsWith('<!--')) return;
+      if (!/^[-*]\s+/.test(trimmed) && !/^\d+\.\s+/.test(trimmed)) return;
+
+      const lineNo = idx + 1;
+      const missingPaths: string[] = [];
+      let m: RegExpExecArray | null;
+      pathRefRe.lastIndex = 0;
+      while ((m = pathRefRe.exec(trimmed)) !== null) {
+        const ref = m[1]!;
+        if (ref.includes('*') || ref.includes('<') || ref.includes('{')) continue;
+        if (!existsSync(join(projectRoot, ref))) missingPaths.push(ref);
+      }
+
+      if (missingPaths.length > 0) {
+        entries.push({
+          file: rootDoc,
+          line: lineNo,
+          text: trimmed.slice(0, 120),
+          disposition: 'delete',
+          reason: `References missing path(s): ${missingPaths.join(', ')}`,
+          missingPaths,
+        });
+        return;
+      }
+
+      if (REASONING_SCAFFOLD_RE.test(trimmed) || VERIFICATION_RITUAL_RE.test(trimmed)) {
+        entries.push({
+          file: rootDoc,
+          line: lineNo,
+          text: trimmed.slice(0, 120),
+          disposition: 'delete',
+          reason: 'Scripted reasoning or redundant verification ritual — remove and control depth via effort.',
+        });
+        return;
+      }
+
+      const ruleClass = classifyHardRule(trimmed);
+      if (ruleClass.layer !== 'prose-judgment') {
+        entries.push({
+          file: rootDoc,
+          line: lineNo,
+          text: trimmed.slice(0, 120),
+          disposition: 'automate',
+          reason: `Move to deterministic ${ruleClass.layer}: ${ruleClass.reason}`,
+        });
+        return;
+      }
+
+      if (BOOSTER_RE.test(trimmed)) {
+        entries.push({
+          file: rootDoc,
+          line: lineNo,
+          text: trimmed.slice(0, 120),
+          disposition: 'rewrite',
+          reason: 'Contains ALL-CAPS booster — rewrite in calm prose explaining why.',
+        });
+        return;
+      }
+
+      if (trimmed.length > 220) {
+        entries.push({
+          file: rootDoc,
+          line: lineNo,
+          text: trimmed.slice(0, 120),
+          disposition: 'relocate',
+          reason: 'Long domain-specific directive — relocate to path-scoped `.claude/rules/*.md`.',
+        });
+        return;
+      }
+
+      entries.push({
+        file: rootDoc,
+        line: lineNo,
+        text: trimmed.slice(0, 120),
+        disposition: 'retain',
+        reason: 'Concise contextual directive.',
+      });
+    });
+  }
+
+  return entries;
+}
+
 export function runUnhobbleAudit(opts: {
   projectRoot: string;
   cadenzDir?: string;
   outputDir?: string;
+  includeLedger?: boolean;
 }): UnhobbleAuditReport {
   const cadenzDir = opts.cadenzDir ?? '.cadenz';
   const outputDir = opts.outputDir ?? 'docs/cadenz';
@@ -341,6 +448,22 @@ export function runUnhobbleAudit(opts: {
     }
   }
 
+  const instructionLedger = opts.includeLedger ? buildInstructionLedger(opts.projectRoot) : undefined;
+  const stalePathEntries = (instructionLedger ?? buildInstructionLedger(opts.projectRoot)).filter(
+    (e) => (e.missingPaths?.length ?? 0) > 0,
+  );
+  for (const stale of stalePathEntries.slice(0, 10)) {
+    findings.push({
+      id: `stale-path-ref:${stale.file}:${stale.line}`,
+      severity: 'MEDIUM',
+      category: 'stale-reference',
+      file: stale.file,
+      line: stale.line,
+      message: stale.reason,
+      suggestion: 'Delete or update stale path references from CLAUDE.md/AGENTS.md.',
+    });
+  }
+
   const summary = {
     high: findings.filter((f) => f.severity === 'HIGH').length,
     medium: findings.filter((f) => f.severity === 'MEDIUM').length,
@@ -357,6 +480,7 @@ export function runUnhobbleAudit(opts: {
     boosterDensityPer1k,
     findings,
     hardRules,
+    ...(instructionLedger ? { instructionLedger } : {}),
     summary,
   };
 }

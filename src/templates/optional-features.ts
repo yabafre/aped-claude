@@ -588,3 +588,74 @@ export function subagentStopTemplates(c: TemplateConfig): FileTemplateEntry[] {
     },
   ];
 }
+
+// v7.6 — Native Claude Code semantic Prompt & Agent hooks (no brittle shell regexes).
+// Opt-in via `cadenz semantic-review-hook` (--uninstall to remove).
+export function semanticReviewHookTemplates(_c: TemplateConfig): FileTemplateEntry[] {
+  return [
+    {
+      path: '.claude/settings.local.json',
+      content: stringifySettings({
+        hooks: {
+          PreToolUse: [
+            {
+              matcher: 'Bash',
+              hooks: [
+                {
+                  type: 'prompt',
+                  prompt:
+                    '[cadenz:semantic-review-hook] Evaluate the Bash command in $ARGUMENTS. Allow normal dev/test/git commands immediately. Block ONLY if the command clearly bypasses verification (--no-verify), tampers with REVIEW.md/.claude/approvals.yml on a PR branch, or performs an irreversible destructive action outside the workspace. Return JSON {"ok": true} or {"ok": false, "reason": "..."}.',
+                  timeout: 15,
+                },
+              ],
+            },
+          ],
+          Stop: [
+            {
+              matcher: '',
+              hooks: [
+                {
+                  type: 'agent',
+                  prompt:
+                    '[cadenz:semantic-review-hook] If source code was edited in this turn, verify that tests/typecheck actually passed after the final edit and no TODO/skip/mock shortcuts were introduced. If this turn was pure Q&A or read-only exploration with zero edits, approve immediately.',
+                  timeout: 45,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    },
+  ];
+}
+
+// v7.6 — Anthropic-recommended OS Sandbox + Hard Deny Rules for Auto Mode safety.
+// Opt-in via `cadenz sandbox-setup` (--uninstall to remove).
+export const DEFAULT_HARD_DENY_RULES = [
+  'Bash(rm -rf /:*)',
+  'Bash(rm -rf ~:*)',
+  'Bash(git push --force:*)',
+  'Bash(git push -f:*)',
+  'Bash(git reset --hard:*)',
+  'Read(.env)',
+  'Read(.env.*)',
+  'Read(**/*.pem)',
+  'Read(**/*.key)',
+] as const;
+
+export function sandboxSetupTemplates(_c: TemplateConfig): FileTemplateEntry[] {
+  return [
+    {
+      path: '.claude/settings.local.json',
+      content: stringifySettings({
+        sandbox: {
+          enabled: true,
+          autoAllowBashIfSandboxed: true,
+        },
+        permissions: {
+          deny: [...DEFAULT_HARD_DENY_RULES],
+        },
+      }),
+    },
+  ];
+}

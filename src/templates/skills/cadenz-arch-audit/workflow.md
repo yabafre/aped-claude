@@ -106,7 +106,7 @@ Before any inventory work, gather just enough context to ground the audit.
 
 1. **Cadenz architecture artefact.** Read `{{OUTPUT_DIR}}/architecture.md` if it exists — note any pattern decisions the audit must respect. If the candidate would contradict an existing decision, mark it clearly in the report (e.g. _"contradicts architecture.md §2.2 — but worth reopening because…"_) and don't suggest contradicting decisions casually.
 2. **Brownfield context.** Read `{{OUTPUT_DIR}}/project-context.md` if it exists — extract the modules and integration points the existing codebase already documents.
-3. **Domain glossary (optional).** If the project has a `CONTEXT.md` at the root (not yet an Cadenz convention but compatible), read it. Use those domain terms when describing candidates ("the Order intake module", not "the FooBarHandler"). If absent, use names from the codebase's own folder structure.
+3. **Domain glossary (optional).** If the project has a `CONTEXT.md` at the root (not yet a Cadenz convention but compatible), read it. Use those domain terms when describing candidates ("the Order intake module", not "the FooBarHandler"). If absent, use names from the codebase's own folder structure.
 4. **Stack signals.** `Read package.json` / `pyproject.toml` / `Cargo.toml` / `go.mod` — note framework conventions (Next.js page router vs app router, NestJS modules, Django apps) so the audit talks in the codebase's idiom.
 5. **Argument scope.** If the user passed an argument like `[area]`, restrict Phase 1 inventory to that area. If no argument, propose to scan the highest-leverage areas first (route handlers, data access, service layer) and ask the user to confirm before walking the whole tree.
 

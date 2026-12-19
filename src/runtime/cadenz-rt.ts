@@ -35,12 +35,25 @@ import { mergeReviewFindings } from './merge-findings.js';
 import { collectGitEvidence } from './git-evidence.js';
 import { verifyCitations } from './recon-citations.js';
 import { bisectPolluter } from './find-polluter.js';
-import { runHarnessEvals } from './eval-runner.js';
+import { compareAbEvalRuns, evaluateSkillTriggers, runHarnessEvals, type AbTrialObservation } from './eval-runner.js';
 import { runFreshContextLoop } from './loop-runner.js';
 import { runUnhobbleAudit } from './unhobble-audit.js';
 import { verifyDiffIntegrity } from './verify-diff.js';
 import { evaluateApprovals, loadApprovalsPolicy } from './approvals.js';
 import { runDreamConsolidation } from './dream.js';
+import {
+  DEFAULT_REVIEW_LENSES,
+  loadBaseBranchReviewRules,
+  parseLensesFromToml,
+  planLensWaves,
+} from './lens-pipeline.js';
+import {
+  appendTicketEvent,
+  computeTicketTree,
+  extractUpstreamContinuity,
+  type TicketKind,
+  type TicketStatus,
+} from './ticket-tree.js';
 import { spawnSync } from 'node:child_process';
 import type { HarnessIssue, PhaseName, StoryEvent } from './schemas.js';
 
@@ -62,6 +75,9 @@ export const RUNTIME_COMMANDS = [
   'approvals',
   'dream',
   'report-issue',
+  'lens-plan',
+  'review-rules',
+  'ticket-tree',
 ] as const;
 
 export function runRuntimeCli(argv: string[]): number {
@@ -293,12 +309,40 @@ export function runRuntimeCli(argv: string[]): number {
         let cadenzDir = '.cadenz';
         let outputDir = 'docs/cadenz';
         let k = 3;
+        let triggersMode = false;
+        let abMode = false;
+        const positional: string[] = [];
         for (let i = 0; i < args.length; i++) {
           const a = args[i]!;
           if (a === '--root' && args[i + 1]) projectRoot = args[++i]!;
           else if (a === '--cadenz-dir' && args[i + 1]) cadenzDir = args[++i]!;
           else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
           else if (a === '--k' && args[i + 1]) k = Number.parseInt(args[++i]!, 10) || 3;
+          else if (a === '--triggers') triggersMode = true;
+          else if (a === '--ab') abMode = true;
+          else if (!a.startsWith('-')) positional.push(a);
+        }
+        if (triggersMode) {
+          const skillsDir = join(projectRoot, cadenzDir);
+          const report = evaluateSkillTriggers(skillsDir);
+          process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+          return report.ok ? 0 : 1;
+        }
+        if (abMode) {
+          if (positional.length < 2) {
+            throw new Error('eval --ab requires <baseline.json> <candidate.json>');
+          }
+          const baseline = JSON.parse(readFileSync(positional[0]!, 'utf-8')) as AbTrialObservation[];
+          const candidate = JSON.parse(readFileSync(positional[1]!, 'utf-8')) as AbTrialObservation[];
+          const comparison = compareAbEvalRuns(baseline, candidate);
+          process.stdout.write(
+            JSON.stringify(
+              { ok: comparison.verdict !== 'REMOVE', skill: positional[2] ?? 'candidate-skill', ...comparison },
+              null,
+              2,
+            ) + '\n',
+          );
+          return comparison.verdict === 'REMOVE' ? 1 : 0;
         }
         const report = runHarnessEvals({ projectRoot, cadenzDir, outputDir, k });
         process.stdout.write(JSON.stringify(report, null, 2) + '\n');
@@ -368,13 +412,15 @@ export function runRuntimeCli(argv: string[]): number {
         let projectRoot = process.cwd();
         let cadenzDir = '.cadenz';
         let outputDir = 'docs/cadenz';
+        let includeLedger = false;
         for (let i = 0; i < args.length; i++) {
           const a = args[i]!;
           if (a === '--root' && args[i + 1]) projectRoot = args[++i]!;
           else if (a === '--cadenz-dir' && args[i + 1]) cadenzDir = args[++i]!;
           else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+          else if (a === '--ledger') includeLedger = true;
         }
-        const report = runUnhobbleAudit({ projectRoot, cadenzDir, outputDir });
+        const report = runUnhobbleAudit({ projectRoot, cadenzDir, outputDir, includeLedger });
         process.stdout.write(JSON.stringify(report, null, 2) + '\n');
         return report.ok ? 0 : 1;
       }
@@ -467,6 +513,91 @@ export function runRuntimeCli(argv: string[]): number {
         const eventsDir = join(projectRoot, outputDir, 'events');
         const issue = appendHarnessIssue(eventsDir, { kind, story, summary, command, evidence });
         process.stdout.write(JSON.stringify({ ok: true, issue }, null, 2) + '\n');
+        return 0;
+      }
+
+      case 'lens-plan': {
+        let configPath = '';
+        const files: string[] = [];
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--config' && args[i + 1]) configPath = args[++i]!;
+          else if (a === '--files' && args[i + 1]) {
+            files.push(...args[++i]!.split(',').map((s) => s.trim()).filter(Boolean));
+          } else if (!a.startsWith('-')) {
+            files.push(a);
+          }
+        }
+        const lenses = configPath ? parseLensesFromToml(readFileSync(configPath, 'utf-8')) : DEFAULT_REVIEW_LENSES;
+        const plan = planLensWaves(lenses.length > 0 ? lenses : DEFAULT_REVIEW_LENSES, files);
+        process.stdout.write(JSON.stringify(plan, null, 2) + '\n');
+        return plan.ok ? 0 : 1;
+      }
+
+      case 'review-rules': {
+        let cwd = process.cwd();
+        let baseBranch = 'main';
+        let reviewPath = 'REVIEW.md';
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--cwd' && args[i + 1]) cwd = args[++i]!;
+          else if (a === '--base' && args[i + 1]) baseBranch = args[++i]!;
+          else if (a === '--path' && args[i + 1]) reviewPath = args[++i]!;
+        }
+        const res = loadBaseBranchReviewRules(cwd, baseBranch, reviewPath);
+        process.stdout.write(JSON.stringify(res, null, 2) + '\n');
+        return res.tampered ? 1 : 0;
+      }
+
+      case 'ticket-tree': {
+        const action = args[0] ?? 'status';
+        let projectRoot = process.cwd();
+        let outputDir = 'docs/cadenz';
+        let id = '';
+        let kind: TicketKind = 'story';
+        let title = '';
+        let parent: string | null = null;
+        let status: TicketStatus = 'draft';
+        let dependsOn: string[] = [];
+        let planPath: string | undefined;
+        let epicPrefix: string | undefined;
+        for (let i = 1; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--root' && args[i + 1]) projectRoot = args[++i]!;
+          else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+          else if (a === '--id' && args[i + 1]) id = args[++i]!;
+          else if (a === '--kind' && args[i + 1]) kind = args[++i]! as TicketKind;
+          else if (a === '--title' && args[i + 1]) title = args[++i]!;
+          else if (a === '--parent' && args[i + 1]) parent = args[++i]!;
+          else if (a === '--status' && args[i + 1]) status = args[++i]! as TicketStatus;
+          else if (a === '--plan' && args[i + 1]) planPath = args[++i]!;
+          else if (a === '--epic' && args[i + 1]) epicPrefix = args[++i]!;
+          else if (a === '--depends-on' && args[i + 1]) {
+            dependsOn = args[++i]!.split(',').map((s) => s.trim()).filter(Boolean);
+          }
+        }
+        const eventsDir = join(projectRoot, outputDir, 'events');
+        if (action === 'append') {
+          if (!id || !title) throw new Error('ticket-tree append requires --id and --title');
+          const event = appendTicketEvent(eventsDir, {
+            id,
+            kind,
+            title,
+            parent,
+            status,
+            depends_on: dependsOn,
+            plan_path: planPath,
+          });
+          process.stdout.write(JSON.stringify({ ok: true, event }, null, 2) + '\n');
+          return 0;
+        }
+        if (action === 'continuity') {
+          const snippets = extractUpstreamContinuity(projectRoot, outputDir, epicPrefix);
+          process.stdout.write(JSON.stringify({ ok: true, snippets }, null, 2) + '\n');
+          return 0;
+        }
+        const tree = computeTicketTree(eventsDir);
+        process.stdout.write(JSON.stringify({ ok: true, ...tree }, null, 2) + '\n');
         return 0;
       }
 
