@@ -10,7 +10,7 @@ mutates_state: true
 
 # Step 7: Write Output (epics.md + state.yaml)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 ONLY write after validation + self-review + spec-reviewer pass
 - 🚫 Do NOT create `{{OUTPUT_DIR}}/stories/` files — that's `cadenz-story`'s job
@@ -34,7 +34,7 @@ Write the final `{{OUTPUT_DIR}}/epics.md` with:
 - Final FR Coverage Map.
 - File structure design summary from step 03.
 
-Every story entry MUST include a `**Depends on:**` line (with `none` if no deps). Required for `cadenz-sprint`.
+Every story entry must include a `**Depends on:**` line (with `none` if no deps). Required for `cadenz-sprint`.
 
 ## SCHEMA VALIDATION (WARN-only in 6.3.0)
 

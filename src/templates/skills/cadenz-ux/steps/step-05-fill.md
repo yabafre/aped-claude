@@ -10,7 +10,7 @@ mutates_state: false
 
 # Step 5: F — Fill (States, Responsive, Accessibility)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 Every screen has loading / empty / error / success / disabled states
 - 🛑 Touch targets ≥ 44×44pt with ≥ 8px spacing

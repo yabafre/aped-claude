@@ -12,7 +12,7 @@ mutates_state: false
 
 # Step 6: Phase 4 — Instrument (one variable at a time)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 Each probe maps to a specific prediction from step 05
 - 🛑 Change ONE variable at a time

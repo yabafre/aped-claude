@@ -15,7 +15,7 @@
 //   cadenz_ticket.link_pr(ticket_id, pr_url)         → { provider, ok }
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 function configPath() {
@@ -44,21 +44,21 @@ class ToolError extends Error {
   }
 }
 
-function getProvider(): 'github' | 'linear' | 'jira' | 'gitlab' {
+function getProvider(): 'local' | 'github' | 'linear' | 'jira' | 'gitlab' {
   const p = readConfigField('ticket_system', 'none');
   if (p === 'none' || !p) {
-    throw new ToolError('Ticket system is "none" in config.yaml. Set ticket_system to github/linear/jira/gitlab/clickup.', 'TICKETS_DISABLED');
+    throw new ToolError('Ticket system is "none" in config.yaml. Set ticket_system to local/github/linear/jira/gitlab/clickup.', 'TICKETS_DISABLED');
   }
-  const ALIASES: Record<string, string> = { 'github-issues': 'github', 'gitlab-issues': 'gitlab' };
+  const ALIASES: Record<string, string> = { 'github-issues': 'github', 'gitlab-issues': 'gitlab', jsonl: 'local' };
   const canonical = ALIASES[p] || p;
-  const KNOWN = ['github', 'linear', 'jira', 'gitlab'] as const;
+  const KNOWN = ['local', 'github', 'linear', 'jira', 'gitlab'] as const;
   if (!(KNOWN as readonly string[]).includes(canonical)) {
     if (p === 'clickup') {
       throw new ToolError(`ClickUp is routed through the ClickUp MCP server — call \`mcp__clickup__*\` tools directly via the skill prose, not this server. In-tree adapter is intentionally not implemented; supported in-tree providers: ${KNOWN.join(', ')}.`, 'PROVIDER_ERROR');
     }
     throw new ToolError(`Unknown provider "${p}". Supported: ${KNOWN.join(', ')}`, 'UNKNOWN_PROVIDER');
   }
-  return canonical as 'github' | 'linear' | 'jira' | 'gitlab';
+  return canonical as 'local' | 'github' | 'linear' | 'jira' | 'gitlab';
 }
 
 function requireEnv(name: string): string {
@@ -67,13 +67,67 @@ function requireEnv(name: string): string {
   return v;
 }
 
-function gh(args: string[], options: Record<string, unknown> = {}): string {
-  const r = spawnSync('gh', args, { encoding: 'utf-8', timeout: 30000, ...options });
+function runCli(bin: string, args: string[], options: Record<string, unknown> = {}): string {
+  const r = spawnSync(bin, args, { encoding: 'utf-8', timeout: 30000, ...options });
+  if (r.error) {
+    throw new ToolError(`${bin} CLI not available: ${r.error.message}`, 'PROVIDER_ERROR', { bin, args });
+  }
   if (r.status !== 0) {
     const msg = (String(r.stderr || r.stdout || '')).trim();
-    throw new ToolError(`gh command failed: ${msg}`, 'PROVIDER_ERROR', { args });
+    throw new ToolError(`${bin} command failed: ${msg}`, 'PROVIDER_ERROR', { bin, args });
   }
   return String(r.stdout ?? '').trim();
+}
+
+function gh(args: string[], options: Record<string, unknown> = {}): string {
+  return runCli('gh', args, options);
+}
+
+function glab(args: string[], options: Record<string, unknown> = {}): string {
+  return runCli('glab', args, options);
+}
+
+function curlJson(url: string, headers: string[], method = 'GET', body?: unknown): any {
+  const args = ['-sS', '--fail-with-body', '-X', method, url];
+  for (const h of headers) args.push('-H', h);
+  if (body !== undefined) {
+    args.push('-H', 'Content-Type: application/json', '-d', JSON.stringify(body));
+  }
+  const raw = runCli('curl', args);
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new ToolError(`Invalid JSON response from ${url}`, 'PROVIDER_ERROR', { url });
+  }
+}
+
+function localTicketsFile(): string {
+  const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  const outputDir = readConfigField('output_path', 'docs/cadenz');
+  const eventsDir = join(root, outputDir, 'events');
+  mkdirSync(eventsDir, { recursive: true });
+  return join(eventsDir, '_tickets.jsonl');
+}
+
+function readLocalTickets(): Map<string, any> {
+  const fp = localTicketsFile();
+  const map = new Map<string, any>();
+  if (!existsSync(fp)) return map;
+  for (const line of readFileSync(fp, 'utf-8').split('\n')) {
+    const t = line.trim();
+    if (!t) continue;
+    try {
+      const ev = JSON.parse(t);
+      if (!ev.id) continue;
+      const prev = map.get(ev.id) || { comments: [] };
+      const comments = Array.isArray(prev.comments) ? [...prev.comments] : [];
+      if (ev.comment) comments.push(ev.comment);
+      map.set(ev.id, { ...prev, ...ev, comments });
+    } catch {
+      // ignore malformed trailing line
+    }
+  }
+  return map;
 }
 
 interface ProviderHandlers {
@@ -85,6 +139,65 @@ interface ProviderHandlers {
 }
 
 const PROVIDERS: Record<string, ProviderHandlers> = {
+  local: {
+    create_issue: ({ title, body, labels }: any) => {
+      const fp = localTicketsFile();
+      const map = readLocalTickets();
+      const id = `local-${map.size + 1}`;
+      const ev = {
+        ts: new Date().toISOString(),
+        id,
+        kind: 'story',
+        title,
+        body: body || '',
+        labels: labels || [],
+        parent: null,
+        status: 'ready',
+        depends_on: [],
+      };
+      appendFileSync(fp, JSON.stringify(ev) + '\n', 'utf-8');
+      return { provider: 'local', id, url: `file://${fp}#${id}` };
+    },
+    get_status: ({ ticket_id }: any) => {
+      const ticket = readLocalTickets().get(String(ticket_id));
+      if (!ticket) throw new ToolError(`Local ticket "${ticket_id}" not found.`, 'NOT_FOUND');
+      return {
+        provider: 'local',
+        id: ticket.id,
+        status: ticket.status || 'ready',
+        title: ticket.title,
+        url: `file://${localTicketsFile()}#${ticket.id}`,
+        assignee: null,
+      };
+    },
+    list_open: () => {
+      const fp = localTicketsFile();
+      const issues = [...readLocalTickets().values()]
+        .filter((t) => t.status !== 'done')
+        .map((t) => ({ id: t.id, title: t.title, status: t.status || 'ready', url: `file://${fp}#${t.id}` }));
+      return { provider: 'local', issues };
+    },
+    link_pr: ({ ticket_id, pr_url }: any) => {
+      const ticket = readLocalTickets().get(String(ticket_id));
+      if (!ticket) throw new ToolError(`Local ticket "${ticket_id}" not found.`, 'NOT_FOUND');
+      appendFileSync(
+        localTicketsFile(),
+        JSON.stringify({ ts: new Date().toISOString(), id: ticket.id, kind: ticket.kind || 'story', title: ticket.title, status: ticket.status || 'in_review', comment: `Linked PR: ${pr_url}` }) + '\n',
+        'utf-8',
+      );
+      return { provider: 'local', ok: true };
+    },
+    add_comment: ({ ticket_id, body }: any) => {
+      const ticket = readLocalTickets().get(String(ticket_id));
+      if (!ticket) throw new ToolError(`Local ticket "${ticket_id}" not found.`, 'NOT_FOUND');
+      appendFileSync(
+        localTicketsFile(),
+        JSON.stringify({ ts: new Date().toISOString(), id: ticket.id, kind: ticket.kind || 'story', title: ticket.title, status: ticket.status || 'ready', comment: body }) + '\n',
+        'utf-8',
+      );
+      return { provider: 'local', ok: true };
+    },
+  },
   github: {
     create_issue: ({ title, body, labels }: any) => {
       const args = ['issue', 'create', '--title', title, '--body', body || ''];
@@ -128,25 +241,169 @@ const PROVIDERS: Record<string, ProviderHandlers> = {
     },
   },
   linear: {
-    create_issue: () => { throw new ToolError('Linear provider not yet implemented. Coming in v4.18.0.', 'PROVIDER_ERROR'); },
-    get_status: () => { throw new ToolError('Linear provider not yet implemented.', 'PROVIDER_ERROR'); },
-    list_open: () => { throw new ToolError('Linear provider not yet implemented.', 'PROVIDER_ERROR'); },
-    link_pr: () => { throw new ToolError('Linear provider not yet implemented.', 'PROVIDER_ERROR'); },
-    add_comment: () => { throw new ToolError('Linear provider not yet implemented.', 'PROVIDER_ERROR'); },
+    create_issue: ({ title, body }: any) => {
+      const apiKey = requireEnv('LINEAR_API_KEY');
+      const teamId = requireEnv('LINEAR_TEAM_ID');
+      const data = curlJson(
+        'https://api.linear.app/graphql',
+        [`Authorization: ${apiKey}`],
+        'POST',
+        {
+          query: 'mutation($teamId:String!,$title:String!,$description:String){issueCreate(input:{teamId:$teamId,title:$title,description:$description}){success issue{identifier url}}}',
+          variables: { teamId, title, description: body || '' },
+        },
+      );
+      const issue = data?.data?.issueCreate?.issue;
+      if (!issue) throw new ToolError('Linear issueCreate failed.', 'PROVIDER_ERROR', { data });
+      return { provider: 'linear', id: issue.identifier, url: issue.url };
+    },
+    get_status: ({ ticket_id }: any) => {
+      const apiKey = requireEnv('LINEAR_API_KEY');
+      const data = curlJson(
+        'https://api.linear.app/graphql',
+        [`Authorization: ${apiKey}`],
+        'POST',
+        {
+          query: 'query($id:String!){issue(id:$id){identifier title url state{name} assignee{name}}}',
+          variables: { id: ticket_id },
+        },
+      );
+      const issue = data?.data?.issue;
+      if (!issue) throw new ToolError(`Linear issue "${ticket_id}" not found.`, 'NOT_FOUND');
+      return {
+        provider: 'linear',
+        id: issue.identifier,
+        status: issue.state?.name?.toLowerCase() || 'unknown',
+        title: issue.title,
+        url: issue.url,
+        assignee: issue.assignee?.name || null,
+      };
+    },
+    list_open: () => {
+      const apiKey = requireEnv('LINEAR_API_KEY');
+      const data = curlJson(
+        'https://api.linear.app/graphql',
+        [`Authorization: ${apiKey}`],
+        'POST',
+        { query: '{issues(first:50,filter:{state:{type:{nin:["completed","canceled"]}}}){nodes{identifier title url state{name}}}}' },
+      );
+      const issues = (data?.data?.issues?.nodes || []).map((i: any) => ({
+        id: i.identifier,
+        title: i.title,
+        status: i.state?.name?.toLowerCase() || 'open',
+        url: i.url,
+      }));
+      return { provider: 'linear', issues };
+    },
+    link_pr: ({ ticket_id, pr_url }: any) => PROVIDERS.linear!.add_comment({ ticket_id, body: `Linked PR: ${pr_url}` }),
+    add_comment: ({ ticket_id, body }: any) => {
+      const apiKey = requireEnv('LINEAR_API_KEY');
+      curlJson(
+        'https://api.linear.app/graphql',
+        [`Authorization: ${apiKey}`],
+        'POST',
+        {
+          query: 'mutation($issueId:String!,$body:String!){commentCreate(input:{issueId:$issueId,body:$body}){success}}',
+          variables: { issueId: ticket_id, body },
+        },
+      );
+      return { provider: 'linear', ok: true };
+    },
   },
   jira: {
-    create_issue: () => { throw new ToolError('Jira provider not yet implemented.', 'PROVIDER_ERROR'); },
-    get_status: () => { throw new ToolError('Jira provider not yet implemented.', 'PROVIDER_ERROR'); },
-    list_open: () => { throw new ToolError('Jira provider not yet implemented.', 'PROVIDER_ERROR'); },
-    link_pr: () => { throw new ToolError('Jira provider not yet implemented.', 'PROVIDER_ERROR'); },
-    add_comment: () => { throw new ToolError('Jira provider not yet implemented.', 'PROVIDER_ERROR'); },
+    create_issue: ({ title, body, labels }: any) => {
+      const base = requireEnv('JIRA_BASE_URL').replace(/\/+$/, '');
+      const auth = Buffer.from(`${requireEnv('JIRA_EMAIL')}:${requireEnv('JIRA_API_TOKEN')}`).toString('base64');
+      const projectKey = requireEnv('JIRA_PROJECT_KEY');
+      const data = curlJson(`${base}/rest/api/3/issue`, [`Authorization: Basic ${auth}`], 'POST', {
+        fields: {
+          project: { key: projectKey },
+          summary: title,
+          issuetype: { name: 'Task' },
+          ...(labels?.length ? { labels } : {}),
+          ...(body ? { description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: body }] }] } } : {}),
+        },
+      });
+      return { provider: 'jira', id: data.key, url: `${base}/browse/${data.key}` };
+    },
+    get_status: ({ ticket_id }: any) => {
+      const base = requireEnv('JIRA_BASE_URL').replace(/\/+$/, '');
+      const auth = Buffer.from(`${requireEnv('JIRA_EMAIL')}:${requireEnv('JIRA_API_TOKEN')}`).toString('base64');
+      const data = curlJson(`${base}/rest/api/3/issue/${encodeURIComponent(ticket_id)}`, [`Authorization: Basic ${auth}`]);
+      return {
+        provider: 'jira',
+        id: data.key,
+        status: data.fields?.status?.name?.toLowerCase() || 'unknown',
+        title: data.fields?.summary || '',
+        url: `${base}/browse/${data.key}`,
+        assignee: data.fields?.assignee?.displayName || null,
+      };
+    },
+    list_open: () => {
+      const base = requireEnv('JIRA_BASE_URL').replace(/\/+$/, '');
+      const auth = Buffer.from(`${requireEnv('JIRA_EMAIL')}:${requireEnv('JIRA_API_TOKEN')}`).toString('base64');
+      const projectKey = requireEnv('JIRA_PROJECT_KEY');
+      const jql = encodeURIComponent(`project = "${projectKey}" AND statusCategory != Done ORDER BY updated DESC`);
+      const data = curlJson(`${base}/rest/api/3/search/jql?jql=${jql}&maxResults=50`, [`Authorization: Basic ${auth}`]);
+      const issues = (data.issues || []).map((i: any) => ({
+        id: i.key,
+        title: i.fields?.summary || '',
+        status: i.fields?.status?.name?.toLowerCase() || 'open',
+        url: `${base}/browse/${i.key}`,
+      }));
+      return { provider: 'jira', issues };
+    },
+    link_pr: ({ ticket_id, pr_url }: any) => PROVIDERS.jira!.add_comment({ ticket_id, body: `Linked PR: ${pr_url}` }),
+    add_comment: ({ ticket_id, body }: any) => {
+      const base = requireEnv('JIRA_BASE_URL').replace(/\/+$/, '');
+      const auth = Buffer.from(`${requireEnv('JIRA_EMAIL')}:${requireEnv('JIRA_API_TOKEN')}`).toString('base64');
+      curlJson(`${base}/rest/api/3/issue/${encodeURIComponent(ticket_id)}/comment`, [`Authorization: Basic ${auth}`], 'POST', {
+        body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: body }] }] },
+      });
+      return { provider: 'jira', ok: true };
+    },
   },
   gitlab: {
-    create_issue: () => { throw new ToolError('GitLab provider not yet implemented.', 'PROVIDER_ERROR'); },
-    get_status: () => { throw new ToolError('GitLab provider not yet implemented.', 'PROVIDER_ERROR'); },
-    list_open: () => { throw new ToolError('GitLab provider not yet implemented.', 'PROVIDER_ERROR'); },
-    link_pr: () => { throw new ToolError('GitLab provider not yet implemented.', 'PROVIDER_ERROR'); },
-    add_comment: () => { throw new ToolError('GitLab provider not yet implemented.', 'PROVIDER_ERROR'); },
+    create_issue: ({ title, body, labels }: any) => {
+      const args = ['issue', 'create', '--title', title, '--description', body || ''];
+      if (labels?.length) args.push('--label', labels.join(','));
+      const out = glab(args);
+      const url = out.match(/https?:\/\/\S+/)?.[0] || out;
+      const id = url.split('/').pop() || '';
+      return { provider: 'gitlab', id, url };
+    },
+    get_status: ({ ticket_id }: any) => {
+      const raw = glab(['issue', 'view', String(ticket_id), '--output', 'json']);
+      const data = JSON.parse(raw);
+      return {
+        provider: 'gitlab',
+        id: String(data.iid ?? ticket_id),
+        status: String(data.state || 'unknown').toLowerCase(),
+        title: data.title || '',
+        url: data.web_url || '',
+        assignee: data.assignee?.username || null,
+      };
+    },
+    list_open: ({ filter }: any) => {
+      const args = ['issue', 'list', '--output', 'json'];
+      if (filter?.label) args.push('--label', filter.label);
+      if (filter?.assignee) args.push('--assignee', filter.assignee);
+      const issues = JSON.parse(glab(args)).map((i: any) => ({
+        id: String(i.iid),
+        title: i.title,
+        status: String(i.state || 'opened').toLowerCase(),
+        url: i.web_url,
+      }));
+      return { provider: 'gitlab', issues };
+    },
+    link_pr: ({ ticket_id, pr_url }: any) => {
+      glab(['issue', 'note', String(ticket_id), '--message', `Linked MR/PR: ${pr_url}`]);
+      return { provider: 'gitlab', ok: true };
+    },
+    add_comment: ({ ticket_id, body }: any) => {
+      glab(['issue', 'note', String(ticket_id), '--message', body]);
+      return { provider: 'gitlab', ok: true };
+    },
   },
 };
 

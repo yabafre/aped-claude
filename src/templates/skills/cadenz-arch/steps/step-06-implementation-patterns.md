@@ -10,7 +10,7 @@ mutates_state: true
 
 # Step 6: Phase 3 — Implementation Patterns
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - ✋ HALT for the user gate before advancing
 - 🛑 Record each decision in its subsection IMMEDIATELY (do not buffer)

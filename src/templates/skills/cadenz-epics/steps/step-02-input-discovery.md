@@ -10,7 +10,7 @@ mutates_state: false
 
 # Step 2: Input Discovery
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 The PRD is required (✱) — HALT if missing
 - 🛑 If `pipeline.phases.architecture.status: done` AND no architecture file is found → HALT

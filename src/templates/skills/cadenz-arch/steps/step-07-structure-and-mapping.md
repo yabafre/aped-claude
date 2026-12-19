@@ -12,7 +12,7 @@ mutates_state: true
 
 # Step 7: Phase 4 — Structure & Mapping
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 FR → File mapping uses PRD FR IDs verbatim
 - 🛑 UX components from spec are reflected in the directory tree

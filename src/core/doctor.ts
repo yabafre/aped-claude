@@ -127,7 +127,7 @@ export function inspectInstallation(
     jq: 'Install jq to unlock the optional Cadenz integrations that use it (sync-log JSON manipulation, doctor smoke-tests).',
     gh: 'Install gh to enable Cadenz ↔ GitHub integration (PR creation, label management, ticket workflows).',
     workmux: 'Install workmux to unlock parallel-sprint dispatch via tmux windows (https://github.com/raine/workmux).',
-    yq: 'Install yq for full Cadenz state hygiene: migrate-state.sh (v1 → v2 schema migration on `cadenz --update`) hard-requires it, and mark-story-done falls back to a partial cleanup without it (status + completed_at land, but runtime fields like worktree/started_at stay until yq is installed). `brew install yq` (macOS) or `npm i -g yq`.',
+    yq: 'Optional legacy tool only: v7.4+ JSONL state (`cadenz state --migrate`, `cadenz-rt state`) requires zero yq. Install yq (`brew install yq`) only if you still run legacy v4-v6 bash scripts (`migrate-state.sh`, `sync-state.sh`).',
   };
   for (const binary of ['jq', 'gh', 'workmux', 'yq']) {
     const exists = commandExists(binary);

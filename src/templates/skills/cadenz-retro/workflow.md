@@ -17,13 +17,13 @@ Before any other action, read `{{CADENZ_DIR}}/config.yaml` and resolve:
 ✅ YOU MUST write artefact content in `{document_output_language}`.
 ✅ If `{{CADENZ_DIR}}/config.yaml` is missing or unreadable, HALT and tell the user to run `npx cadenz`.
 
-## Critical Rules
+## Core Principles
 
-- NEVER name individuals as failure causes — focus on systems, processes, and patterns
-- NEVER mark a retro complete without at least 3 concrete action items with owners
-- NEVER skip the readiness assessment — a "done" epic that isn't production-ready blocks the next one
-- ALWAYS check if retro discoveries require updates to the next epic's plan
-- Persist all lessons to `{{OUTPUT_DIR}}/lessons.md` — retros must be actionable across epics
+- Focus on systems, processes, and patterns rather than blaming individuals.
+- Conclude every retro with at least 3 concrete, owned action items so learnings turn into durable improvements.
+- Run the readiness assessment before closing — a "done" epic that is not production-ready blocks the next one.
+- Check whether retro discoveries require updating the next epic's plan.
+- Persist distilled lessons to `{{OUTPUT_DIR}}/lessons.md` and run `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs dream --output-dir {{OUTPUT_DIR}}` to surface `>= 2`-story `REVIEW.md` rule candidates and stale path references.
 
 ## Guiding Principles
 
@@ -131,7 +131,7 @@ Ask the user directly (adapt to `communication_language`):
 
 Based on Phase 1 specialist reports + Phase 3 user input, draft action items.
 
-Each action item MUST be SMART:
+Each action item should be SMART:
 - **Specific:** Clear, unambiguous
 - **Measurable:** Can verify completion
 - **Achievable:** Realistic given constraints

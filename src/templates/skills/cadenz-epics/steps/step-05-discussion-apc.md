@@ -10,7 +10,7 @@ mutates_state: false
 
 # Step 5: A/P/C Discussion Gate
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - ✋ HALT for the user's choice — do NOT write epics.md or seed tickets before `[C]` is selected
 - 🛑 Direct feedback is always accepted as a fallback — re-loop the menu after applying

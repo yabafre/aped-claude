@@ -11,7 +11,7 @@ mutates_state: false
 
 # Step 1: Init, Mode Detection, Domain Detection, Task Tracking
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 If `pipeline.phases.prd.status: done`, ask user: redo or skip?
 - 🛑 Detect `--headless` / `-H` flag — default is interactive

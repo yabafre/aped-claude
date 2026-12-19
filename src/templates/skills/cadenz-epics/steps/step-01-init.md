@@ -9,10 +9,10 @@ mutates_state: false
 
 # Step 1: Initialization & State Check
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 If `pipeline.phases.epics.status` is `done`, ask user: redo or skip?
-- 📖 ALWAYS read the complete step file before acting
+- 📖 Always read the complete step file before acting
 
 ## CONTEXT BOUNDARIES
 

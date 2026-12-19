@@ -14,7 +14,7 @@ mutates_state: true
 
 # Step 3: Phase 1 — Context Analysis
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - ✋ HALT for the user gate before advancing
 - 🛑 Surface tensions between requirements (no silent compromises)

@@ -13,7 +13,7 @@ mutates_state: false
 
 # Step 7: Phase 5 — Fix + Regression Test (with 3-failed-fixes rule)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 Write the regression test BEFORE the fix — IF a correct seam exists
 - 🛑 If no correct seam exists, that itself is the finding (handoff to `cadenz-arch-audit` in step 08)

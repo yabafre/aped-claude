@@ -17,7 +17,7 @@ mutates_state: true
 
 # Step 7: Write UX Spec, Lint, Review, Validate, Update State, Completion Gate
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 The preview app stays at `{{OUTPUT_DIR}}/ux-preview/` — it's the live source of truth
 - 🛑 Spec-reviewer dispatched AFTER the 4 spec files are written and self-review passes; HALT on persistent NACK

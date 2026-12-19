@@ -10,7 +10,7 @@ mutates_state: false
 
 # Step 2: Input Discovery
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 The PRD is required (✱) — HALT if missing
 - 🚫 Never reference the PRD in prose without loading it (causes hallucinated content)

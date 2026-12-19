@@ -10,7 +10,7 @@ mutates_state: false
 
 # Step 2: Input Discovery
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 The Product Brief is required (✱) — HALT if missing
 - 📖 Load every discovered file completely

@@ -7,10 +7,10 @@ mutates_state: false
 
 # Step 4: Collaborative Story Design
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - ✋ HALT for explicit user validation before writing the file (load-bearing gate)
-- 🛑 NEVER finalize the story without the Reader-persona check
+- 🛑 Never finalize the story without the Reader-persona check
 - 🚫 Snippets in tasks = forbidden; full code blocks only
 
 ## CONTEXT BOUNDARIES
@@ -124,7 +124,7 @@ Present a draft to the user (in `communication_language`):
 
 ## TASK GRANULARITY CONTRACT
 
-Every task in the Execution list MUST satisfy all five conditions below.
+Every task in the Execution list must satisfy all five conditions below.
 
 ### Five must-haves per task
 

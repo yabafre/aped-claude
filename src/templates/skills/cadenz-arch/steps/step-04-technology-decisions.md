@@ -10,7 +10,7 @@ mutates_state: false
 
 # Step 4: Phase 2 — Technology Decisions (5 categories)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 EVERY decision cites the PRD FR/NFR IDs it satisfies — no vibes
 - 🛑 Record each decision in place IMMEDIATELY (do not buffer until end of phase)

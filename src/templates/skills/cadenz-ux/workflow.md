@@ -25,11 +25,11 @@ This skill uses **micro-file architecture**:
 
 ### Critical rules
 
-- **NEVER use lorem ipsum** — every text element must reflect the actual product from the PRD.
+- **Never use lorem ipsum** — every text element must reflect the actual product from the PRD.
 - **LOCK the 5-line Direction** (Product, Character, World, Moments, Signature) before generating screens.
-- **ALWAYS run `ui-lint` and the pre-delivery checklist** before presenting to the user.
+- **Always run `ui-lint` and the pre-delivery checklist** before presenting to the user.
 - **Take time per screen** — quality > speed.
-- **Do NOT skip the user review cycle** — the prototype MUST be approved before proceeding.
+- **Do NOT skip the user review cycle** — the prototype must be approved before proceeding.
 
 ## Activation
 

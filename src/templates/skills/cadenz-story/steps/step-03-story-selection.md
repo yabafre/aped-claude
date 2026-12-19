@@ -11,7 +11,7 @@ mutates_state: false
 
 # Step 3: Story Selection, Ticket Fetch, Feature Branch Creation
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 The ticket is the source of truth — fetch fresh, never trust cached comments
 - 🚫 Solo mode + `[A]` deferred from step 01 → branch is created HERE, before any file is written

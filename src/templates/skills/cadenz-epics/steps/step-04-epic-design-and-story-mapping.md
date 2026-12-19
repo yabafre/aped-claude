@@ -9,11 +9,11 @@ mutates_state: false
 
 # Step 4: Epic Design + Story Mapping + Running FR Coverage Matrix
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 EVERY PRD FR maps to exactly one epic — no orphans, no phantoms
 - 🛑 Surface the running coverage matrix at end of every epic
-- 🚫 NEVER create story files here — `cadenz-story` does that one at a time later
+- 🚫 Never create story files here — `cadenz-story` does that one at a time later
 
 ## CONTEXT BOUNDARIES
 

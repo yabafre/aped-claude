@@ -12,7 +12,7 @@ mutates_state: false
 
 # Step 4: Section 3 (Domain — conditional) + Section 4 (FRs + NFRs)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - ✋ HALT for the A/P/C menu after each section in interactive mode
 - 🛑 EVERY FR matches `FR#: [Actor] can [capability]`

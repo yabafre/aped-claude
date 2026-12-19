@@ -9,7 +9,7 @@ mutates_state: false
 
 # Step 5: Phase 3 — Hypothesise
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 Generate 3–5 ranked hypotheses BEFORE testing any of them
 - 🛑 Each hypothesis is FALSIFIABLE — state the prediction

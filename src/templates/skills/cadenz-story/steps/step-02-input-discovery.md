@@ -12,9 +12,9 @@ mutates_state: false
 
 # Step 2: Input Discovery
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
-- 🛑 NEVER skip discovery — story content is biased by every loaded artefact
+- 🛑 Never skip discovery — story content is biased by every loaded artefact
 - 📖 Load every discovered file completely (no offset/limit)
 - ✋ HALT for `[C]` confirmation before proceeding to selection
 - 🚫 Treat lessons as enforcement, not advice (apply them to the draft)

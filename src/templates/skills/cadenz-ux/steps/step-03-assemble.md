@@ -12,7 +12,7 @@ mutates_state: false
 
 # Step 3: A — Assemble (Design DNA + Preview Scaffold)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 No assumed runner — use `cadenz/scripts/detect-package-runner.sh` if available, else ask user
 - 🛑 Mock data uses REAL product names from PRD (no lorem ipsum)

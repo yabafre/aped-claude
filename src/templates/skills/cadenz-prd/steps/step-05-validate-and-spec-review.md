@@ -14,7 +14,7 @@ mutates_state: false
 
 # Step 5: Inline Self-Review, Validation, Spec-Reviewer Dispatch
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 If oracle returns ERROR codes (E001-E007), surface verbatim and HALT
 - 🛑 Spec-reviewer dispatched after self-review passes; HALT on persistent NACK

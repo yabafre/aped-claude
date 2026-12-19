@@ -10,7 +10,7 @@ mutates_state: false
 
 # Step 9: Self-Review & Completion Gate
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 BEFORE declaring complete, Read `{{CADENZ_DIR}}/skills/cadenz-skills/checklist-debug.md` fresh
 - 🚫 Do NOT auto-chain — return control per invocation context

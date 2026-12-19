@@ -12,11 +12,11 @@ mutates_state: true
 
 # Step 1: Initialization, Resume Guard, Phase 0 Skeleton
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 If `pipeline.phases.architecture.status: in-progress` AND `current_subphase` is set, RESUME — skip Phase 0 setup
-- 🛑 NEVER silently re-initialise after a crashed write — HALT and ask the user `[R]estart` / `[A]bort`
-- 📖 ALWAYS read the complete step file before acting
+- 🛑 Never silently re-initialise after a crashed write — HALT and ask the user `[R]estart` / `[A]bort`
+- 📖 Always read the complete step file before acting
 
 ## CONTEXT BOUNDARIES
 
