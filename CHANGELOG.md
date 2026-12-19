@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.2.0] - 2026-12-19
+
 ### Changed
 
 - **Strict TypeScript migration of core CLI modules (`src/core/*.ts` → `dist/core/*.js`).** Migrated `bash-safety`, `symlink-manager`, `codex-manager`, `doctor`, and `disable` to strict TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`) compiled via `tsup` to `dist/core/*.js`, with 1-line ESM re-export shims in `src/*.js` preserving 100% backwards compatibility for all internal imports and tests.
