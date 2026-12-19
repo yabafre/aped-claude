@@ -33,11 +33,11 @@ function findContent(
 }
 
 describe('v7.1 Blueprint completion', () => {
-  it('scaffolds all 6 declarative aped-facilitate templates with <!-- open --> markers', () => {
-    const all = getTemplates({ apedDir: '.aped', outputDir: 'docs/aped', cliVersion: '7.1.0' });
+  it('scaffolds all 6 declarative cadenz-facilitate templates with <!-- open --> markers', () => {
+    const all = getTemplates({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz', cliVersion: '7.1.0' });
     const names = ['intent.md', 'prd.md', 'arch.md', 'adr.md', 'security.md', 'spec.md'];
     for (const name of names) {
-      const content = findContent(all, `.aped/templates/facilitate/${name}`);
+      const content = findContent(all, `.cadenz/templates/facilitate/${name}`);
       expect(content).toContain('not_for:');
       expect(content).toContain('forbid_id_prefixes:');
       const progress = analyzeProgress(name, content);
@@ -46,39 +46,39 @@ describe('v7.1 Blueprint completion', () => {
     }
   });
 
-  it('ships aped-customize skill and context: fork on review/retro/qa', () => {
-    const all = getTemplates({ apedDir: '.aped', outputDir: 'docs/aped', cliVersion: '7.1.0' });
-    const customize = findContent(all, '.aped/aped-customize/SKILL.md');
+  it('ships cadenz-customize skill and context: fork on review/retro/qa', () => {
+    const all = getTemplates({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz', cliVersion: '7.1.0' });
+    const customize = findContent(all, '.cadenz/cadenz-customize/SKILL.md');
     expect(customize).toContain('5-Layer Override Precedence');
     expect(customize).toContain('--new-skill');
 
-    for (const skill of ['aped-review', 'aped-retro', 'aped-qa', 'aped-recon', 'aped-orchestrate', 'aped-walkthrough']) {
-      const content = findContent(all, `.aped/${skill}/SKILL.md`);
+    for (const skill of ['cadenz-review', 'cadenz-retro', 'cadenz-qa', 'cadenz-recon', 'cadenz-orchestrate', 'cadenz-walkthrough']) {
+      const content = findContent(all, `.cadenz/${skill}/SKILL.md`);
       expect(content).toContain('context: fork');
     }
 
-    const ctx = findContent(all, '.aped/aped-context/SKILL.md');
+    const ctx = findContent(all, '.cadenz/cadenz-context/SKILL.md');
     expect(ctx).toContain('Mechanization Bias');
     expect(ctx).toContain('4-Grounds Human-Rule Ledger');
   });
 
   it('emits Stop (stop-verify.js) and SubagentStop (subagent-stop.js) hook templates', () => {
-    const stopTpls = stopVerifyTemplates({ apedDir: '.aped', outputDir: 'docs/aped' });
-    expect(stopTpls.some((t) => t.path === '.aped/hooks/stop-verify.js')).toBe(true);
+    const stopTpls = stopVerifyTemplates({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
+    expect(stopTpls.some((t) => t.path === '.cadenz/hooks/stop-verify.js')).toBe(true);
     const stopSettings = JSON.parse(stopTpls.find((t) => t.path === '.claude/settings.local.json')!.content);
     expect(stopSettings.hooks.Stop[0].hooks[0].command).toContain('stop-verify.js');
 
-    const subTpls = subagentStopTemplates({ apedDir: '.aped', outputDir: 'docs/aped' });
-    expect(subTpls.some((t) => t.path === '.aped/hooks/subagent-stop.js')).toBe(true);
+    const subTpls = subagentStopTemplates({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
+    expect(subTpls.some((t) => t.path === '.cadenz/hooks/subagent-stop.js')).toBe(true);
     const subSettings = JSON.parse(subTpls.find((t) => t.path === '.claude/settings.local.json')!.content);
     expect(subSettings.hooks.SubagentStop[0].hooks[0].command).toContain('subagent-stop.js');
 
     // Execute subagent-stop.js directly against a bare LGTM from an auditor
     const dir = makeTmp();
     const hookFile = join(dir, 'subagent-stop.js');
-    writeFileSync(hookFile, subTpls.find((t) => t.path === '.aped/hooks/subagent-stop.js')!.content, 'utf-8');
+    writeFileSync(hookFile, subTpls.find((t) => t.path === '.cadenz/hooks/subagent-stop.js')!.content, 'utf-8');
     const r = spawnSync(process.execPath, [hookFile], {
-      input: JSON.stringify({ agent_name: 'aped-blind-hunter', last_assistant_message: 'LGTM, looks good!' }),
+      input: JSON.stringify({ agent_name: 'cadenz-blind-hunter', last_assistant_message: 'LGTM, looks good!' }),
       encoding: 'utf-8',
     });
     expect(r.status).toBe(0);
@@ -89,13 +89,13 @@ describe('v7.1 Blueprint completion', () => {
 
   it('stop-verify.js exits 2 on failing verification and exits 0 when stop_hook_active is true', () => {
     const dir = makeTmp();
-    const stopTpls = stopVerifyTemplates({ apedDir: '.aped', outputDir: 'docs/aped' });
+    const stopTpls = stopVerifyTemplates({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
     const hookFile = join(dir, 'stop-verify.js');
-    writeFileSync(hookFile, stopTpls.find((t) => t.path === '.aped/hooks/stop-verify.js')!.content, 'utf-8');
+    writeFileSync(hookFile, stopTpls.find((t) => t.path === '.cadenz/hooks/stop-verify.js')!.content, 'utf-8');
 
     const failRes = spawnSync(process.execPath, [hookFile], {
       input: JSON.stringify({ stop_hook_active: false }),
-      env: { ...process.env, CLAUDE_PROJECT_DIR: dir, APED_VERIFY_CMD: 'echo "boom" >&2 && exit 1' },
+      env: { ...process.env, CLAUDE_PROJECT_DIR: dir, CADENZ_VERIFY_CMD: 'echo "boom" >&2 && exit 1' },
       encoding: 'utf-8',
     });
     expect(failRes.status).toBe(2);
@@ -103,7 +103,7 @@ describe('v7.1 Blueprint completion', () => {
 
     const guardRes = spawnSync(process.execPath, [hookFile], {
       input: JSON.stringify({ stop_hook_active: true }),
-      env: { ...process.env, CLAUDE_PROJECT_DIR: dir, APED_VERIFY_CMD: 'exit 1' },
+      env: { ...process.env, CLAUDE_PROJECT_DIR: dir, CADENZ_VERIFY_CMD: 'exit 1' },
       encoding: 'utf-8',
     });
     expect(guardRes.status).toBe(0);
@@ -111,7 +111,7 @@ describe('v7.1 Blueprint completion', () => {
 
   it('loop-runner supports dry-run, succeeds on retry, and trips 3-strike circuit breaker on identical failures', () => {
     const dir = makeTmp();
-    mkdirSync(join(dir, 'docs/aped'), { recursive: true });
+    mkdirSync(join(dir, 'docs/cadenz'), { recursive: true });
 
     const dry = runFreshContextLoop({ story: '1-1-auth', cwd: dir, runner: 'codex', dryRun: true });
     expect(dry.status).toBe('dry-run');
@@ -136,7 +136,7 @@ describe('v7.1 Blueprint completion', () => {
     );
     expect(passRes.status).toBe('complete');
     expect(passRes.iterations).toHaveLength(2);
-    const eventsLog = readFileSync(join(dir, 'docs/aped/events/1-2-retry.jsonl'), 'utf-8');
+    const eventsLog = readFileSync(join(dir, 'docs/cadenz/events/1-2-retry.jsonl'), 'utf-8');
     expect(eventsLog).toContain('"kind":"done"');
 
     // Trips 3-strike circuit breaker on identical failure

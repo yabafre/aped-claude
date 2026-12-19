@@ -9,9 +9,9 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scripts } from '../src/templates/scripts.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 
 function findScript(suffix: any) {
   const s = ALL.find((x) => x.path.endsWith(suffix));
@@ -20,7 +20,7 @@ function findScript(suffix: any) {
 }
 
 function setupSandbox() {
-  return mkdtempSync(join(tmpdir(), 'aped-coverage-hyphen-'));
+  return mkdtempSync(join(tmpdir(), 'cadenz-coverage-hyphen-'));
 }
 
 function installScript(root: any, scriptDef: any) {
@@ -36,7 +36,7 @@ function run(cmd: any, args: any) {
   return { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-const VALIDATE_COVERAGE = findScript('aped-epics/scripts/validate-coverage.sh');
+const VALIDATE_COVERAGE = findScript('cadenz-epics/scripts/validate-coverage.sh');
 
 let sandbox: any;
 beforeEach(() => { sandbox = setupSandbox(); });

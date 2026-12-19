@@ -23,12 +23,12 @@ const rewriteCoreTemplateImports = {
 };
 
 export default defineConfig([
-  // Unified self-contained zero-dependency runtime CLI (`dist/runtime/aped-rt.mjs`)
-  // scaffolded into user projects at `.aped/scripts/aped-rt.mjs`. Bundles Zod once
+  // Unified self-contained zero-dependency runtime CLI (`dist/runtime/cadenz-rt.mjs`)
+  // scaffolded into user projects at `.cadenz/scripts/cadenz-rt.mjs`. Bundles Zod once
   // and minifies so user repos need only Node >= 20 (zero npm install, zero Python/uv/yq/jq).
   {
     entry: {
-      'aped-rt': 'src/runtime/aped-rt.ts',
+      'cadenz-rt': 'src/runtime/cadenz-rt.ts',
     },
     outDir: 'dist/runtime',
     format: ['esm'],

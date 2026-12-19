@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Beads-inspired conflict-free multi-worktree state engine for APED v7.
+// Beads-inspired conflict-free multi-worktree state engine for Cadenz v7.
 //
 // Each story records immutable append-only events in:
 //   <outputDir>/events/<story-key>.jsonl
@@ -8,7 +8,7 @@
 //
 // `computeState()` deterministically folds all event logs into a validated
 // StateV5 object, resolves DAG readiness (`nextReadyStories`), and writes/reads
-// under a single coordinated lock `<apedDir>/.state.lock`. Zero yq/jq needed.
+// under a single coordinated lock `<cadenzDir>/.state.lock`. Zero yq/jq needed.
 
 import {
   appendFileSync,
@@ -55,9 +55,9 @@ export function releaseLock(lockDir: string): void {
   }
 }
 
-export function withStateLock<T>(projectRoot: string, apedDir: string, fn: () => T): T {
-  const lockDir = join(projectRoot, apedDir, '.state.lock');
-  mkdirSync(join(projectRoot, apedDir), { recursive: true });
+export function withStateLock<T>(projectRoot: string, cadenzDir: string, fn: () => T): T {
+  const lockDir = join(projectRoot, cadenzDir, '.state.lock');
+  mkdirSync(join(projectRoot, cadenzDir), { recursive: true });
   acquireLock(lockDir);
   try {
     return fn();

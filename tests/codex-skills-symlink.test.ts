@@ -23,13 +23,13 @@ describe('skill symlink targets (6.14.0)', () => {
     expect(TARGET_CATALOG).toContain('.agents/skills');
   });
 
-  it('builds .agents/skills/aped-* entries pointing back to the canonical .aped tree', () => {
-    const entries = buildSkillSymlinkEntries({ apedDir: '.aped', skillSymlinks: ['.agents/skills'] });
+  it('builds .agents/skills/cadenz-* entries pointing back to the canonical .cadenz tree', () => {
+    const entries = buildSkillSymlinkEntries({ cadenzDir: '.cadenz', skillSymlinks: ['.agents/skills'] });
     expect(entries.length).toBeGreaterThan(0);
     for (const e of entries) {
       expect(e.type).toBe('symlink');
-      expect(e.path).toMatch(/^\.agents\/skills\/aped-/);
-      expect(e.target).toMatch(/^\.\.\/\.\.\/\.aped\/aped-/);
+      expect(e.path).toMatch(/^\.agents\/skills\/cadenz-/);
+      expect(e.target).toMatch(/^\.\.\/\.\.\/\.cadenz\/cadenz-/);
     }
   });
 });

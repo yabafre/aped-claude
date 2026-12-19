@@ -19,14 +19,14 @@ import { buildSkillSymlinkEntries } from '../src/templates/symlinks.js';
 import { computeOrphans } from '../src/index.js';
 
 const PKG_ROOT = join(import.meta.dirname, '..');
-const BIN = join(PKG_ROOT, 'bin', 'aped-method.js');
-const RT_BIN = join(PKG_ROOT, 'dist', 'runtime', 'aped-rt.mjs');
+const BIN = join(PKG_ROOT, 'bin', 'cadenz.js');
+const RT_BIN = join(PKG_ROOT, 'dist', 'runtime', 'cadenz-rt.mjs');
 
-describe('APED v7 Phase 1 — Strict TypeScript + Zod runtime engine', () => {
+describe('Cadenz v7 Phase 1 — Strict TypeScript + Zod runtime engine', () => {
   let dir: string;
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'aped-v7-p1-'));
+    dir = mkdtempSync(join(tmpdir(), 'cadenz-v7-p1-'));
   });
 
   afterEach(() => {
@@ -41,11 +41,11 @@ max_loops = 5
 enabled = true
 
 [[rules]]
-match = "aped-*"
+match = "cadenz-*"
 persistent_facts = ["Fact A", "Fact B"]
 
 [[rules]]
-match = "aped-review"
+match = "cadenz-review"
 review_depth = "thorough"
 `;
     const parsed = parseToml(src);
@@ -60,7 +60,7 @@ review_depth = "thorough"
   });
 
   it('5-layer customization merges precedence cleanly, disables lenses via empty instruction, and rejects invalid keys', () => {
-    const customDir = join(dir, '.aped', 'custom');
+    const customDir = join(dir, '.cadenz', 'custom');
     mkdirSync(customDir, { recursive: true });
 
     // Layer 2: team cross-skill rules
@@ -68,7 +68,7 @@ review_depth = "thorough"
       join(customDir, 'rules.toml'),
       `
 [[rules]]
-match = "aped-*"
+match = "cadenz-*"
 persistent_facts = ["Team fact"]
 tone = "team-tone"
 `,
@@ -77,7 +77,7 @@ tone = "team-tone"
 
     // Layer 3: team per-skill override
     writeFileSync(
-      join(customDir, 'aped-review.toml'),
+      join(customDir, 'cadenz-review.toml'),
       `
 review_depth = "thorough"
 persistent_facts = ["Review fact"]
@@ -93,7 +93,7 @@ instruction = "Check tenant isolation"
 
     // Layer 5: personal per-skill override
     writeFileSync(
-      join(customDir, 'aped-review.user.toml'),
+      join(customDir, 'cadenz-review.user.toml'),
       `
 tone = "personal-terse"
 persistent_facts = ["Personal fact"]
@@ -103,7 +103,7 @@ persistent_facts = ["Personal fact"]
 
     const res = resolveCustomization({
       projectRoot: dir,
-      skillName: 'aped-review',
+      skillName: 'cadenz-review',
       defaults: {
         tone: 'default-tone',
         review_depth: 'standard',
@@ -118,14 +118,14 @@ persistent_facts = ["Personal fact"]
     expect(res.layersLoaded.length).toBe(3);
 
     // Strict schema check catches misspelled override keys
-    writeFileSync(join(customDir, 'aped-dev.toml'), 'unknown_typo_key = "boom"\n', 'utf-8');
+    writeFileSync(join(customDir, 'cadenz-dev.toml'), 'unknown_typo_key = "boom"\n', 'utf-8');
     expect(() =>
-      resolveCustomization({ projectRoot: dir, skillName: 'aped-dev', strict: true }),
+      resolveCustomization({ projectRoot: dir, skillName: 'cadenz-dev', strict: true }),
     ).toThrow(/Invalid override/);
   });
 
   it('Beads-inspired conflict-free event state computes StateV5 and resolves DAG dependencies', () => {
-    const eventsDir = join(dir, 'docs', 'aped', 'events');
+    const eventsDir = join(dir, 'docs', 'cadenz', 'events');
     appendStoryEvent(eventsDir, {
       story: '1-1-auth',
       epic: 1,
@@ -256,10 +256,10 @@ export function MetricCard() {
   });
 
   it('renderSkill eliminates dead branches, injects custom layers, and writes content-addressed snapshot', () => {
-    mkdirSync(join(dir, '.aped', 'custom'), { recursive: true });
+    mkdirSync(join(dir, '.cadenz', 'custom'), { recursive: true });
     writeFileSync(
-      join(dir, '.aped', 'custom', 'rules.toml'),
-      '[[rules]]\nmatch = "aped-*"\npersistent_facts = ["Always run vitest"]\n',
+      join(dir, '.cadenz', 'custom', 'rules.toml'),
+      '[[rules]]\nmatch = "cadenz-*"\npersistent_facts = ["Always run vitest"]\n',
       'utf-8',
     );
 
@@ -270,7 +270,7 @@ export function MetricCard() {
 
     const res = renderSkill({
       projectRoot: dir,
-      skillName: 'aped-build',
+      skillName: 'cadenz-build',
       templateContent: tpl,
       vars: { route: 'oneshot' },
       writeSnapshot: true,
@@ -317,8 +317,8 @@ export function MetricCard() {
   });
 
   it('Security-First guardrail ships safe-bash by default without blanket Bash(bash:*), copySkills emits copy-dir, and custom/ is protected', () => {
-    const gTemplates = guardrail({ apedDir: '.aped', outputDir: 'docs/aped' });
-    const safeBashFile = gTemplates.find((t) => t.path === '.aped/hooks/safe-bash.js');
+    const gTemplates = guardrail({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
+    const safeBashFile = gTemplates.find((t) => t.path === '.cadenz/hooks/safe-bash.js');
     expect(safeBashFile).toBeDefined();
     const settings = JSON.parse(gTemplates.find((t) => t.path === '.claude/settings.local.json')!.content);
     expect(settings.permissions.allow).not.toContain('Bash(bash:*)');
@@ -326,7 +326,7 @@ export function MetricCard() {
     expect(JSON.stringify(settings.hooks.PreToolUse)).toContain('safe-bash.js');
 
     const copyEntries = buildSkillSymlinkEntries({
-      apedDir: '.aped',
+      cadenzDir: '.cadenz',
       copySkills: true,
       skillSymlinks: ['.claude/skills'],
     });
@@ -334,13 +334,13 @@ export function MetricCard() {
     expect(copyEntries[0]?.type).toBe('copy-dir');
 
     const orphans = computeOrphans({
-      apedDir: '.aped',
+      cadenzDir: '.cadenz',
       templatedPaths: new Set(),
-      filesOnDisk: ['.aped/custom/rules.toml', '.aped/custom/aped-dev.user.toml', '.aped/render/aped-build/abc/SKILL.rendered.md'],
+      filesOnDisk: ['.cadenz/custom/rules.toml', '.cadenz/custom/cadenz-dev.user.toml', '.cadenz/render/cadenz-build/abc/SKILL.rendered.md'],
     });
     expect(orphans).toEqual([]);
 
-    // Bundled aped-rt.mjs CLI works standalone
+    // Bundled cadenz-rt.mjs CLI works standalone
     const rtHelp = spawnSync(process.execPath, [RT_BIN, '--help'], { encoding: 'utf-8' });
     expect(rtHelp.status).toBe(0);
     expect(JSON.parse(rtHelp.stdout).commands).toContain('ui-lint');

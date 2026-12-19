@@ -5,15 +5,15 @@ import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import { verifyClaimsTemplates } from '../src/templates/optional-features.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const TPLS = verifyClaimsTemplates({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const TPLS = verifyClaimsTemplates({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 const HOOK_TPL = TPLS.find((t) => t.path.endsWith('verify-claims.js'));
 
 function setupSandbox({ enabled = true, evidenceWindow }: { enabled?: boolean; evidenceWindow?: number } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'aped-vc-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-vc-test-'));
   mkdirSync(join(root, '.git'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'hooks'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'hooks'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
   const dest = join(root, HOOK_TPL!.path);
   writeFileSync(dest, HOOK_TPL!.content);
@@ -21,7 +21,7 @@ function setupSandbox({ enabled = true, evidenceWindow }: { enabled?: boolean; e
   const cfg = ['placeholder_lint:', '  enabled: true', 'verify_claims:'];
   cfg.push(`  enabled: ${enabled}`);
   if (evidenceWindow !== undefined) cfg.push(`  evidence_window: ${evidenceWindow}`);
-  writeFileSync(join(root, APED_DIR, 'config.yaml'), cfg.join('\n') + '\n');
+  writeFileSync(join(root, CADENZ_DIR, 'config.yaml'), cfg.join('\n') + '\n');
   return { root, hook: dest };
 }
 

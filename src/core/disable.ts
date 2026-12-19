@@ -1,4 +1,4 @@
-// APED / cadenz disable / enable / status mechanism (strict TypeScript).
+// Cadenz / cadenz disable / enable / status mechanism (strict TypeScript).
 
 import {
   existsSync,
@@ -14,7 +14,7 @@ const SNAPSHOT_VERSION = 1;
 const FLAG_LINE = 'disable-model-invocation: true';
 
 export interface DisableConfig {
-  apedDir: string;
+  cadenzDir: string;
 }
 
 export interface DisableSnapshot {
@@ -34,18 +34,18 @@ interface MarkerInfo {
   disabled_at: string | null;
 }
 
-function listSkills(apedDirAbs: string): string[] {
-  if (!existsSync(apedDirAbs)) return [];
-  return readdirSync(apedDirAbs)
-    .filter((name) => name.startsWith('aped-') && name !== 'aped-skills')
+function listSkills(cadenzDirAbs: string): string[] {
+  if (!existsSync(cadenzDirAbs)) return [];
+  return readdirSync(cadenzDirAbs)
+    .filter((name) => name.startsWith('cadenz-') && name !== 'cadenz-skills')
     .filter((name) => {
       try {
-        return statSync(join(apedDirAbs, name)).isDirectory();
+        return statSync(join(cadenzDirAbs, name)).isDirectory();
       } catch {
         return false;
       }
     })
-    .filter((name) => existsSync(join(apedDirAbs, name, 'SKILL.md')));
+    .filter((name) => existsSync(join(cadenzDirAbs, name, 'SKILL.md')));
 }
 
 function splitFrontmatter(content: string): { frontmatter: string; body: string } | null {
@@ -82,26 +82,26 @@ function unsetFlag(content: string): { content: string; changed: boolean } {
   };
 }
 
-function markerPath(apedDirAbs: string): string {
-  return join(apedDirAbs, '.DISABLED');
+function markerPath(cadenzDirAbs: string): string {
+  return join(cadenzDirAbs, '.DISABLED');
 }
 
-function snapshotPath(apedDirAbs: string): string {
-  return join(apedDirAbs, '.disable-snapshot.json');
+function snapshotPath(cadenzDirAbs: string): string {
+  return join(cadenzDirAbs, '.disable-snapshot.json');
 }
 
-function configLocalPath(apedDirAbs: string): string {
-  return join(apedDirAbs, 'config.local.yaml');
+function configLocalPath(cadenzDirAbs: string): string {
+  return join(cadenzDirAbs, 'config.local.yaml');
 }
 
 function writeConfigLocal(configLocalAbs: string, disabledAt: string): void {
   const content =
-    `# Local-only override of .aped/config.yaml — managed by aped-method.\n` +
-    `# Written at ${disabledAt} by \`aped-method disable --local\`.\n` +
-    `# Removed by \`aped-method enable\`. This file is gitignored so the\n` +
+    `# Local-only override of .cadenz/config.yaml — managed by cadenz.\n` +
+    `# Written at ${disabledAt} by \`cadenz disable --local\`.\n` +
+    `# Removed by \`cadenz enable\`. This file is gitignored so the\n` +
     `# disable doesn't propagate to the team. Hand-edit at your own risk —\n` +
     `# the next \`disable --local\` overwrites it; \`enable\` deletes it.\n` +
-    `aped:\n` +
+    `cadenz:\n` +
     `  enabled: false\n` +
     `skill_invocation_discipline:\n` +
     `  enabled: false\n`;
@@ -135,7 +135,7 @@ function readMarker(markerAbs: string): MarkerInfo | null {
 
 function writeMarker(markerAbs: string, mode: 'local' | 'full', disabledAt: string): void {
   const content =
-    `# APED disable marker — managed by aped-method (do not hand-edit).\n` +
+    `# Cadenz disable marker — managed by cadenz (do not hand-edit).\n` +
     `disabled_at: ${disabledAt}\n` +
     `mode: ${mode}\n`;
   writeFileSync(markerAbs, content, 'utf-8');
@@ -170,26 +170,26 @@ function appendToGitignore(cwd: string, lineOrLines: string | readonly string[])
   const block =
     (needsLeadingNewline ? '\n' : '') +
     header +
-    `\n# APED — local-only disable artefacts (per-developer, not team-wide)\n` +
+    `\n# Cadenz — local-only disable artefacts (per-developer, not team-wide)\n` +
     toAppend.join('\n') +
     '\n';
   writeFileSync(gitignorePath, existing + block, 'utf-8');
   return { added: toAppend.length, path: gitignorePath, skipped: null };
 }
 
-export function disableAped(
+export function disableCadenz(
   config: DisableConfig,
   cwd: string = process.cwd(),
   options: { local?: boolean } = {},
 ) {
-  const apedDirAbs = join(cwd, config.apedDir);
-  if (!existsSync(apedDirAbs)) {
-    throw new Error(`No APED installation at ${config.apedDir}`);
+  const cadenzDirAbs = join(cwd, config.cadenzDir);
+  if (!existsSync(cadenzDirAbs)) {
+    throw new Error(`No Cadenz installation at ${config.cadenzDir}`);
   }
 
   const local = options.local === true;
-  const marker = readMarker(markerPath(apedDirAbs));
-  const snapshotExists = existsSync(snapshotPath(apedDirAbs));
+  const marker = readMarker(markerPath(cadenzDirAbs));
+  const snapshotExists = existsSync(snapshotPath(cadenzDirAbs));
 
   if (marker) {
     const currentMode: 'local' | 'full' = marker.mode === 'local' ? 'local' : 'full';
@@ -199,20 +199,20 @@ export function disableAped(
         action: 'mode-conflict' as const,
         currentMode,
         requestedMode,
-        total: listSkills(apedDirAbs).length,
+        total: listSkills(cadenzDirAbs).length,
       };
     }
     if (currentMode === 'full' && snapshotExists) {
-      const snapshot = JSON.parse(readFileSync(snapshotPath(apedDirAbs), 'utf-8')) as Partial<DisableSnapshot>;
+      const snapshot = JSON.parse(readFileSync(snapshotPath(cadenzDirAbs), 'utf-8')) as Partial<DisableSnapshot>;
       return {
         action: 'noop' as const,
         already: true,
         mode: 'full' as const,
         newlySuppressed: 0,
         originallyFlagged: snapshot.originally_unflagged
-          ? listSkills(apedDirAbs).length - snapshot.originally_unflagged.length
+          ? listSkills(cadenzDirAbs).length - snapshot.originally_unflagged.length
           : 0,
-        total: listSkills(apedDirAbs).length,
+        total: listSkills(cadenzDirAbs).length,
       };
     }
     if (currentMode === 'local') {
@@ -220,7 +220,7 @@ export function disableAped(
         action: 'noop' as const,
         already: true,
         mode: 'local' as const,
-        total: listSkills(apedDirAbs).length,
+        total: listSkills(cadenzDirAbs).length,
       };
     }
   }
@@ -228,28 +228,28 @@ export function disableAped(
   const disabledAt = new Date().toISOString();
 
   if (local) {
-    writeMarker(markerPath(apedDirAbs), 'local', disabledAt);
-    writeConfigLocal(configLocalPath(apedDirAbs), disabledAt);
+    writeMarker(markerPath(cadenzDirAbs), 'local', disabledAt);
+    writeConfigLocal(configLocalPath(cadenzDirAbs), disabledAt);
     const gitignore = appendToGitignore(cwd, [
-      `${config.apedDir}/.DISABLED`,
-      `${config.apedDir}/config.local.yaml`,
+      `${config.cadenzDir}/.DISABLED`,
+      `${config.cadenzDir}/config.local.yaml`,
     ]);
     return {
       action: 'disabled' as const,
       mode: 'local' as const,
       already: false,
-      total: listSkills(apedDirAbs).length,
+      total: listSkills(cadenzDirAbs).length,
       gitignore,
       disabled_at: disabledAt,
     };
   }
 
-  const skills = listSkills(apedDirAbs);
+  const skills = listSkills(cadenzDirAbs);
   const originallyUnflagged: string[] = [];
   let newlySuppressed = 0;
 
   for (const name of skills) {
-    const skillPath = join(apedDirAbs, name, 'SKILL.md');
+    const skillPath = join(cadenzDirAbs, name, 'SKILL.md');
     const content = readFileSync(skillPath, 'utf-8');
     const parts = splitFrontmatter(content);
     if (!parts) continue;
@@ -269,8 +269,8 @@ export function disableAped(
     version: SNAPSHOT_VERSION,
     originally_unflagged: originallyUnflagged,
   };
-  writeFileSync(snapshotPath(apedDirAbs), JSON.stringify(snapshot, null, 2) + '\n', 'utf-8');
-  writeMarker(markerPath(apedDirAbs), 'full', disabledAt);
+  writeFileSync(snapshotPath(cadenzDirAbs), JSON.stringify(snapshot, null, 2) + '\n', 'utf-8');
+  writeMarker(markerPath(cadenzDirAbs), 'full', disabledAt);
 
   return {
     action: 'disabled' as const,
@@ -283,16 +283,16 @@ export function disableAped(
   };
 }
 
-export function enableAped(config: DisableConfig, cwd: string = process.cwd()) {
-  const apedDirAbs = join(cwd, config.apedDir);
-  if (!existsSync(apedDirAbs)) {
-    throw new Error(`No APED installation at ${config.apedDir}`);
+export function enableCadenz(config: DisableConfig, cwd: string = process.cwd()) {
+  const cadenzDirAbs = join(cwd, config.cadenzDir);
+  if (!existsSync(cadenzDirAbs)) {
+    throw new Error(`No Cadenz installation at ${config.cadenzDir}`);
   }
 
-  const marker = markerPath(apedDirAbs);
-  const snapPath = snapshotPath(apedDirAbs);
-  const localCfg = configLocalPath(apedDirAbs);
-  const skills = listSkills(apedDirAbs);
+  const marker = markerPath(cadenzDirAbs);
+  const snapPath = snapshotPath(cadenzDirAbs);
+  const localCfg = configLocalPath(cadenzDirAbs);
+  const skills = listSkills(cadenzDirAbs);
   const markerInfo = readMarker(marker);
 
   if (!markerInfo && !existsSync(snapPath) && !existsSync(localCfg)) {
@@ -335,7 +335,7 @@ export function enableAped(config: DisableConfig, cwd: string = process.cwd()) {
 
   if (snapshot && Array.isArray(snapshot.originally_unflagged)) {
     for (const name of snapshot.originally_unflagged) {
-      const skillPath = join(apedDirAbs, name, 'SKILL.md');
+      const skillPath = join(cadenzDirAbs, name, 'SKILL.md');
       if (!existsSync(skillPath)) continue;
       const content = readFileSync(skillPath, 'utf-8');
       const result = unsetFlag(content);
@@ -347,7 +347,7 @@ export function enableAped(config: DisableConfig, cwd: string = process.cwd()) {
   } else {
     bestEffort = true;
     for (const name of skills) {
-      const skillPath = join(apedDirAbs, name, 'SKILL.md');
+      const skillPath = join(cadenzDirAbs, name, 'SKILL.md');
       const content = readFileSync(skillPath, 'utf-8');
       const result = unsetFlag(content);
       if (result.changed) {
@@ -372,19 +372,19 @@ export function enableAped(config: DisableConfig, cwd: string = process.cwd()) {
   };
 }
 
-export function statusAped(config: DisableConfig, cwd: string = process.cwd()) {
-  const apedDirAbs = join(cwd, config.apedDir);
-  if (!existsSync(apedDirAbs)) {
+export function statusCadenz(config: DisableConfig, cwd: string = process.cwd()) {
+  const cadenzDirAbs = join(cwd, config.cadenzDir);
+  if (!existsSync(cadenzDirAbs)) {
     return { state: 'no-install' as const, total: 0 };
   }
 
-  const skills = listSkills(apedDirAbs);
-  const marker = markerPath(apedDirAbs);
-  const snapPath = snapshotPath(apedDirAbs);
+  const skills = listSkills(cadenzDirAbs);
+  const marker = markerPath(cadenzDirAbs);
+  const snapPath = snapshotPath(cadenzDirAbs);
 
   const markerInfo = readMarker(marker);
   const snapshotExists = existsSync(snapPath);
-  const localCfgExists = existsSync(configLocalPath(apedDirAbs));
+  const localCfgExists = existsSync(configLocalPath(cadenzDirAbs));
 
   if (!markerInfo && !snapshotExists && !localCfgExists) {
     return { state: 'enabled' as const, total: skills.length };

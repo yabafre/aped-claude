@@ -16,15 +16,15 @@ jobs:
       - name: Scaffold from npm latest
         run: |
           mkdir /tmp/p && cd /tmp/p && git init -q
-          npx --yes aped-method@latest --yes --project=nightly --tickets=none --git=github
+          npx --yes cadenz@latest --yes --project=nightly --tickets=none --git=github
 
       - name: Doctor must exit 0
-        run: cd /tmp/p && npx --yes aped-method@latest doctor
+        run: cd /tmp/p && npx --yes cadenz@latest doctor
 
       - name: Core files present
         run: |
           cd /tmp/p
-          test -f docs/aped/state.yaml
-          test -f .aped/config.yaml
-          test -f .aped/hooks/guardrail.sh
+          test -f docs/cadenz/state.yaml
+          test -f .cadenz/config.yaml
+          test -f .cadenz/hooks/guardrail.sh
           echo "Core files present ✓"

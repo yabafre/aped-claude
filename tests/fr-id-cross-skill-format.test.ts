@@ -1,14 +1,14 @@
 // FR / NFR / AC identifier format lint.
 //
-// APED ships canonical examples in two opposing styles before 4.7.6:
-//   - aped-epics canonical "Running FR coverage matrix" uses FR-1 (hyphen)
-//   - aped-epics output examples + aped-prd + aped-story use FR1 (no hyphen)
+// Cadenz ships canonical examples in two opposing styles before 4.7.6:
+//   - cadenz-epics canonical "Running FR coverage matrix" uses FR-1 (hyphen)
+//   - cadenz-epics output examples + cadenz-prd + cadenz-story use FR1 (no hyphen)
 //
 // Lock the canonical hyphenated form here so any future drift fails CI.
 //
 // Allowed forms: FR-N, NFR-N, AC-N (case-sensitive, hyphen mandatory).
 //
-// 6.0.0: skills moved from flat aped-X.md to aped-X/{SKILL.md, workflow.md, steps/...}.
+// 6.0.0: skills moved from flat cadenz-X.md to cadenz-X/{SKILL.md, workflow.md, steps/...}.
 // We scan every .md inside each skill directory.
 import { describe, it, expect } from 'vitest';
 import { join, dirname } from 'node:path';
@@ -49,16 +49,16 @@ describe('FR/NFR/AC ID format lint', () => {
     );
   });
 
-  it('canonical example block is reachable in aped-epics', () => {
-    const skill = SKILL_ENTRIES.find((s) => s.name === 'aped-epics');
+  it('canonical example block is reachable in cadenz-epics', () => {
+    const skill = SKILL_ENTRIES.find((s) => s.name === 'cadenz-epics');
     expect(skill).toBeDefined();
     expect(skill!.content).toMatch(/FR-1.*FR-3.*FR-7/);
     expect(skill!.content).toMatch(/AC-1: Given/);
     expect(skill!.content).toMatch(/FR-1: \{FR title from PRD\}/);
   });
 
-  it('aped-prd canonical example uses hyphenated NFR-1', () => {
-    const skill = SKILL_ENTRIES.find((s) => s.name === 'aped-prd');
+  it('cadenz-prd canonical example uses hyphenated NFR-1', () => {
+    const skill = SKILL_ENTRIES.find((s) => s.name === 'cadenz-prd');
     expect(skill).toBeDefined();
     expect(skill!.content).toMatch(/NFR-1:/);
   });

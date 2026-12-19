@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // TaskCompleted verification gate hook (exit code 2 blocks premature completion).
-// Runs `.aped/scripts/run-tests.sh` (when present) or the detected package runner's
+// Runs `.cadenz/scripts/run-tests.sh` (when present) or the detected package runner's
 // `test` script. If tests fail, exits with code 2 and writes diagnostic feedback
 // to stderr so the agent must fix the failure before closing the task.
 import { existsSync, readFileSync } from 'node:fs';
@@ -8,13 +8,13 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const PROJECT_ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const APED_DIR = '{{APED_DIR}}';
+const CADENZ_DIR = '{{CADENZ_DIR}}';
 
-if (process.env.APED_SKIP_TASK_GATE === '1') {
+if (process.env.CADENZ_SKIP_TASK_GATE === '1') {
   process.exit(0);
 }
 
-const runTestsSh = join(PROJECT_ROOT, APED_DIR, 'scripts', 'run-tests.sh');
+const runTestsSh = join(PROJECT_ROOT, CADENZ_DIR, 'scripts', 'run-tests.sh');
 const pkgPath = join(PROJECT_ROOT, 'package.json');
 
 let res = null;
@@ -37,6 +37,6 @@ if (!res || res.status === 0) {
 
 const tail = `${res.stdout || ''}\n${res.stderr || ''}`.trim().split('\n').slice(-25).join('\n');
 process.stderr.write(
-  `[APED TaskCompleted Gate] Tests failed (exit ${res.status}). Fix failing tests before marking this task complete:\n${tail}\n`,
+  `[Cadenz TaskCompleted Gate] Tests failed (exit ${res.status}). Fix failing tests before marking this task complete:\n${tail}\n`,
 );
 process.exit(2);

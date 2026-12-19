@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Measure-vs-Judge git evidence collector for `aped-retro` & `aped-zoom-out`.
+// Measure-vs-Judge git evidence collector for `cadenz-retro` & `cadenz-zoom-out`.
 // Separates non-merge churn (`files`) from merge-commit conflict resolution churn
 // (`merge_files`) without double-counting, flags high-churn/god-file growth, and
 // emits strict JSON stdout. Never judges — only measures.

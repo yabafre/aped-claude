@@ -10,9 +10,9 @@ import { references } from '../src/templates/references.js';
 // the bash actually exec's node, and the Node walker actually emits the
 // failure-shape contract documented in markdown-schema.dsl.md.
 
-const APED_DIR = '.aped';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: 'aped-output' });
-const ALL_REFS = references({ apedDir: APED_DIR });
+const CADENZ_DIR = '.cadenz';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: 'cadenz-output' });
+const ALL_REFS = references({ cadenzDir: CADENZ_DIR });
 
 const VALIDATORS = [
   { name: 'story', schemaSuffix: 'data/story.schema.json' },
@@ -29,21 +29,21 @@ function find(arr: any, suffix: any) {
 }
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-schema-runtime-'));
-  mkdirSync(join(root, APED_DIR, 'scripts', 'lib'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'data'), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-schema-runtime-'));
+  mkdirSync(join(root, CADENZ_DIR, 'scripts', 'lib'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'data'), { recursive: true });
 
   const walker = find(ALL_SCRIPTS, 'scripts/lib/markdown-schema-walk.mjs');
   writeFileSync(join(root, walker.path), walker.content);
 
   for (const v of VALIDATORS) {
-    // 6.10.0 introduced a second `validate-prd.sh` under aped-prd/scripts/
+    // 6.10.0 introduced a second `validate-prd.sh` under cadenz-prd/scripts/
     // (legacy). The shared cohort validator lives at scripts/validate-X.sh.
     const sh = ALL_SCRIPTS.find(
       (x) =>
         x.path.endsWith(`scripts/validate-${v.name}.sh`) &&
-        !x.path.includes('aped-prd') &&
-        !x.path.includes('aped-arch'),
+        !x.path.includes('cadenz-prd') &&
+        !x.path.includes('cadenz-arch'),
     );
     if (!sh) throw new Error(`No shared validator for ${v.name}`);
     writeFileSync(join(root, sh.path), sh.content);
@@ -61,7 +61,7 @@ afterEach(() => { rmSync(sandbox, { recursive: true, force: true }); });
 describe('artefact-schema script runtime contract', () => {
   for (const v of VALIDATORS) {
     it(`validate-${v.name}.sh prints Usage and exits 2 on no args`, () => {
-      const r = spawnSync('bash', [join(sandbox, APED_DIR, 'scripts', `validate-${v.name}.sh`)], {
+      const r = spawnSync('bash', [join(sandbox, CADENZ_DIR, 'scripts', `validate-${v.name}.sh`)], {
         encoding: 'utf8',
       });
       expect(r.status).toBe(2);
@@ -71,7 +71,7 @@ describe('artefact-schema script runtime contract', () => {
     it(`validate-${v.name}.sh exits 2 with "file not found" when target is missing`, () => {
       const r = spawnSync(
         'bash',
-        [join(sandbox, APED_DIR, 'scripts', `validate-${v.name}.sh`), '/tmp/nope-does-not-exist.md'],
+        [join(sandbox, CADENZ_DIR, 'scripts', `validate-${v.name}.sh`), '/tmp/nope-does-not-exist.md'],
         { encoding: 'utf8' },
       );
       expect(r.status).toBe(2);
@@ -79,12 +79,12 @@ describe('artefact-schema script runtime contract', () => {
     });
 
     it(`validate-${v.name}.sh exits 2 when the Node walker is missing`, () => {
-      rmSync(join(sandbox, APED_DIR, 'scripts', 'lib', 'markdown-schema-walk.mjs'));
+      rmSync(join(sandbox, CADENZ_DIR, 'scripts', 'lib', 'markdown-schema-walk.mjs'));
       const tmpFile = join(sandbox, 'tmp-target.md');
       writeFileSync(tmpFile, '# Stub\n');
       const r = spawnSync(
         'bash',
-        [join(sandbox, APED_DIR, 'scripts', `validate-${v.name}.sh`), tmpFile],
+        [join(sandbox, CADENZ_DIR, 'scripts', `validate-${v.name}.sh`), tmpFile],
         { encoding: 'utf8' },
       );
       expect(r.status).toBe(2);
@@ -100,7 +100,7 @@ describe('artefact-schema script runtime contract', () => {
   // every artefact test that happens to load a malformed schema.
 
   it('walker exits 2 with stable message on invalid top_level_patterns regex', () => {
-    const badSchemaPath = join(sandbox, APED_DIR, 'data', 'bad-toplevel.schema.json');
+    const badSchemaPath = join(sandbox, CADENZ_DIR, 'data', 'bad-toplevel.schema.json');
     writeFileSync(
       badSchemaPath,
       JSON.stringify({
@@ -125,7 +125,7 @@ describe('artefact-schema script runtime contract', () => {
   });
 
   it('walker exits 2 with stable message on invalid sub_sections_heading_pattern regex', () => {
-    const badSchemaPath = join(sandbox, APED_DIR, 'data', 'bad-subpattern.schema.json');
+    const badSchemaPath = join(sandbox, CADENZ_DIR, 'data', 'bad-subpattern.schema.json');
     writeFileSync(
       badSchemaPath,
       JSON.stringify({

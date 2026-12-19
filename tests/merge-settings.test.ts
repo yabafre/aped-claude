@@ -8,7 +8,7 @@ let dir: any;
 let settingsPath: any;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'aped-merge-'));
+  dir = mkdtempSync(join(tmpdir(), 'cadenz-merge-'));
   settingsPath = join(dir, 'settings.local.json');
 });
 
@@ -129,10 +129,10 @@ describe('mergeSettings', () => {
   it('adds statusLine when it is missing', () => {
     writeFileSync(settingsPath, JSON.stringify({ hooks: {} }), 'utf-8');
     const incoming = JSON.stringify({
-      statusLine: { type: 'command', command: '$CLAUDE_PROJECT_DIR/.aped/scripts/statusline.js' },
+      statusLine: { type: 'command', command: '$CLAUDE_PROJECT_DIR/.cadenz/scripts/statusline.js' },
     });
     mergeSettings(settingsPath, incoming, { overwriteStatusLine: true });
     const merged = JSON.parse(readFileSync(settingsPath, 'utf-8'));
-    expect(merged.statusLine.command).toBe('$CLAUDE_PROJECT_DIR/.aped/scripts/statusline.js');
+    expect(merged.statusLine.command).toBe('$CLAUDE_PROJECT_DIR/.cadenz/scripts/statusline.js');
   });
 });

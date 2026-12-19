@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// APED prompt-injection — PostToolUse advisory hook (opt-in).
+// Cadenz prompt-injection — PostToolUse advisory hook (opt-in).
 //
 // Scans content returned by the `Read` tool for known prompt-injection
 // patterns: imperative override phrases, role-switch verbs, tag-block markers,
@@ -15,8 +15,8 @@
 // bypasses the debounce.
 //
 // Disable: set `hooks.prompt_injection: false` in
-// `{{APED_DIR}}/config.local.yaml` (per-developer, gitignored, read first)
-// or `{{APED_DIR}}/config.yaml` (team).
+// `{{CADENZ_DIR}}/config.local.yaml` (per-developer, gitignored, read first)
+// or `{{CADENZ_DIR}}/config.yaml` (team).
 //
 // stdin:  PostToolUse JSON (session_id, cwd, tool_name, tool_input, tool_response)
 // stdout: hookSpecificOutput.additionalContext on advisory; empty on silent.
@@ -89,7 +89,7 @@ function hasInvisibleUnicode(s) {
 }
 
 const EXCLUDED_PATH_FRAGMENTS = [
-  '{{APED_DIR}}/hooks/',
+  '{{CADENZ_DIR}}/hooks/',
   '/security/',
   '/techsec/',
   '/injection/',
@@ -132,7 +132,7 @@ function runHook(rawInput) {
   if (matches.length === 0) return;
 
   const severity = matches.length >= HIGH_SEVERITY_THRESHOLD ? 'HIGH' : 'LOW';
-  const seenPath = join(tmpdir(), `aped-pi-${sessionId}-seen.json`);
+  const seenPath = join(tmpdir(), `cadenz-pi-${sessionId}-seen.json`);
   const seen = readSeen(seenPath);
   const prev = seen[filePath];
 
@@ -157,7 +157,7 @@ function runHook(rawInput) {
 
 function isDisabledViaConfig(cwd) {
   for (const name of ['config.local.yaml', 'config.yaml']) {
-    const p = join(cwd, '{{APED_DIR}}', name);
+    const p = join(cwd, '{{CADENZ_DIR}}', name);
     if (!existsSync(p)) continue;
     try {
       const yaml = readFileSync(p, 'utf8');

@@ -8,25 +8,25 @@ import { scripts } from '../src/templates/scripts.js';
 import { PHASES, TOP_LEVEL_KEYS, SCHEMA_VERSION } from '../src/templates/mcp/state-schema.mjs';
 
 const PKG_ROOT = join(import.meta.dirname, '..');
-const BIN = join(PKG_ROOT, 'bin', 'aped-method.js');
+const BIN = join(PKG_ROOT, 'bin', 'cadenz.js');
 
 describe('Phase 0 P0 stabilization fixes', () => {
   let dir: any;
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'aped-p0-'));
+    dir = mkdtempSync(join(tmpdir(), 'cadenz-p0-'));
   });
 
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('mergeConfigYaml preserves user customizations, bumps aped_version, and appends new template blocks', () => {
+  it('mergeConfigYaml preserves user customizations, bumps cadenz_version, and appends new template blocks', () => {
     const cfgPath = join(dir, 'config.yaml');
     const existing = [
-      '# APED Project Configuration',
+      '# Cadenz Project Configuration',
       'project_name: my-app',
-      'aped_version: 6.13.0',
+      'cadenz_version: 6.13.0',
       'base_branch: develop',
       '',
       'sprint:',
@@ -35,9 +35,9 @@ describe('Phase 0 P0 stabilization fixes', () => {
       '',
     ].join('\n');
     const template = [
-      '# APED Project Configuration',
+      '# Cadenz Project Configuration',
       'project_name: default',
-      'aped_version: 6.14.2',
+      'cadenz_version: 6.14.2',
       'base_branch: main',
       '',
       'sprint:',
@@ -57,28 +57,28 @@ describe('Phase 0 P0 stabilization fixes', () => {
     expect(out).toContain('base_branch: develop');
     expect(out).toContain('parallel_limit: 5');
     expect(out).toContain('mode: sequential');
-    expect(out).toContain('aped_version: 6.14.2');
+    expect(out).toContain('cadenz_version: 6.14.2');
     expect(out).toContain('harness:\n  dumb_zone_warn: 60');
     expect(res.addedKeys).toEqual(['harness']);
   });
 
-  it('scripts() scaffolds aped-review/merge-findings.mjs and package.json packs it', () => {
-    const emitted = scripts({ apedDir: '.aped', outputDir: 'docs/aped', cliVersion: '6.14.1' });
-    const entry = emitted.find((t) => t.path === '.aped/scripts/aped-review/merge-findings.mjs');
+  it('scripts() scaffolds cadenz-review/merge-findings.mjs and package.json packs it', () => {
+    const emitted = scripts({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz', cliVersion: '6.14.1' });
+    const entry = emitted.find((t) => t.path === '.cadenz/scripts/cadenz-review/merge-findings.mjs');
     expect(entry).toBeDefined();
     expect(entry!.executable).toBe(true);
     expect(entry!.content).toContain('mergeFindings');
 
     const pkg = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf-8'));
-    expect(pkg.files).toContain('src/templates/scripts/aped-review/*.mjs');
+    expect(pkg.files).toContain('src/templates/scripts/cadenz-review/*.mjs');
     expect(pkg.files).not.toContain('src/scaffold.js');
     expect(existsSync(join(PKG_ROOT, 'src', 'scaffold.js'))).toBe(false);
   });
 
   it('--uninstall removes hook entries for worktree-scope, tdd-red-marker, commit-gate, context-monitor, and prompt-injection', () => {
     mkdirSync(join(dir, '.claude'), { recursive: true });
-    mkdirSync(join(dir, '.aped'), { recursive: true });
-    writeFileSync(join(dir, '.aped', 'config.yaml'), 'aped_path: .aped\noutput_path: docs/aped\n', 'utf-8');
+    mkdirSync(join(dir, '.cadenz'), { recursive: true });
+    writeFileSync(join(dir, '.cadenz', 'config.yaml'), 'cadenz_path: .cadenz\noutput_path: docs/cadenz\n', 'utf-8');
 
     const hooks: [string, string, string][] = [
       ['worktree-scope', 'PreToolUse', 'worktree-scope.js'],
@@ -111,17 +111,17 @@ describe('Phase 0 P0 stabilization fixes', () => {
     expect(TOP_LEVEL_KEYS).toContain('ticket_sync');
     expect(TOP_LEVEL_KEYS).toContain('backlog_future_scope');
 
-    const mcpServer = readFileSync(join(PKG_ROOT, 'src/templates/mcp/aped-state-server.mjs'), 'utf-8');
+    const mcpServer = readFileSync(join(PKG_ROOT, 'src/templates/mcp/cadenz-state-server.mjs'), 'utf-8');
     expect(mcpServer).toContain("'.state.lock'");
     expect(mcpServer).not.toContain("'.mcp.lock'");
   });
 
   it('code-editing skills allow writing src/** and tests/** and contain zero feature-dev: plugin lock-in', () => {
-    for (const skill of ['aped-dev', 'aped-debug', 'aped-quick']) {
+    for (const skill of ['cadenz-dev', 'cadenz-debug', 'cadenz-quick']) {
       const content = readFileSync(join(PKG_ROOT, `src/templates/skills/${skill}/SKILL.md`), 'utf-8');
       expect(content).toMatch(/write:\s*\[[^\]]*"src\/\*\*"/);
     }
-    const dispatch = readFileSync(join(PKG_ROOT, 'src/templates/skills/aped-review/steps/step-02-dispatch.md'), 'utf-8');
+    const dispatch = readFileSync(join(PKG_ROOT, 'src/templates/skills/cadenz-review/steps/step-02-dispatch.md'), 'utf-8');
     expect(dispatch).not.toContain('feature-dev:');
     expect(dispatch).not.toContain('Treat persistent MCP unavailability as BLOCKER');
   });

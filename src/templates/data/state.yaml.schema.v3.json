@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2019-09/schema",
-  "$id": "https://aped-method.dev/schema/state.yaml.v3.json",
-  "title": "APED state.yaml — schema v3",
+  "$id": "https://cadenz.dev/schema/state.yaml.v3.json",
+  "title": "Cadenz state.yaml — schema v3",
   "description": "Canonical schema for state.yaml at schema_version: 3. WARN-only in 6.2.0 (rollout grace window); escalates to ERROR in 7.0.0. The schema is intentionally strict — additionalProperties: false on sprint.stories, pipeline.phases.<phase>, top-level pipeline + sprint — to surface drift (invented sub-blocks, free-form story fields, out-of-taxonomy phase shapes). ticket_sync and backlog_future_scope keep additionalProperties: true because their shape varies per provider (Linear ≠ GitHub ≠ Jira). Draft 2019-09 (rather than 2020-12) matches what ajv-cli@^5 understands so validate-state.sh can run without extra plugins.",
 
   "type": "object",

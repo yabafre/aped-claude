@@ -32,8 +32,8 @@ import {
 } from '../templates/optional-features.js';
 import { runSubcommand } from './subcommands.js';
 
-export interface ApedConfig {
-  apedDir: string;
+export interface CadenzConfig {
+  cadenzDir: string;
   outputDir: string;
   authorName: string;
   projectName: string;
@@ -47,7 +47,7 @@ export interface ApedConfig {
   [key: string]: unknown;
 }
 
-export interface DetectedConfig extends ApedConfig {
+export interface DetectedConfig extends CadenzConfig {
   installedVersion: string;
 }
 
@@ -73,8 +73,8 @@ export interface ParsedArgs {
   communicationLang?: string;
   docLang?: string;
   documentLang?: string;
-  aped?: string;
-  apedDir?: string;
+  cadenz?: string;
+  cadenzDir?: string;
   output?: string;
   outputDir?: string;
   tickets?: string;
@@ -116,7 +116,7 @@ export interface ScaffoldStats {
 }
 
 export interface ComputeOrphansParams {
-  apedDir: string;
+  cadenzDir: string;
   templatedPaths: Set<string>;
   filesOnDisk: string[];
   allowlist?: string[];
@@ -161,9 +161,9 @@ const CLI_VERSION: string = (
   JSON.parse(readFileSync(resolvePackageJsonPath(), 'utf-8')) as { version: string }
 ).version;
 
-const DEFAULTS: ApedConfig = {
-  apedDir: '.aped',
-  outputDir: 'docs/aped',
+const DEFAULTS: CadenzConfig = {
+  cadenzDir: '.cadenz',
+  outputDir: 'docs/cadenz',
   authorName: '',
   projectName: '',
   communicationLang: 'english',
@@ -239,9 +239,9 @@ const VALID_YAML_KEYS = new Set<string>([
   'user_name',
   'communication_language',
   'document_output_language',
-  'aped_path',
+  'cadenz_path',
   'output_path',
-  'aped_version',
+  'cadenz_version',
   'ticket_system',
   'git_provider',
 ]);
@@ -254,7 +254,7 @@ const VALID_ARG_KEYS = new Set<string>([
   'author', 'authorName',
   'lang', 'communicationLang',
   'docLang', 'documentLang',
-  'aped', 'apedDir',
+  'cadenz', 'cadenzDir',
   'output', 'outputDir',
   'tickets', 'ticketSystem',
   'git', 'gitProvider',
@@ -278,12 +278,12 @@ const VALID_ARG_KEYS = new Set<string>([
   'auto',
 ]);
 
-const HELP_TEXT = `cadenz (formerly aped-method) — Harness-First AI-Native SDLC for Claude Code & Codex
+const HELP_TEXT = `cadenz (formerly cadenz) — Harness-First AI-Native SDLC for Claude Code & Codex
 
 USAGE
   cadenz [options]
   cadenz <subcommand> [options]
-  (legacy alias: aped-method)
+  (legacy alias: cadenz)
 
 V7 HARNESS SUBCOMMANDS
   rt <cmd>                Run bundled TypeScript/Zod runtime CLI (state, custom-config,
@@ -303,16 +303,16 @@ V7 HARNESS SUBCOMMANDS
                           (--runner=claude|codex, --max-iterations=5, --verify="npm test", --dry-run)
 
 CORE SUBCOMMANDS
-  doctor                  Verify that an APED scaffold is healthy
-  statusline              Install or refresh the APED Claude Code status line
-  safe-bash               Install the optional APED Bash safety hook
-  symlink                 Repair APED cross-tool skill symlinks
+  doctor                  Verify that an Cadenz scaffold is healthy
+  statusline              Install or refresh the Cadenz Claude Code status line
+  safe-bash               Install the optional Cadenz Bash safety hook
+  symlink                 Repair Cadenz cross-tool skill symlinks
   post-edit-typescript    Install the optional TypeScript post-edit quality hook
   verify-claims           Install the optional verification-claims advisory hook
   session-start           Install the opt-in SessionStart hook (skill-index preload).
                           Pass --uninstall to remove the hook entry from settings.
   visual-companion        Install the opt-in visual companion server used by the
-                          aped-brainstorm skill. Pass --uninstall to remove it.
+                          cadenz-brainstorm skill. Pass --uninstall to remove it.
   worktree-scope          Install the opt-in worktree-scope PreToolUse advisory
                           hook (warns when Write/Edit targets escape the worktree
                           root). Pass --uninstall to remove it.
@@ -337,22 +337,22 @@ CORE SUBCOMMANDS
                           HIGH (3+) advisory. Debounced per (session × file).
                           Disable via hooks.prompt_injection: false in config.
                           Pass --uninstall to remove. 6.8.0+.
-  disable                 Suppress all APED skills from natural-language routing
+  disable                 Suppress all Cadenz skills from natural-language routing
                           by flipping disable-model-invocation: true on every
-                          .aped/aped-*/SKILL.md, with a snapshot of the original
-                          state for reversibility (.aped/.disable-snapshot.json
-                          + .aped/.DISABLED marker). Use when a project should
-                          run with Claude Code only, without APED auto-routing.
+                          .cadenz/cadenz-*/SKILL.md, with a snapshot of the original
+                          state for reversibility (.cadenz/.disable-snapshot.json
+                          + .cadenz/.DISABLED marker). Use when a project should
+                          run with Claude Code only, without Cadenz auto-routing.
                           Pass --local for a per-developer disable (marker only,
                           no frontmatter flips, auto-gitignored — team unaffected
                           on commit). 6.3.2+.
-  enable                  Restore APED routing — removes the marker and, in
+  enable                  Restore Cadenz routing — removes the marker and, in
                           full mode, consumes the snapshot. Originals stay
                           flagged; only the newly-suppressed skills lose the
                           line. In local mode (6.3.2+), just removes the marker.
-  status                  Print whether APED is currently enabled or disabled
+  status                  Print whether Cadenz is currently enabled or disabled
                           + last toggle timestamp + skill counts.
-  enable-mcp              Install the opt-in aped-state MCP companion server
+  enable-mcp              Install the opt-in cadenz-state MCP companion server
                           (typed atomic ops on state.yaml: get / update /
                           validate.phase). Registers under .claude/settings
                           .local.json mcpServers. Eliminates the state.yaml
@@ -363,13 +363,13 @@ CORE SUBCOMMANDS
                           .codex/hooks.json, plus a root AGENTS.md. Runs
                           automatically on install / --update when a .codex/ or
                           .agents/ marker exists; this is the on-demand re-run.
-  state [--write]         Render aped/state.yaml as a human-readable
+  state [--write]         Render cadenz/state.yaml as a human-readable
                           Markdown digest of pipeline state (current phase,
                           subphase, watch/gap/E0 counts, corrections total).
                           Default: stdout. --write: persist to STATE.md at
                           project root.
   sync-logs prune         One-shot retention sweep over docs/sync-logs/. Reads the
-                          \`sync_logs.retention\` block in .aped/config.yaml. Default
+                          \`sync_logs.retention\` block in .cadenz/config.yaml. Default
                           is dry-run; pass --apply to actually delete. Optional
                           --provider=NAME scopes the sweep to one provider.
 
@@ -387,8 +387,8 @@ NON-INTERACTIVE FLAGS (with --yes)
   --author=NAME            Author name
   --lang=LANG              Communication language (english, french, ...)
   --doc-lang=LANG          Document output language
-  --aped=DIR               APED engine directory (default: .aped)
-  --output=DIR             Output artifacts directory (default: docs/aped)
+  --cadenz=DIR               Cadenz engine directory (default: .cadenz)
+  --output=DIR             Output artifacts directory (default: docs/cadenz)
   --tickets=SYSTEM         Ticket system (none|linear|jira|github-issues|gitlab-issues|clickup)
   --git=PROVIDER           Git provider (github|gitlab|bitbucket)
 
@@ -452,9 +452,9 @@ function semverCompare(va: string, vb: string): -1 | 0 | 1 {
 }
 
 // ── Detect existing install & read config (whitelisted keys only) ──
-function detectExisting(apedDir: string): DetectedConfig | null {
+function detectExisting(cadenzDir: string): DetectedConfig | null {
   const cwd = process.cwd();
-  const configPath = join(cwd, apedDir, 'config.yaml');
+  const configPath = join(cwd, cadenzDir, 'config.yaml');
   if (!existsSync(configPath)) return null;
 
   const existing: Record<string, string> = {};
@@ -473,7 +473,7 @@ function detectExisting(apedDir: string): DetectedConfig | null {
     return null;
   }
 
-  const apedPath = validateSafePath(existing.aped_path, 'aped_path') || apedDir;
+  const cadenzPath = validateSafePath(existing.cadenz_path, 'cadenz_path') || cadenzDir;
   const outputPath = validateSafePath(existing.output_path, 'output_path') || DEFAULTS.outputDir;
   const ticketVal = existing.ticket_system ?? '';
   const gitVal = existing.git_provider ?? '';
@@ -483,11 +483,11 @@ function detectExisting(apedDir: string): DetectedConfig | null {
     authorName: existing.user_name || '',
     communicationLang: existing.communication_language || DEFAULTS.communicationLang,
     documentLang: existing.document_output_language || DEFAULTS.documentLang,
-    apedDir: apedPath,
+    cadenzDir: cadenzPath,
     outputDir: outputPath,
     ticketSystem: VALID_TICKET_VALUES.has(ticketVal) ? ticketVal : DEFAULTS.ticketSystem,
     gitProvider: VALID_GIT_VALUES.has(gitVal) ? gitVal : DEFAULTS.gitProvider,
-    installedVersion: existing.aped_version || '0.0.0',
+    installedVersion: existing.cadenz_version || '0.0.0',
   };
 }
 
@@ -502,7 +502,7 @@ function parseArgs(argv: string[]): ParsedArgs {
       continue;
     }
     // Second positional after a multi-action subcommand: capture as args.action.
-    // E.g. `aped-method sync-logs prune` → command=sync-logs, action=prune.
+    // E.g. `cadenz sync-logs prune` → command=sync-logs, action=prune.
     if (
       !arg.startsWith('-')
       && args.command
@@ -569,7 +569,7 @@ export async function run(): Promise<void> {
     for (const flag of args._unknown) {
       console.warn(`${color.yellow('warn')} unknown flag: ${flag}`);
     }
-    console.warn(color.dim('Run `aped-method --help` for the full list.'));
+    console.warn(color.dim('Run `cadenz --help` for the full list.'));
   }
 
   let detectedProject = '';
@@ -608,8 +608,8 @@ export async function run(): Promise<void> {
   p.log.message(PIPELINE);
 
   // ── Detect existing installation (with path-safety validation on config) ──
-  const apedDir = validateSafePath(args.aped || args.apedDir, '--aped') || DEFAULTS.apedDir;
-  const existing = detectExisting(apedDir);
+  const cadenzDir = validateSafePath(args.cadenz || args.cadenzDir, '--cadenz') || DEFAULTS.cadenzDir;
+  const existing = detectExisting(cadenzDir);
 
   // ── Version upgrade detection ──
   if (existing && existing.installedVersion !== '0.0.0') {
@@ -628,12 +628,12 @@ export async function run(): Promise<void> {
     const mode: 'install' | 'update' | 'fresh' = args.mode || (existing ? 'update' : 'install');
 
     const defaults = existing || DEFAULTS;
-    const config: ApedConfig = {
+    const config: CadenzConfig = {
       projectName: args.project || args.projectName || defaults.projectName || detectedProject || 'my-project',
       authorName: args.author || args.authorName || defaults.authorName || '',
       communicationLang: args.lang || args.communicationLang || defaults.communicationLang,
       documentLang: args.docLang || args.documentLang || defaults.documentLang,
-      apedDir: validateSafePath(args.aped || args.apedDir, '--aped') || defaults.apedDir || DEFAULTS.apedDir,
+      cadenzDir: validateSafePath(args.cadenz || args.cadenzDir, '--cadenz') || defaults.cadenzDir || DEFAULTS.cadenzDir,
       outputDir: validateSafePath(args.output || args.outputDir, '--output') || defaults.outputDir || DEFAULTS.outputDir,
       ticketSystem: args.tickets || args.ticketSystem || defaults.ticketSystem || DEFAULTS.ticketSystem,
       gitProvider: args.git || args.gitProvider || defaults.gitProvider || DEFAULTS.gitProvider,
@@ -657,7 +657,7 @@ export async function run(): Promise<void> {
 
   if (existing) {
     const vInfo = existing.installedVersion !== '0.0.0' ? ` | v${existing.installedVersion}` : '';
-    p.log.warn(`Existing APED installation detected ${color.dim(`(${existing.projectName}${vInfo})`)}`);
+    p.log.warn(`Existing Cadenz installation detected ${color.dim(`(${existing.projectName}${vInfo})`)}`);
 
     // 6.5.0 (B8): pre-select `update` when an upgrade was actually detected
     // above, so the user can land in the right mode with a single Enter —
@@ -713,11 +713,11 @@ export async function run(): Promise<void> {
         placeholder: defaults.documentLang,
         initialValue: defaults.documentLang,
       }),
-      apedDir: () => p.text({
-        message: 'APED dir (engine)',
-        placeholder: defaults.apedDir || DEFAULTS.apedDir,
-        initialValue: defaults.apedDir || DEFAULTS.apedDir,
-        validate: (v) => pathPromptValidator(v, 'APED dir'),
+      cadenzDir: () => p.text({
+        message: 'Cadenz dir (engine)',
+        placeholder: defaults.cadenzDir || DEFAULTS.cadenzDir,
+        initialValue: defaults.cadenzDir || DEFAULTS.cadenzDir,
+        validate: (v) => pathPromptValidator(v, 'Cadenz dir'),
       }),
       outputDir: () => p.text({
         message: 'Output dir (artifacts)',
@@ -744,12 +744,12 @@ export async function run(): Promise<void> {
     }
   );
 
-  const config: ApedConfig = {
+  const config: CadenzConfig = {
     projectName: String(answers.projectName ?? ''),
     authorName: String(answers.authorName ?? ''),
     communicationLang: String(answers.communicationLang ?? DEFAULTS.communicationLang),
     documentLang: String(answers.documentLang ?? DEFAULTS.documentLang),
-    apedDir: String(answers.apedDir ?? DEFAULTS.apedDir),
+    cadenzDir: String(answers.cadenzDir ?? DEFAULTS.cadenzDir),
     outputDir: String(answers.outputDir ?? DEFAULTS.outputDir),
     ticketSystem: String(answers.ticketSystem ?? DEFAULTS.ticketSystem),
     gitProvider: String(answers.gitProvider ?? DEFAULTS.gitProvider),
@@ -770,7 +770,7 @@ export async function run(): Promise<void> {
       `${color.dim('Author'.padEnd(16))}${color.bold(config.authorName || color.dim('(not set)'))}`,
       `${color.dim('Communication'.padEnd(16))}${color.bold(config.communicationLang)}`,
       `${color.dim('Documents'.padEnd(16))}${color.bold(config.documentLang)}`,
-      `${color.dim('APED'.padEnd(16))}${color.bold(config.apedDir + '/')}  ${color.dim('engine')}`,
+      `${color.dim('Cadenz'.padEnd(16))}${color.bold(config.cadenzDir + '/')}  ${color.dim('engine')}`,
       `${color.dim('Output'.padEnd(16))}${color.bold(config.outputDir + '/')}  ${color.dim('artifacts')}`,
       `${color.dim('Tickets'.padEnd(16))}${color.bold(config.ticketSystem)}`,
       `${color.dim('Git'.padEnd(16))}${color.bold(config.gitProvider)}`,
@@ -782,11 +782,11 @@ export async function run(): Promise<void> {
   if (mode === 'fresh') {
     p.log.warn(color.red(color.bold('Fresh install will delete:')));
     p.log.message([
-      `  • ${config.apedDir}/ ${color.dim('(engine)')}`,
+      `  • ${config.cadenzDir}/ ${color.dim('(engine)')}`,
       `  • ${config.outputDir}/ ${color.dim('(artifacts — brief, PRD, epics, stories, state.yaml)')}`,
-      `  • .claude/skills/aped-*, .opencode/skills/aped-*, .agents/skills/aped-*, .codex/skills/aped-* ${color.dim('(skill symlinks — .codex/skills is legacy cleanup only)')}`,
+      `  • .claude/skills/cadenz-*, .opencode/skills/cadenz-*, .agents/skills/cadenz-*, .codex/skills/cadenz-* ${color.dim('(skill symlinks — .codex/skills is legacy cleanup only)')}`,
     ].join('\n'));
-    p.log.info(color.dim('A compressed backup will be written to .aped-backups/ before deletion.'));
+    p.log.info(color.dim('A compressed backup will be written to .cadenz-backups/ before deletion.'));
     const confirmFresh = await p.confirm({ message: 'Confirm fresh install (destructive)?', initialValue: false });
     if (p.isCancel(confirmFresh) || !confirmFresh) {
       p.cancel('Fresh install cancelled.');
@@ -815,7 +815,7 @@ function pathPromptValidator(value: string | undefined, label: string): string |
 }
 
 async function runScaffold(
-  config: ApedConfig,
+  config: CadenzConfig,
   mode: 'install' | 'update' | 'fresh',
   options: { yes?: boolean } = {},
 ): Promise<void> {
@@ -825,7 +825,7 @@ async function runScaffold(
       ? color.red(color.bold('FRESH'))
       : color.green(color.bold('INSTALL'));
 
-  p.log.step(`${modeLabel} ${color.dim('Scaffolding APED Method...')}`);
+  p.log.step(`${modeLabel} ${color.dim('Scaffolding Cadenz...')}`);
 
   // ── Phase 1: Clean if fresh (with backup) ──
   if (mode === 'fresh') {
@@ -844,28 +844,28 @@ async function runScaffold(
         title: 'Removing existing installation...',
         async task() {
           // TARGET_CATALOG is the full historical set of symlink locations
-          // APED has ever written to — broader than the current active
+          // Cadenz has ever written to — broader than the current active
           // defaults — so --fresh cleans up legacy symlinks (e.g.,
           // pre-3.7.5 .claude/skills/ links) that no longer belong.
           const { TARGET_CATALOG } = (await import('../templates/symlinks.js')) as {
             TARGET_CATALOG: string[];
           };
           const cwd = process.cwd();
-          try { rmSync(join(cwd, config.apedDir), { recursive: true, force: true }); } catch { /* ok */ }
+          try { rmSync(join(cwd, config.cadenzDir), { recursive: true, force: true }); } catch { /* ok */ }
           try { rmSync(join(cwd, config.outputDir), { recursive: true, force: true }); } catch { /* ok */ }
-          // Sweep the legacy .claude/commands/aped-*.md stubs left over from
+          // Sweep the legacy .claude/commands/cadenz-*.md stubs left over from
           // pre-4.0 installs so a `--fresh` actually wipes the slate.
           try {
             const legacyCmdDir = join(cwd, '.claude', 'commands');
             for (const f of readdirSync(legacyCmdDir)) {
-              if (f.startsWith('aped-') && f.endsWith('.md')) rmSync(join(legacyCmdDir, f), { force: true });
+              if (f.startsWith('cadenz-') && f.endsWith('.md')) rmSync(join(legacyCmdDir, f), { force: true });
             }
           } catch { /* ok */ }
           for (const targetBase of TARGET_CATALOG) {
             try {
               const dir = join(cwd, targetBase);
               for (const f of readdirSync(dir)) {
-                if (f.startsWith('aped-')) rmSync(join(dir, f), { force: true, recursive: true });
+                if (f.startsWith('cadenz-')) rmSync(join(dir, f), { force: true, recursive: true });
               }
             } catch { /* dir may not exist */ }
           }
@@ -908,7 +908,7 @@ async function runScaffold(
             async task() {
               const { spawnSync } = await import('node:child_process');
               const cwd = process.cwd();
-              const script = join(cwd, config.apedDir, 'scripts/migrate-state.sh');
+              const script = join(cwd, config.cadenzDir, 'scripts/migrate-state.sh');
               if (!existsSync(script)) return 'Skipped (no migrate-state.sh)';
               const r = spawnSync('bash', [script], {
                 cwd,
@@ -947,16 +947,16 @@ async function runScaffold(
 
 // Write a timestamped tar.gz backup of the existing install. Silently skips if
 // `tar` is unavailable or nothing to back up — never blocks the fresh install.
-async function backupExisting(config: ApedConfig): Promise<string | null> {
+async function backupExisting(config: CadenzConfig): Promise<string | null> {
   const { spawnSync } = await import('node:child_process');
   const cwd = process.cwd();
-  const targets = [config.apedDir, config.outputDir].filter((d) => existsSync(join(cwd, d)));
+  const targets = [config.cadenzDir, config.outputDir].filter((d) => existsSync(join(cwd, d)));
   if (targets.length === 0) return null;
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const backupDir = join(cwd, '.aped-backups');
+  const backupDir = join(cwd, '.cadenz-backups');
   mkdirSync(backupDir, { recursive: true });
-  const archive = join(backupDir, `aped-${stamp}.tar.gz`);
+  const archive = join(backupDir, `cadenz-${stamp}.tar.gz`);
 
   const result = spawnSync('tar', ['-czf', archive, ...targets], { cwd, stdio: 'ignore' });
   if (result.status !== 0) return null;
@@ -964,18 +964,18 @@ async function backupExisting(config: ApedConfig): Promise<string | null> {
 }
 
 async function scaffoldWithProgress(
-  config: ApedConfig,
+  config: CadenzConfig,
   mode: 'install' | 'update' | 'fresh',
 ): Promise<ScaffoldStats> {
   const { getTemplates } = (await import('../templates/index.js')) as {
-    getTemplates: (cfg: ApedConfig) => ScaffoldTemplateEntry[];
+    getTemplates: (cfg: CadenzConfig) => ScaffoldTemplateEntry[];
   };
 
   const cwd = process.cwd();
 
   // Ensure `.claude/` exists so the symlink auto-detect picks Claude Code
-  // up on a fresh project — APED is Claude-Code-first and 4.0.0 routes all
-  // skill discovery through `.claude/skills/aped-*/SKILL.md`.
+  // up on a fresh project — Cadenz is Claude-Code-first and 4.0.0 routes all
+  // skill discovery through `.claude/skills/cadenz-*/SKILL.md`.
   mkdirSync(join(cwd, '.claude'), { recursive: true });
 
   const templates: ScaffoldTemplateEntry[] = [
@@ -1023,7 +1023,7 @@ async function scaffoldWithProgress(
     join(config.outputDir, 'state.yaml'),
     join(config.outputDir, 'state-corrections.yaml'),
     join(config.outputDir, 'REVIEW.md'),
-    join(config.apedDir, 'custom', 'rules.toml'),
+    join(config.cadenzDir, 'custom', 'rules.toml'),
   ]);
 
   let created = 0;
@@ -1101,7 +1101,7 @@ async function scaffoldWithProgress(
             if (preserveOnUpdate.has(tpl.path)) {
               groupSkipped++;
               skipped++;
-            } else if (tpl.path === `${config.apedDir}/config.yaml`) {
+            } else if (tpl.path === `${config.cadenzDir}/config.yaml`) {
               mergeConfigYaml(fullPath, content, config.cliVersion);
               groupUpdated++;
               updated++;
@@ -1144,12 +1144,12 @@ async function scaffoldWithProgress(
 
 // 6.3.0 — chantier U.
 async function runUpdateOrphanCleanup(
-  config: ApedConfig,
+  config: CadenzConfig,
   options: { yes?: boolean } = {},
 ): Promise<number> {
   const cwd = process.cwd();
   const { getTemplates } = (await import('../templates/index.js')) as {
-    getTemplates: (cfg: ApedConfig) => ScaffoldTemplateEntry[];
+    getTemplates: (cfg: CadenzConfig) => ScaffoldTemplateEntry[];
   };
   const templates: ScaffoldTemplateEntry[] = [
     ...getTemplates(config),
@@ -1160,11 +1160,11 @@ async function runUpdateOrphanCleanup(
     templates
       .filter((t) => t.type !== 'symlink')
       .map((t) => t.path)
-      .filter((pt) => pt.startsWith(`${config.apedDir}/`)),
+      .filter((pt) => pt.startsWith(`${config.cadenzDir}/`)),
   );
-  const filesOnDisk = walkApedDir(cwd, config.apedDir);
+  const filesOnDisk = walkCadenzDir(cwd, config.cadenzDir);
 
-  const allowlistPath = join(cwd, config.apedDir, '.update-allowlist');
+  const allowlistPath = join(cwd, config.cadenzDir, '.update-allowlist');
   let allowlist: string[] = [];
   if (existsSync(allowlistPath)) {
     try {
@@ -1176,7 +1176,7 @@ async function runUpdateOrphanCleanup(
   }
 
   const orphans = computeOrphans({
-    apedDir: config.apedDir,
+    cadenzDir: config.cadenzDir,
     templatedPaths,
     filesOnDisk,
     allowlist,
@@ -1220,18 +1220,18 @@ async function runUpdateOrphanCleanup(
       ...orphans,
     ].filter((l, i, arr) => l.trim() !== '' && arr.indexOf(l) === i);
     writeFS(allowlistPath, lines.join('\n') + '\n', 'utf-8');
-    p.log.info(`Appended ${orphans.length} path(s) to ${color.dim(`${config.apedDir}/.update-allowlist`)}.`);
+    p.log.info(`Appended ${orphans.length} path(s) to ${color.dim(`${config.cadenzDir}/.update-allowlist`)}.`);
     return 0;
   }
 
   // action === 'delete'
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const logPath = join(cwd, config.apedDir, `.update-orphans-${stamp}.log`);
+  const logPath = join(cwd, config.cadenzDir, `.update-orphans-${stamp}.log`);
   writeFS(
     logPath,
-    `# APED --update orphan cleanup — ${new Date().toISOString()}\n` +
-    `# Files removed below were on disk under ${config.apedDir}/ but no longer\n` +
-    `# emitted by the templates. The pre-update tarball under .aped-backups/\n` +
+    `# Cadenz --update orphan cleanup — ${new Date().toISOString()}\n` +
+    `# Files removed below were on disk under ${config.cadenzDir}/ but no longer\n` +
+    `# emitted by the templates. The pre-update tarball under .cadenz-backups/\n` +
     `# (if present) preserves their content for recovery.\n\n` +
     orphans.join('\n') + '\n',
     'utf-8',
@@ -1247,33 +1247,33 @@ async function runUpdateOrphanCleanup(
       p.log.error(`Failed to remove ${o}: ${msg}`);
     }
   }
-  p.log.success(`Removed ${removed} orphan engine file(s). Audit log: ${color.dim(`${config.apedDir}/.update-orphans-${stamp}.log`)}`);
+  p.log.success(`Removed ${removed} orphan engine file(s). Audit log: ${color.dim(`${config.cadenzDir}/.update-orphans-${stamp}.log`)}`);
   return removed;
 }
 
 // 6.3.0 — chantier U.
 export function computeOrphans({
-  apedDir,
+  cadenzDir,
   templatedPaths,
   filesOnDisk,
   allowlist = [],
 }: ComputeOrphansParams): string[] {
   const PROTECTED_FILES = new Set<string>([
-    `${apedDir}/config.yaml`,
-    `${apedDir}/.DISABLED`,
-    `${apedDir}/.disable-snapshot.json`,
-    `${apedDir}/WORKTREE`,
-    `${apedDir}/.update-allowlist`,
+    `${cadenzDir}/config.yaml`,
+    `${cadenzDir}/.DISABLED`,
+    `${cadenzDir}/.disable-snapshot.json`,
+    `${cadenzDir}/WORKTREE`,
+    `${cadenzDir}/.update-allowlist`,
   ]);
   const PROTECTED_PREFIXES = [
-    `${apedDir}/.archive/`,
-    `${apedDir}/checkins/`,
-    `${apedDir}/logs/`,
-    `${apedDir}/hooks/`,
-    `${apedDir}/mcp/`,
-    `${apedDir}/visual-companion/`,
-    `${apedDir}/custom/`,
-    `${apedDir}/render/`,
+    `${cadenzDir}/.archive/`,
+    `${cadenzDir}/checkins/`,
+    `${cadenzDir}/logs/`,
+    `${cadenzDir}/hooks/`,
+    `${cadenzDir}/mcp/`,
+    `${cadenzDir}/visual-companion/`,
+    `${cadenzDir}/custom/`,
+    `${cadenzDir}/render/`,
   ];
 
   const allowSet = new Set<string>(allowlist);
@@ -1283,7 +1283,7 @@ export function computeOrphans({
     if (templatedPaths.has(fp)) continue;
     if (PROTECTED_FILES.has(fp)) continue;
     if (PROTECTED_PREFIXES.some((prefix) => fp.startsWith(prefix))) continue;
-    if (fp.startsWith(`${apedDir}/.update-orphans-`)) continue;
+    if (fp.startsWith(`${cadenzDir}/.update-orphans-`)) continue;
     if (fp.endsWith('.example')) continue;
     if (allowSet.has(fp)) continue;
     orphans.push(fp);
@@ -1293,9 +1293,9 @@ export function computeOrphans({
 }
 
 // 6.3.0 — chantier U.
-export function walkApedDir(cwd: string, apedDir: string): string[] {
+export function walkCadenzDir(cwd: string, cadenzDir: string): string[] {
   const out: string[] = [];
-  const root = join(cwd, apedDir);
+  const root = join(cwd, cadenzDir);
   if (!existsSync(root)) return out;
   function walk(dir: string): void {
     let entries;
@@ -1317,9 +1317,9 @@ export function walkApedDir(cwd: string, apedDir: string): string[] {
   return out;
 }
 
-function getInstalledOptionalTemplates(config: ApedConfig, cwd = process.cwd()): ScaffoldTemplateEntry[] {
+function getInstalledOptionalTemplates(config: CadenzConfig, cwd = process.cwd()): ScaffoldTemplateEntry[] {
   const templates: ScaffoldTemplateEntry[] = [];
-  const a = config.apedDir;
+  const a = config.cadenzDir;
   const settingsPath = join(cwd, '.claude/settings.local.json');
   const settingsContent = existsSync(settingsPath) ? readFileSync(settingsPath, 'utf-8') : '';
   const probe = (relPath: string, marker: string): boolean =>
@@ -1355,7 +1355,7 @@ function getInstalledOptionalTemplates(config: ApedConfig, cwd = process.cwd()):
   if (probe(`${a}/hooks/prompt-injection.js`, '/hooks/prompt-injection.js')) {
     templates.push(...(promptInjectionTemplates(config) as ScaffoldTemplateEntry[]));
   }
-  if (probe(`${a}/mcp/aped-state-server.mjs`, '/mcp/aped-state-server.mjs')) {
+  if (probe(`${a}/mcp/cadenz-state-server.mjs`, '/mcp/cadenz-state-server.mjs')) {
     templates.push(...(mcpStateTemplates(config) as ScaffoldTemplateEntry[]));
   }
   if (probe(`${a}/visual-companion/start-server.sh`, '/visual-companion/')) {
@@ -1413,10 +1413,10 @@ function mergeConfigYaml(
 
   let merged = existing.replace(/\r\n/g, '\n');
   if (cliVersion) {
-    if (/^aped_version:\s*.*$/m.test(merged)) {
-      merged = merged.replace(/^aped_version:\s*.*$/m, `aped_version: ${cliVersion}`);
+    if (/^cadenz_version:\s*.*$/m.test(merged)) {
+      merged = merged.replace(/^cadenz_version:\s*.*$/m, `cadenz_version: ${cliVersion}`);
     } else {
-      merged = `${merged.trimEnd()}\naped_version: ${cliVersion}\n`;
+      merged = `${merged.trimEnd()}\ncadenz_version: ${cliVersion}\n`;
     }
   }
 
@@ -1485,7 +1485,7 @@ function mergeSettings(
       const shouldOverwrite = Boolean(options.overwriteStatusLine)
         || !existing.statusLine
         || existing.statusLine.command === incoming.statusLine.command
-        || String(existing.statusLine.command || '').includes('/.aped/scripts/statusline.');
+        || String(existing.statusLine.command || '').includes('/.cadenz/scripts/statusline.');
       if (shouldOverwrite) {
         existing.statusLine = incoming.statusLine;
       }
@@ -1517,22 +1517,22 @@ function printDone(
 
   p.note(
     [
-      `${color.green(color.bold('aped-analyze'))}      ${color.dim('Analyze — parallel research → product brief')}`,
-      `${color.green(color.bold('aped-prd'))}          ${color.dim('PRD — autonomous generation from brief')}`,
-      `${color.magenta(color.bold('aped-ux'))}           ${color.dim('UX — screen flows, wireframes, components')}`,
-      `${color.blue(color.bold('aped-arch'))}         ${color.dim('Architecture — collaborative solution design')}`,
-      `${color.yellow(color.bold('aped-epics'))}        ${color.dim('Epics — requirements decomposition')}`,
-      `${color.yellow(color.bold('aped-story'))}        ${color.dim('Story — prepare next story for dev')}`,
-      `${color.green(color.bold('aped-dev'))}          ${color.dim('Dev — TDD story implementation')}`,
-      `${color.red(color.bold('aped-review'))}        ${color.dim('Review — adversarial code review')}`,
+      `${color.green(color.bold('cadenz-analyze'))}      ${color.dim('Analyze — parallel research → product brief')}`,
+      `${color.green(color.bold('cadenz-prd'))}          ${color.dim('PRD — autonomous generation from brief')}`,
+      `${color.magenta(color.bold('cadenz-ux'))}           ${color.dim('UX — screen flows, wireframes, components')}`,
+      `${color.blue(color.bold('cadenz-arch'))}         ${color.dim('Architecture — collaborative solution design')}`,
+      `${color.yellow(color.bold('cadenz-epics'))}        ${color.dim('Epics — requirements decomposition')}`,
+      `${color.yellow(color.bold('cadenz-story'))}        ${color.dim('Story — prepare next story for dev')}`,
+      `${color.green(color.bold('cadenz-dev'))}          ${color.dim('Dev — TDD story implementation')}`,
+      `${color.red(color.bold('cadenz-review'))}        ${color.dim('Review — adversarial code review')}`,
       '',
-      `${color.cyan(color.bold('aped-status'))}        ${color.dim('Sprint status — progress dashboard')}`,
-      `${color.cyan(color.bold('aped-course'))}        ${color.dim('Correct course — manage scope changes')}`,
-      `${color.cyan(color.bold('aped-context'))}       ${color.dim('Project context — brownfield analysis')}`,
-      `${color.cyan(color.bold('aped-qa'))}           ${color.dim('QA — generate E2E & integration tests')}`,
-      `${color.cyan(color.bold('aped-quick'))}        ${color.dim('Quick fix/feature — bypass pipeline')}`,
-      `${color.cyan(color.bold('aped-checkpoint'))}   ${color.dim('Checkpoint — review changes, halt for approval')}`,
-      `${color.cyan(color.bold('aped-claude'))}       ${color.dim('Sync APED rules into CLAUDE.md')}`,
+      `${color.cyan(color.bold('cadenz-status'))}        ${color.dim('Sprint status — progress dashboard')}`,
+      `${color.cyan(color.bold('cadenz-course'))}        ${color.dim('Correct course — manage scope changes')}`,
+      `${color.cyan(color.bold('cadenz-context'))}       ${color.dim('Project context — brownfield analysis')}`,
+      `${color.cyan(color.bold('cadenz-qa'))}           ${color.dim('QA — generate E2E & integration tests')}`,
+      `${color.cyan(color.bold('cadenz-quick'))}        ${color.dim('Quick fix/feature — bypass pipeline')}`,
+      `${color.cyan(color.bold('cadenz-checkpoint'))}   ${color.dim('Checkpoint — review changes, halt for approval')}`,
+      `${color.cyan(color.bold('cadenz-claude'))}       ${color.dim('Sync Cadenz rules into CLAUDE.md')}`,
     ].join('\n'),
     'Pipeline skills (invoke via the Skill tool or natural-language triggers)'
   );

@@ -8,13 +8,13 @@ import { rules } from '../src/templates/rules.js';
 import { getTemplates } from '../src/templates/index.js';
 
 const PKG_ROOT = join(import.meta.dirname, '..');
-const BIN = join(PKG_ROOT, 'bin', 'aped-method.js');
+const BIN = join(PKG_ROOT, 'bin', 'cadenz.js');
 
-describe('APED v7 Phase 2 — Native agents, path-scoped rules, lifecycle hooks & v7 skills', () => {
+describe('Cadenz v7 Phase 2 — Native agents, path-scoped rules, lifecycle hooks & v7 skills', () => {
   let dir: string;
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'aped-v7-p2-'));
+    dir = mkdtempSync(join(tmpdir(), 'cadenz-v7-p2-'));
   });
 
   afterEach(() => {
@@ -22,51 +22,51 @@ describe('APED v7 Phase 2 — Native agents, path-scoped rules, lifecycle hooks 
   });
 
   it('scaffolds 6 native .claude/agents with tiered models (haiku locator, sonnet evaluators/simplifier)', () => {
-    const emitted = agents({ apedDir: '.aped', outputDir: 'docs/aped' });
+    const emitted = agents({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
     expect(emitted.length).toBe(6);
 
     const names = emitted.map((t) => t.path);
-    expect(names).toContain('.claude/agents/aped-locator.md');
-    expect(names).toContain('.claude/agents/aped-code-simplifier.md');
-    expect(names).toContain('.claude/agents/aped-verify-app.md');
-    expect(names).toContain('.claude/agents/aped-blind-hunter.md');
-    expect(names).toContain('.claude/agents/aped-edge-case-hunter.md');
-    expect(names).toContain('.claude/agents/aped-ui-auditor.md');
+    expect(names).toContain('.claude/agents/cadenz-locator.md');
+    expect(names).toContain('.claude/agents/cadenz-code-simplifier.md');
+    expect(names).toContain('.claude/agents/cadenz-verify-app.md');
+    expect(names).toContain('.claude/agents/cadenz-blind-hunter.md');
+    expect(names).toContain('.claude/agents/cadenz-edge-case-hunter.md');
+    expect(names).toContain('.claude/agents/cadenz-ui-auditor.md');
 
-    const locator = emitted.find((t) => t.path.endsWith('aped-locator.md'))!;
+    const locator = emitted.find((t) => t.path.endsWith('cadenz-locator.md'))!;
     expect(locator.content).toContain('model: haiku');
     expect(locator.content).toContain('tools: [Read, Grep, Glob]');
 
-    const auditor = emitted.find((t) => t.path.endsWith('aped-ui-auditor.md'))!;
-    expect(auditor.content).toContain('aped-rt.mjs ui-lint');
+    const auditor = emitted.find((t) => t.path.endsWith('cadenz-ui-auditor.md'))!;
+    expect(auditor.content).toContain('cadenz-rt.mjs ui-lint');
   });
 
   it('scaffolds 4 path-scoped .claude/rules/*.md files and REVIEW.md rubric', () => {
-    const emitted = rules({ apedDir: '.aped', outputDir: 'docs/aped' });
+    const emitted = rules({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
     const ruleFiles = emitted.filter((t) => t.path.startsWith('.claude/rules/'));
     expect(ruleFiles.length).toBe(4);
     for (const rf of ruleFiles) {
       expect(rf.content).toMatch(/^paths:/m);
     }
-    const reviewMd = emitted.find((t) => t.path === 'docs/aped/REVIEW.md');
+    const reviewMd = emitted.find((t) => t.path === 'docs/cadenz/REVIEW.md');
     expect(reviewMd).toBeDefined();
     expect(reviewMd!.content).toContain('Nit Policy');
   });
 
-  it('emits aped-facilitate, aped-build, aped-build-auto, aped-orchestrate, and aped-ux anti-slop reference', () => {
-    const all = getTemplates({ apedDir: '.aped', outputDir: 'docs/aped', cliVersion: '7.0.0' });
+  it('emits cadenz-facilitate, cadenz-build, cadenz-build-auto, cadenz-orchestrate, and cadenz-ux anti-slop reference', () => {
+    const all = getTemplates({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz', cliVersion: '7.0.0' });
     const paths = new Set(all.map((t) => t.path));
-    expect(paths.has('.aped/aped-facilitate/SKILL.md')).toBe(true);
-    expect(paths.has('.aped/aped-build/SKILL.md')).toBe(true);
-    expect(paths.has('.aped/aped-build-auto/SKILL.md')).toBe(true);
-    expect(paths.has('.aped/aped-orchestrate/SKILL.md')).toBe(true);
-    expect(paths.has('.aped/aped-ux/references/anti-slop-craft.md')).toBe(true);
+    expect(paths.has('.cadenz/cadenz-facilitate/SKILL.md')).toBe(true);
+    expect(paths.has('.cadenz/cadenz-build/SKILL.md')).toBe(true);
+    expect(paths.has('.cadenz/cadenz-build-auto/SKILL.md')).toBe(true);
+    expect(paths.has('.cadenz/cadenz-orchestrate/SKILL.md')).toBe(true);
+    expect(paths.has('.cadenz/cadenz-ux/references/anti-slop-craft.md')).toBe(true);
   });
 
   it('installs and cleanly uninstalls compact-hooks, task-completed, auto-format, and ui-lint-hook', () => {
     mkdirSync(join(dir, '.claude'), { recursive: true });
-    mkdirSync(join(dir, '.aped'), { recursive: true });
-    writeFileSync(join(dir, '.aped', 'config.yaml'), 'aped_path: .aped\noutput_path: docs/aped\n', 'utf-8');
+    mkdirSync(join(dir, '.cadenz'), { recursive: true });
+    writeFileSync(join(dir, '.cadenz', 'config.yaml'), 'cadenz_path: .cadenz\noutput_path: docs/cadenz\n', 'utf-8');
 
     const cases: Array<[string, string, string]> = [
       ['compact-hooks', 'PreCompact', 'pre-compact.js'],
@@ -90,18 +90,18 @@ describe('APED v7 Phase 2 — Native agents, path-scoped rules, lifecycle hooks 
 
   it('runtime hooks work: pre-compact + post-compact round-trip, task-completed exits 2 on failing tests, ui-lint hook flags slop', () => {
     // 1. PreCompact + PostCompact
-    mkdirSync(join(dir, '.aped', 'hooks'), { recursive: true });
-    mkdirSync(join(dir, 'docs', 'aped'), { recursive: true });
-    writeFileSync(join(dir, 'docs', 'aped', 'state.yaml'), 'pipeline:\n  current_phase: dev\nsprint:\n  active_epic: 2\n', 'utf-8');
+    mkdirSync(join(dir, '.cadenz', 'hooks'), { recursive: true });
+    mkdirSync(join(dir, 'docs', 'cadenz'), { recursive: true });
+    writeFileSync(join(dir, 'docs', 'cadenz', 'state.yaml'), 'pipeline:\n  current_phase: dev\nsprint:\n  active_epic: 2\n', 'utf-8');
 
     const preSrc = readFileSync(join(PKG_ROOT, 'src/templates/hooks/pre-compact.js'), 'utf-8')
-      .replaceAll('{{APED_DIR}}', '.aped')
-      .replaceAll('{{OUTPUT_DIR}}', 'docs/aped');
+      .replaceAll('{{CADENZ_DIR}}', '.cadenz')
+      .replaceAll('{{OUTPUT_DIR}}', 'docs/cadenz');
     const postSrc = readFileSync(join(PKG_ROOT, 'src/templates/hooks/post-compact.js'), 'utf-8')
-      .replaceAll('{{APED_DIR}}', '.aped')
-      .replaceAll('{{OUTPUT_DIR}}', 'docs/aped');
-    const prePath = join(dir, '.aped', 'hooks', 'pre-compact.js');
-    const postPath = join(dir, '.aped', 'hooks', 'post-compact.js');
+      .replaceAll('{{CADENZ_DIR}}', '.cadenz')
+      .replaceAll('{{OUTPUT_DIR}}', 'docs/cadenz');
+    const prePath = join(dir, '.cadenz', 'hooks', 'pre-compact.js');
+    const postPath = join(dir, '.cadenz', 'hooks', 'post-compact.js');
     writeFileSync(prePath, preSrc, 'utf-8');
     writeFileSync(postPath, postSrc, 'utf-8');
 
@@ -111,7 +111,7 @@ describe('APED v7 Phase 2 — Native agents, path-scoped rules, lifecycle hooks 
       encoding: 'utf-8',
     });
     expect(preRun.status).toBe(0);
-    expect(existsSync(join(dir, '.aped', 'logs', 'last-compact-snapshot.json'))).toBe(true);
+    expect(existsSync(join(dir, '.cadenz', 'logs', 'last-compact-snapshot.json'))).toBe(true);
 
     const postRun = spawnSync(process.execPath, [postPath], {
       cwd: dir,
@@ -124,11 +124,11 @@ describe('APED v7 Phase 2 — Native agents, path-scoped rules, lifecycle hooks 
 
     // 2. TaskCompleted exits 2 when tests fail
     const gateSrc = readFileSync(join(PKG_ROOT, 'src/templates/hooks/post-task-completed.js'), 'utf-8')
-      .replaceAll('{{APED_DIR}}', '.aped');
-    const gatePath = join(dir, '.aped', 'hooks', 'post-task-completed.js');
+      .replaceAll('{{CADENZ_DIR}}', '.cadenz');
+    const gatePath = join(dir, '.cadenz', 'hooks', 'post-task-completed.js');
     writeFileSync(gatePath, gateSrc, 'utf-8');
-    mkdirSync(join(dir, '.aped', 'scripts'), { recursive: true });
-    writeFileSync(join(dir, '.aped', 'scripts', 'run-tests.sh'), '#!/usr/bin/env bash\necho "FAIL: broken"\nexit 1\n', 'utf-8');
+    mkdirSync(join(dir, '.cadenz', 'scripts'), { recursive: true });
+    writeFileSync(join(dir, '.cadenz', 'scripts', 'run-tests.sh'), '#!/usr/bin/env bash\necho "FAIL: broken"\nexit 1\n', 'utf-8');
 
     const gateRun = spawnSync(process.execPath, [gatePath], {
       cwd: dir,
@@ -139,11 +139,11 @@ describe('APED v7 Phase 2 — Native agents, path-scoped rules, lifecycle hooks 
     expect(gateRun.stderr).toContain('TaskCompleted Gate');
 
     // 3. PostToolUse ui-lint hook emits advisory context on slop TSX
-    const rtBuilt = readFileSync(join(PKG_ROOT, 'dist/runtime/aped-rt.mjs'), 'utf-8');
-    writeFileSync(join(dir, '.aped', 'scripts', 'aped-rt.mjs'), rtBuilt, 'utf-8');
+    const rtBuilt = readFileSync(join(PKG_ROOT, 'dist/runtime/cadenz-rt.mjs'), 'utf-8');
+    writeFileSync(join(dir, '.cadenz', 'scripts', 'cadenz-rt.mjs'), rtBuilt, 'utf-8');
     const uiHookSrc = readFileSync(join(PKG_ROOT, 'src/templates/hooks/post-edit-ui-lint.js'), 'utf-8')
-      .replaceAll('{{APED_DIR}}', '.aped');
-    const uiHookPath = join(dir, '.aped', 'hooks', 'post-edit-ui-lint.js');
+      .replaceAll('{{CADENZ_DIR}}', '.cadenz');
+    const uiHookPath = join(dir, '.cadenz', 'hooks', 'post-edit-ui-lint.js');
     writeFileSync(uiHookPath, uiHookSrc, 'utf-8');
     const badTsx = join(dir, 'BadHero.tsx');
     writeFileSync(badTsx, '<div className="transition-all"><img src="/x.png" /></div>\n', 'utf-8');

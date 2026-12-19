@@ -1,6 +1,6 @@
 {
   "artefact_name": "story",
-  "description": "APED story spec consumed by aped-dev (TDD) and aped-review.",
+  "description": "Cadenz story spec consumed by cadenz-dev (TDD) and cadenz-review.",
   "version": 2,
   "top_level": [
     "User Story",
@@ -48,7 +48,7 @@
       "heading": "Dev Agent Record",
       "level": 2,
       "required": false,
-      "_note": "6.9.0 cohort-2 — Dev Agent Record emits four required sub-sections via aped-dev/step-08. forbid:true at L2 means any non-declared L3 fails; forbid:false on each leaf so prose body content is tolerated.",
+      "_note": "6.9.0 cohort-2 — Dev Agent Record emits four required sub-sections via cadenz-dev/step-08. forbid:true at L2 means any non-declared L3 fails; forbid:false on each leaf so prose body content is tolerated.",
       "sub_sections": [
         {
           "heading": "Summary",
@@ -80,7 +80,7 @@
       "heading": "Review Record",
       "level": 2,
       "required": false,
-      "_note": "6.9.0 cohort-2 — Review Record emitted by aped-review/step-05. Findings + Verification required; Ticket sync optional (omitted when ticket_system:none + no PR). L4 Resolved/Dismissed/Unresolved are all optional — an empty Findings block is valid.",
+      "_note": "6.9.0 cohort-2 — Review Record emitted by cadenz-review/step-05. Findings + Verification required; Ticket sync optional (omitted when ticket_system:none + no PR). L4 Resolved/Dismissed/Unresolved are all optional — an empty Findings block is valid.",
       "sub_sections": [
         {
           "heading": "Findings",

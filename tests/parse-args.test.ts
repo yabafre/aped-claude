@@ -3,7 +3,7 @@ import { parseArgs } from '../src/index.js';
 
 // parseArgs reads from position 2 of the array (node, script, ...flags), so
 // every test prefixes two placeholder strings.
-const argv = (...flags: string[]) => ['node', 'aped-method', ...flags];
+const argv = (...flags: string[]) => ['node', 'cadenz', ...flags];
 
 describe('parseArgs', () => {
   it('returns an empty result when no flags are given', () => {
@@ -72,10 +72,10 @@ describe('parseArgs', () => {
       _unknown: [],
       command: 'doctor',
     });
-    expect(parseArgs(argv('statusline', '--aped=.aped'))).toEqual({
+    expect(parseArgs(argv('statusline', '--cadenz=.cadenz'))).toEqual({
       _unknown: [],
       command: 'statusline',
-      aped: '.aped',
+      cadenz: '.cadenz',
     });
   });
 
@@ -92,10 +92,10 @@ describe('parseArgs', () => {
   });
 
   it('accepts = values that contain slashes, dots, and spaces', () => {
-    expect(parseArgs(argv('--aped=.aped'))).toEqual({ _unknown: [], aped: '.aped' });
-    expect(parseArgs(argv('--output=docs/aped'))).toEqual({
+    expect(parseArgs(argv('--cadenz=.cadenz'))).toEqual({ _unknown: [], cadenz: '.cadenz' });
+    expect(parseArgs(argv('--output=docs/cadenz'))).toEqual({
       _unknown: [],
-      output: 'docs/aped',
+      output: 'docs/cadenz',
     });
   });
 });

@@ -1,7 +1,7 @@
 // Fresh-context autonomous iteration loop runner (v7.1.0+, Ralph Wiggum pattern).
 // Drives bounded headless iterations via `claude -p` or `codex exec`, verifies
 // each iteration with an objective command, trips a circuit breaker after N
-// consecutive identical failures (default 3 → escalate to aped-debug), and
+// consecutive identical failures (default 3 → escalate to cadenz-debug), and
 // appends conflict-free JSONL events via state.ts.
 
 import { createHash } from 'node:crypto';
@@ -13,7 +13,7 @@ import { appendStoryEvent } from './state.js';
 export const LoopRunnerOptionsSchema = z.object({
   story: z.string().min(1),
   cwd: z.string().min(1),
-  outputDir: z.string().default('docs/aped'),
+  outputDir: z.string().default('docs/cadenz'),
   runner: z.enum(['claude', 'codex']).default('claude'),
   maxIterations: z.number().int().min(1).max(20).default(5),
   circuitBreakerLimit: z.number().int().min(1).max(10).default(3),
@@ -69,7 +69,7 @@ export function buildRunnerCommand(
     ? ` Previous iteration failed with: ${lastFailure.slice(0, 300)}.`
     : '';
   const prompt =
-    `Run aped-build-auto for story ${story} (fresh-context iteration ${iteration}/${maxIterations}).` +
+    `Run cadenz-build-auto for story ${story} (fresh-context iteration ${iteration}/${maxIterations}).` +
     feedback +
     ' Follow TDD Confirmed RED, verify with tests, and stop cleanly.';
 
@@ -180,7 +180,7 @@ export function runFreshContextLoop(
     });
 
     if (consecutiveSameFailure >= opts.circuitBreakerLimit) {
-      const reason = `Circuit breaker tripped after ${consecutiveSameFailure} identical failures (sig=${sig}). Escalate to aped-debug.`;
+      const reason = `Circuit breaker tripped after ${consecutiveSameFailure} identical failures (sig=${sig}). Escalate to cadenz-debug.`;
       appendStoryEvent(eventsDir, {
         story: opts.story,
         kind: 'blocked',

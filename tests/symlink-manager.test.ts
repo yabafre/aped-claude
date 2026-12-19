@@ -8,15 +8,15 @@ import { deriveSkillNames } from '../src/templates/symlinks.js';
 let dir: any;
 
 const config = {
-  apedDir: '.aped',
+  cadenzDir: '.cadenz',
   skillSymlinks: ['.claude/skills'],
 };
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'aped-symlink-'));
+  dir = mkdtempSync(join(tmpdir(), 'cadenz-symlink-'));
   for (const skillName of deriveSkillNames(config) as string[]) {
-    mkdirSync(join(dir, '.aped', skillName), { recursive: true });
-    writeFileSync(join(dir, '.aped', skillName, 'SKILL.md'), '# test\n', 'utf-8');
+    mkdirSync(join(dir, '.cadenz', skillName), { recursive: true });
+    writeFileSync(join(dir, '.cadenz', skillName, 'SKILL.md'), '# test\n', 'utf-8');
   }
 });
 
@@ -32,7 +32,7 @@ describe('inspectSkillSymlinks', () => {
 
   it('reports healthy symlinks', () => {
     mkdirSync(join(dir, '.claude', 'skills'), { recursive: true });
-    symlinkSync('../../.aped/aped-analyze', join(dir, '.claude', 'skills', 'aped-analyze'), 'dir');
+    symlinkSync('../../.cadenz/cadenz-analyze', join(dir, '.claude', 'skills', 'cadenz-analyze'), 'dir');
     const results = inspectSkillSymlinks(config, dir);
     expect(results[0]!.status).toBe('ok');
   });
@@ -41,14 +41,14 @@ describe('inspectSkillSymlinks', () => {
 describe('repairSkillSymlinks', () => {
   it('repairs missing symlinks', () => {
     const result = repairSkillSymlinks(config, dir);
-    const targetPath = join(dir, '.claude', 'skills', 'aped-analyze');
+    const targetPath = join(dir, '.claude', 'skills', 'cadenz-analyze');
     expect(result.repaired.length).toBeGreaterThan(0);
     expect(existsSync(targetPath)).toBe(true);
-    expect(readlinkSync(targetPath)).toBe('../../.aped/aped-analyze');
+    expect(readlinkSync(targetPath)).toBe('../../.cadenz/cadenz-analyze');
   });
 
   it('skips conflicting real directories', () => {
-    mkdirSync(join(dir, '.claude', 'skills', 'aped-analyze'), { recursive: true });
+    mkdirSync(join(dir, '.claude', 'skills', 'cadenz-analyze'), { recursive: true });
     const result = repairSkillSymlinks(config, dir);
     expect(result.skipped).toHaveLength(1);
   });

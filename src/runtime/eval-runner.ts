@@ -1,4 +1,4 @@
-// Deterministic Harness & Skill Eval Runner for APED v7 (`aped-rt eval` / `aped-method eval`).
+// Deterministic Harness & Skill Eval Runner for Cadenz v7 (`cadenz-rt eval` / `cadenz eval`).
 // Computes capability/regression check scores plus pass@k and pass^k reliability metrics
 // across multi-trial observations without requiring external telemetry services.
 
@@ -43,12 +43,12 @@ export function computeReliabilityMetrics(
 
 export function runHarnessEvals(opts: {
   projectRoot: string;
-  apedDir?: string;
+  cadenzDir?: string;
   outputDir?: string;
   k?: number;
 }): EvalSuiteReport {
-  const apedDir = opts.apedDir ?? '.aped';
-  const outputDir = opts.outputDir ?? 'docs/aped';
+  const cadenzDir = opts.cadenzDir ?? '.cadenz';
+  const outputDir = opts.outputDir ?? 'docs/cadenz';
   const checks: EvalCheckResult[] = [];
 
   // 1. CLAUDE.md / AGENTS.md lean budget (<= 120 lines)
@@ -66,10 +66,10 @@ export function runHarnessEvals(opts: {
   }
 
   // 2. Installed skills frontmatter & description hygiene
-  const skillsRoot = join(opts.projectRoot, apedDir);
+  const skillsRoot = join(opts.projectRoot, cadenzDir);
   if (existsSync(skillsRoot)) {
     const skillDirs = readdirSync(skillsRoot).filter((d) => {
-      if (!d.startsWith('aped-') || d === 'aped-skills') return false;
+      if (!d.startsWith('cadenz-') || d === 'cadenz-skills') return false;
       try {
         return statSync(join(skillsRoot, d)).isDirectory() && existsSync(join(skillsRoot, d, 'SKILL.md'));
       } catch {

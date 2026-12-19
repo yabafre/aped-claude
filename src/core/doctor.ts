@@ -15,7 +15,7 @@ const SCOPE_CHANGE_STALE_SECONDS = 7200;
 export type DoctorStatus = 'pass' | 'warn' | 'fail';
 
 export interface DoctorConfig {
-  apedDir: string;
+  cadenzDir: string;
   outputDir: string;
   [key: string]: unknown;
 }
@@ -41,9 +41,9 @@ export function inspectInstallation(
 ): DoctorReport {
   const checks: DoctorCheck[] = [];
   const requiredPaths = [
-    { id: 'config', label: 'Config file', path: join(config.apedDir, 'config.yaml') },
+    { id: 'config', label: 'Config file', path: join(config.cadenzDir, 'config.yaml') },
     { id: 'state', label: 'State file', path: join(config.outputDir, 'state.yaml') },
-    { id: 'guardrail', label: 'Guardrail hook', path: join(config.apedDir, 'hooks', 'guardrail.sh') },
+    { id: 'guardrail', label: 'Guardrail hook', path: join(config.cadenzDir, 'hooks', 'guardrail.sh') },
     { id: 'settings', label: 'Claude local settings', path: '.claude/settings.local.json' },
   ];
 
@@ -55,12 +55,12 @@ export function inspectInstallation(
       required: true,
       status: exists ? 'pass' : 'fail',
       message: exists ? `${item.path} exists` : `${item.path} is missing`,
-      fix: exists ? null : `Run \`aped-method --update\` to restore ${item.path}.`,
+      fix: exists ? null : `Run \`cadenz --update\` to restore ${item.path}.`,
     });
   }
 
   const skillNames = deriveSkillNames(config) as string[];
-  const skillCount = countInstalledSkills(cwd, config.apedDir, skillNames);
+  const skillCount = countInstalledSkills(cwd, config.cadenzDir, skillNames);
   checks.push({
     id: 'skills',
     label: 'Installed skills',
@@ -68,9 +68,9 @@ export function inspectInstallation(
     status: skillCount > 0 ? 'pass' : 'fail',
     message:
       skillCount > 0
-        ? `${skillCount}/${skillNames.length} skill directories found under ${config.apedDir}`
-        : `No APED skills found under ${config.apedDir}`,
-    fix: skillCount > 0 ? null : 'Run `aped-method --update` to restore skill directories.',
+        ? `${skillCount}/${skillNames.length} skill directories found under ${config.cadenzDir}`
+        : `No Cadenz skills found under ${config.cadenzDir}`,
+    fix: skillCount > 0 ? null : 'Run `cadenz --update` to restore skill directories.',
   });
 
   const settingsPath = join(cwd, '.claude/settings.local.json');
@@ -103,9 +103,9 @@ export function inspectInstallation(
         : `ok=${symlinkSummary.ok} missing=${symlinkSummary.missing} broken=${symlinkSummary.broken} blocked=${symlinkSummary.blocked}`,
     fix:
       symlinkSummary.missing > 0 || symlinkSummary.broken > 0
-        ? 'Run `aped-method symlink` to repair missing or broken APED links.'
+        ? 'Run `cadenz symlink` to repair missing or broken Cadenz links.'
         : symlinkSummary.blocked > 0
-          ? 'Remove conflicting real directories/files before re-running `aped-method symlink`.'
+          ? 'Remove conflicting real directories/files before re-running `cadenz symlink`.'
           : null,
   });
 
@@ -118,10 +118,10 @@ export function inspectInstallation(
   checks.push(checkStateBackup(cwd, config));
 
   const BINARY_HINTS: Record<string, string> = {
-    jq: 'Install jq to unlock the optional APED integrations that use it (sync-log JSON manipulation, doctor smoke-tests).',
-    gh: 'Install gh to enable APED ↔ GitHub integration (PR creation, label management, ticket workflows).',
+    jq: 'Install jq to unlock the optional Cadenz integrations that use it (sync-log JSON manipulation, doctor smoke-tests).',
+    gh: 'Install gh to enable Cadenz ↔ GitHub integration (PR creation, label management, ticket workflows).',
     workmux: 'Install workmux to unlock parallel-sprint dispatch via tmux windows (https://github.com/raine/workmux).',
-    yq: 'Install yq for full APED state hygiene: migrate-state.sh (v1 → v2 schema migration on `aped-method --update`) hard-requires it, and mark-story-done falls back to a partial cleanup without it (status + completed_at land, but runtime fields like worktree/started_at stay until yq is installed). `brew install yq` (macOS) or `npm i -g yq`.',
+    yq: 'Install yq for full Cadenz state hygiene: migrate-state.sh (v1 → v2 schema migration on `cadenz --update`) hard-requires it, and mark-story-done falls back to a partial cleanup without it (status + completed_at land, but runtime fields like worktree/started_at stay until yq is installed). `brew install yq` (macOS) or `npm i -g yq`.',
   };
   for (const binary of ['jq', 'gh', 'workmux', 'yq']) {
     const exists = commandExists(binary);
@@ -133,7 +133,7 @@ export function inspectInstallation(
       message: exists ? `${binary} is available` : `${binary} is not installed`,
       fix: exists
         ? null
-        : BINARY_HINTS[binary] ?? `Install ${binary} to unlock the optional APED integrations that use it.`,
+        : BINARY_HINTS[binary] ?? `Install ${binary} to unlock the optional Cadenz integrations that use it.`,
     });
   }
 
@@ -144,8 +144,8 @@ export function inspectInstallation(
   };
 }
 
-function countInstalledSkills(cwd: string, apedDir: string, skillNames: readonly string[]): number {
-  return skillNames.filter((name) => existsSync(join(cwd, apedDir, name, 'SKILL.md'))).length;
+function countInstalledSkills(cwd: string, cadenzDir: string, skillNames: readonly string[]): number {
+  return skillNames.filter((name) => existsSync(join(cwd, cadenzDir, name, 'SKILL.md'))).length;
 }
 
 function checkJsonFile(filePath: string): { status: DoctorStatus; message: string; fix: string | null } {
@@ -153,7 +153,7 @@ function checkJsonFile(filePath: string): { status: DoctorStatus; message: strin
     return {
       status: 'fail',
       message: `${filePath} is missing`,
-      fix: 'Run `aped-method --update` to restore `.claude/settings.local.json`.',
+      fix: 'Run `cadenz --update` to restore `.claude/settings.local.json`.',
     };
   }
 
@@ -168,7 +168,7 @@ function checkJsonFile(filePath: string): { status: DoctorStatus; message: strin
     return {
       status: 'fail',
       message: `${filePath} contains invalid JSON`,
-      fix: 'Fix the JSON syntax, or rerun `aped-method --update` to restore a valid settings file.',
+      fix: 'Fix the JSON syntax, or rerun `cadenz --update` to restore a valid settings file.',
     };
   }
 }
@@ -181,18 +181,18 @@ function commandExists(binary: string): boolean {
 
 function checkLegacy4xResidue(cwd: string, config: DoctorConfig): DoctorCheck | null {
   const stubs = listLegacyCommandStubs(cwd);
-  const hasLegacyConfigKey = configHasLegacyCommandsPath(cwd, config.apedDir);
+  const hasLegacyConfigKey = configHasLegacyCommandsPath(cwd, config.cadenzDir);
   if (stubs.length === 0 && !hasLegacyConfigKey) return null;
 
   const messages: string[] = [];
   const fixes: string[] = [];
   if (stubs.length > 0) {
     messages.push(`${stubs.length} legacy slash-command stub(s) under .claude/commands/`);
-    fixes.push('rm -rf .claude/commands/aped-*.md');
+    fixes.push('rm -rf .claude/commands/cadenz-*.md');
   }
   if (hasLegacyConfigKey) {
-    messages.push(`legacy "commands_path" key in ${join(config.apedDir, 'config.yaml')}`);
-    fixes.push(`remove the "commands_path:" line from ${join(config.apedDir, 'config.yaml')}`);
+    messages.push(`legacy "commands_path" key in ${join(config.cadenzDir, 'config.yaml')}`);
+    fixes.push(`remove the "commands_path:" line from ${join(config.cadenzDir, 'config.yaml')}`);
   }
   return {
     id: 'legacy-4x-residue',
@@ -208,14 +208,14 @@ function listLegacyCommandStubs(cwd: string): string[] {
   const dir = join(cwd, '.claude', 'commands');
   if (!existsSync(dir)) return [];
   try {
-    return readdirSync(dir).filter((name) => /^aped-.*\.md$/.test(name));
+    return readdirSync(dir).filter((name) => /^cadenz-.*\.md$/.test(name));
   } catch {
     return [];
   }
 }
 
-function configHasLegacyCommandsPath(cwd: string, apedDir: string): boolean {
-  const configPath = join(cwd, apedDir, 'config.yaml');
+function configHasLegacyCommandsPath(cwd: string, cadenzDir: string): boolean {
+  const configPath = join(cwd, cadenzDir, 'config.yaml');
   if (!existsSync(configPath)) return false;
   try {
     return /^[ \t]*commands_path[ \t]*:/m.test(readFileSync(configPath, 'utf-8'));
@@ -234,7 +234,7 @@ function mtimeAgeSeconds(filePath: string): number | null {
 }
 
 function checkStateLock(cwd: string, config: DoctorConfig): DoctorCheck {
-  const lockDir = join(cwd, config.apedDir, '.state.lock');
+  const lockDir = join(cwd, config.cadenzDir, '.state.lock');
   if (!existsSync(lockDir)) {
     return {
       id: 'state-lock',
@@ -256,13 +256,13 @@ function checkStateLock(cwd: string, config: DoctorConfig): DoctorCheck {
       ? `stale lock detected (${age}s old, threshold ${STATE_LOCK_STALE_SECONDS}s) — previous sync-state.sh likely crashed`
       : `lock held (${age}s old) — another sync-state.sh may be running`,
     fix: isStale
-      ? `Remove the stale lock with: rm -rf ${join(config.apedDir, '.state.lock')}. Then verify ${join(config.outputDir, 'state.yaml')} is intact.`
+      ? `Remove the stale lock with: rm -rf ${join(config.cadenzDir, '.state.lock')}. Then verify ${join(config.outputDir, 'state.yaml')} is intact.`
       : null,
   };
 }
 
 function checkSprintLocks(cwd: string, config: DoctorConfig): DoctorCheck {
-  const locksDir = join(cwd, config.apedDir, '.sprint-locks');
+  const locksDir = join(cwd, config.cadenzDir, '.sprint-locks');
   if (!existsSync(locksDir)) {
     return {
       id: 'sprint-locks',
@@ -310,7 +310,7 @@ function checkSprintLocks(cwd: string, config: DoctorConfig): DoctorCheck {
     required: false,
     status: 'warn',
     message: `${stale.length} stale dispatch lock(s): ${stale.map((s) => `${s.entry} (${s.age}s)`).join(', ')}`,
-    fix: `Remove stale dispatch locks with: rm -rf ${join(config.apedDir, '.sprint-locks')}/{${stale.map((s) => s.entry).join(',')}}`,
+    fix: `Remove stale dispatch locks with: rm -rf ${join(config.cadenzDir, '.sprint-locks')}/{${stale.map((s) => s.entry).join(',')}}`,
   };
 }
 
@@ -336,7 +336,7 @@ function checkScopeChangeFlag(cwd: string, config: DoctorConfig): DoctorCheck {
       required: false,
       status: 'fail',
       message: `cannot read ${config.outputDir}/state.yaml`,
-      fix: 'Restore the file from backup or rerun `aped-method --update`.',
+      fix: 'Restore the file from backup or rerun `cadenz --update`.',
     };
   }
   const match = content.match(/scope_change_active:\s*(true|false)/);
@@ -358,16 +358,16 @@ function checkScopeChangeFlag(cwd: string, config: DoctorConfig): DoctorCheck {
     required: false,
     status: isStale ? 'warn' : 'pass',
     message: isStale
-      ? `set for ${Math.round(age / 3600)}h — likely stuck from a crashed /aped-course run`
-      : `set (age ${age}s) — an /aped-course session may still be active`,
+      ? `set for ${Math.round(age / 3600)}h — likely stuck from a crashed /cadenz-course run`
+      : `set (age ${age}s) — an /cadenz-course session may still be active`,
     fix: isStale
-      ? `Clear with: echo 'set-scope-change false' | bash ${join(config.apedDir, 'scripts', 'sync-state.sh')}`
+      ? `Clear with: echo 'set-scope-change false' | bash ${join(config.cadenzDir, 'scripts', 'sync-state.sh')}`
       : null,
   };
 }
 
 function checkStateBackup(cwd: string, config: DoctorConfig): DoctorCheck {
-  const backupPath = join(cwd, config.apedDir, 'state.yaml.backup');
+  const backupPath = join(cwd, config.cadenzDir, 'state.yaml.backup');
   const statePath = join(cwd, config.outputDir, 'state.yaml');
   if (!existsSync(backupPath)) {
     return {
@@ -397,7 +397,7 @@ function checkStateBackup(cwd: string, config: DoctorConfig): DoctorCheck {
       required: false,
       status: 'warn',
       message: 'current state.yaml is unreadable but a backup is present',
-      fix: `Restore from backup: cp ${join(config.apedDir, 'state.yaml.backup')} ${join(config.outputDir, 'state.yaml')}`,
+      fix: `Restore from backup: cp ${join(config.cadenzDir, 'state.yaml.backup')} ${join(config.outputDir, 'state.yaml')}`,
     };
   }
   return {

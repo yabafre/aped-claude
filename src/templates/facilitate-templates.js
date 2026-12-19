@@ -1,9 +1,9 @@
-// Declarative `<!-- open -->` facilitation templates for `aped-facilitate` (v7.1.0+).
+// Declarative `<!-- open -->` facilitation templates for `cadenz-facilitate` (v7.1.0+).
 // Each template carries `not_for` & `forbid_id_prefixes` guardrails and `<!-- open -->`
-// section markers tracked deterministically by `.aped/scripts/aped-rt.mjs progress`.
+// section markers tracked deterministically by `.cadenz/scripts/cadenz-rt.mjs progress`.
 
 export function facilitateTemplates(config) {
-  const a = config.apedDir;
+  const a = config.cadenzDir;
   const o = config.outputDir;
 
   return [

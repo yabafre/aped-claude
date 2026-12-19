@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic Document-as-State phase gate for `aped-facilitate`.
+// Deterministic Document-as-State phase gate for `cadenz-facilitate`.
 // Counts <!-- open --> and <!-- settled out: ... --> markers outside code fences.
 // Only emits next_phase: "finalize" when open === 0.
 

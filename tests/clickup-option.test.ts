@@ -36,9 +36,9 @@ describe('clickup is a first-class ticket_system option', () => {
     expect(ISSUE_TRACKER_CLICKUP).not.toMatch(/paste the PR URL as a task comment/i);
   });
 
-  it('aped-from-ticket workflow.md.tmpl declares the ClickUp MCP readiness check', () => {
+  it('cadenz-from-ticket workflow.md.tmpl declares the ClickUp MCP readiness check', () => {
     const tmpl = readFileSync(
-      join(root, 'src/templates/skills/aped-from-ticket/workflow.md.tmpl'),
+      join(root, 'src/templates/skills/cadenz-from-ticket/workflow.md.tmpl'),
       'utf-8'
     );
     expect(tmpl).toMatch(/`clickup`:.*ClickUp MCP must be available/);

@@ -49,9 +49,9 @@ let workDir: any;
 let warnFile: any;
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'aped-ctx-mon-'));
+  workDir = mkdtempSync(join(tmpdir(), 'cadenz-ctx-mon-'));
   // Pre-clean the debounce file under tmpdir for the test session id.
-  warnFile = join(tmpdir(), 'aped-ctx-test-abc-1-warned.json');
+  warnFile = join(tmpdir(), 'cadenz-ctx-test-abc-1-warned.json');
   if (existsSync(warnFile)) rmSync(warnFile);
 });
 
@@ -84,16 +84,16 @@ describe('context-monitor runtime', () => {
     expect(out.additionalContext).toMatch(/usage 75%/);
   });
 
-  it('mentions aped-checkpoint when state.yaml exists at OUTPUT_DIR', () => {
+  it('mentions cadenz-checkpoint when state.yaml exists at OUTPUT_DIR', () => {
     // The hook uses '{{OUTPUT_DIR}}' as a literal substring before substitution.
-    // To exercise the apedActive branch, create the path the *substituted* hook
-    // expects when scaffolded into a project where outputDir = 'docs/aped'.
+    // To exercise the cadenzActive branch, create the path the *substituted* hook
+    // expects when scaffolded into a project where outputDir = 'docs/cadenz'.
     // Here we directly stub the path the unsubstituted hook checks.
     const litDir = join(workDir, '{{OUTPUT_DIR}}');
     mkdirSync(litDir, { recursive: true });
     writeFileSync(join(litDir, 'state.yaml'), 'current_phase: dev\n');
     const { stdout } = runHook({ usedTokens: 150_000, cwd: workDir });
-    expect(stdout).toMatch(/aped-checkpoint/);
+    expect(stdout).toMatch(/cadenz-checkpoint/);
   });
 
   it('detects 1M context window when model.id contains [1m]', () => {
@@ -124,9 +124,9 @@ describe('context-monitor runtime', () => {
     expect(out.additionalContext).toMatch(/CONTEXT CRITICAL/);
   });
 
-  it('respects hooks.context_monitor: false in {{APED_DIR}}/config.local.yaml', () => {
-    // The unsubstituted hook reads '{{APED_DIR}}/config.local.yaml' literally.
-    const litDir = join(workDir, '{{APED_DIR}}');
+  it('respects hooks.context_monitor: false in {{CADENZ_DIR}}/config.local.yaml', () => {
+    // The unsubstituted hook reads '{{CADENZ_DIR}}/config.local.yaml' literally.
+    const litDir = join(workDir, '{{CADENZ_DIR}}');
     mkdirSync(litDir, { recursive: true });
     writeFileSync(join(litDir, 'config.local.yaml'), 'hooks:\n  context_monitor: false\n');
     const { stdout } = runHook({ usedTokens: 150_000, cwd: workDir });

@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url';
 const __guardrailDir = dirname(fileURLToPath(import.meta.url));
 
 export function guardrail(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   const o = c.outputDir;
   return [
     {
       path: `${a}/hooks/guardrail.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED Guardrail — UserPromptSubmit hook
+# Cadenz Guardrail — UserPromptSubmit hook
 # Injects pipeline coherence warnings into Claude's context.
 # Does NOT block — warns and asks for confirmation.
 #
@@ -35,7 +35,7 @@ json_encode() {
   if command -v jq >/dev/null 2>&1; then
     printf '%s' "\$input" | jq -Rs '.'
   elif command -v node >/dev/null 2>&1; then
-    APED_GUARDRAIL_INPUT="\$input" node -e 'process.stdout.write(JSON.stringify(process.env.APED_GUARDRAIL_INPUT))'
+    CADENZ_GUARDRAIL_INPUT="\$input" node -e 'process.stdout.write(JSON.stringify(process.env.CADENZ_GUARDRAIL_INPUT))'
   else
     # No safe encoder available — emit nothing and let Claude proceed unannotated.
     return 1
@@ -53,7 +53,7 @@ PROMPT=""
 if command -v jq >/dev/null 2>&1; then
   PROMPT=\$(printf '%s' "\$INPUT" | jq -r '.prompt // empty' 2>/dev/null || true)
 elif command -v node >/dev/null 2>&1; then
-  PROMPT=\$(APED_GUARDRAIL_STDIN="\$INPUT" node -e 'try { const o = JSON.parse(process.env.APED_GUARDRAIL_STDIN); process.stdout.write(o.prompt || ""); } catch {}' 2>/dev/null || true)
+  PROMPT=\$(CADENZ_GUARDRAIL_STDIN="\$INPUT" node -e 'try { const o = JSON.parse(process.env.CADENZ_GUARDRAIL_STDIN); process.stdout.write(o.prompt || ""); } catch {}' 2>/dev/null || true)
 else
   PROMPT=\$(printf '%s' "\$INPUT" | grep -o '"prompt":"[^"]*"' | sed 's|"prompt":"||;s|"$||' 2>/dev/null || true)
 fi
@@ -72,13 +72,13 @@ CONFIG_FILE="\$PROJECT_ROOT/${a}/config.yaml"
 if [[ -f "\$PROJECT_ROOT/${a}/scripts/lib-output-path.sh" ]]; then
   # shellcheck disable=SC1091
   source "\$PROJECT_ROOT/${a}/scripts/lib-output-path.sh"
-  OUTPUT_PATH=\$(aped_resolve_output_path "\$PROJECT_ROOT" "${o}")
+  OUTPUT_PATH=\$(cadenz_resolve_output_path "\$PROJECT_ROOT" "${o}")
 else
   OUTPUT_PATH="${o}"
   if [[ -f "\$CONFIG_FILE" ]]; then
-    _aped_op=\$(sed -n 's/^[[:space:]]*output_path:[[:space:]]*//p' "\$CONFIG_FILE" 2>/dev/null | head -n 1 | sed 's/[[:space:]]*#.*\$//' | tr -d "\\"'[:space:]")
-    _aped_op="\${_aped_op%/}"
-    [[ -n "\$_aped_op" ]] && OUTPUT_PATH="\$_aped_op"
+    _cadenz_op=\$(sed -n 's/^[[:space:]]*output_path:[[:space:]]*//p' "\$CONFIG_FILE" 2>/dev/null | head -n 1 | sed 's/[[:space:]]*#.*\$//' | tr -d "\\"'[:space:]")
+    _cadenz_op="\${_cadenz_op%/}"
+    [[ -n "\$_cadenz_op" ]] && OUTPUT_PATH="\$_cadenz_op"
   fi
 fi
 STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
@@ -110,7 +110,7 @@ fi
 #
 # A prompt expresses *command intent* for phase X only when one of these
 # holds:
-#   1. the literal slash command "/aped-X" appears in the prompt
+#   1. the literal slash command "/cadenz-X" appears in the prompt
 #   2. the prompt is a single-word match (e.g. just "review" alone)
 #   3. the prompt is short (< 80 chars) AND starts with an imperative verb
 #      tied to that phase (in the first 40 chars)
@@ -122,7 +122,7 @@ fi
 # Bare keyword match would fire WANTS_REVIEW + WANTS_PRD; intent detection
 # correctly classifies it as conversational and emits no warning.
 #
-# /aped-X slash form is always honoured — that is the unambiguous command.
+# /cadenz-X slash form is always honoured — that is the unambiguous command.
 
 PROMPT_LOWER=\$(printf '%s' "\$PROMPT" | tr '[:upper:]' '[:lower:]')
 PROMPT_LEN=\${#PROMPT}
@@ -139,7 +139,7 @@ PROMPT_SHORT=false
 (( PROMPT_LEN < 80 )) && PROMPT_SHORT=true
 
 # Conversational connectors — FR + EN. If any appears, bare keywords are
-# treated as nominal mentions, not commands. /aped-X slashes still fire.
+# treated as nominal mentions, not commands. /cadenz-X slashes still fire.
 CONVERSATIONAL=false
 case "\$PROMPT_LOWER" in
   *'par rapport'*|*'à propos'*|*'a propos'*|*'concernant'*\
@@ -165,7 +165,7 @@ head_starts_with_any() {
 # Helper: is the (whitespace-trimmed) prompt one of these single tokens,
 # optionally with a trailing terminator? A trailing "?" disqualifies — a
 # question is never a command intent ("prd?" is "where's the prd?", not
-# "run /aped-prd").
+# "run /cadenz-prd").
 trimmed_equals_any() {
   local word
   case "\$PROMPT_TRIMMED" in *'?') return 1 ;; esac
@@ -179,7 +179,7 @@ trimmed_equals_any() {
 # Helper: does the prompt contain the literal slash command?
 has_slash() {
   case "\$PROMPT_LOWER" in
-    *"/aped-\$1"*) return 0 ;;
+    *"/cadenz-\$1"*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -192,7 +192,7 @@ WANTS_REVIEW=false
 WANTS_QUICK=false
 WANTS_CODE=false
 
-# /aped-X slash always wins — explicit command, no ambiguity.
+# /cadenz-X slash always wins — explicit command, no ambiguity.
 has_slash analyze && WANTS_ANALYZE=true
 has_slash prd     && WANTS_PRD=true
 has_slash epics   && WANTS_EPICS=true
@@ -264,7 +264,7 @@ fi
 # ── Rules ──────────────────────────────────────────────────────────────────
 WARNINGS=""
 
-# Rule 0: /aped-quick bypasses pipeline checks entirely.
+# Rule 0: /cadenz-quick bypasses pipeline checks entirely.
 if [[ "\$WANTS_QUICK" == "true" ]]; then
   exit 0
 fi
@@ -273,43 +273,43 @@ fi
 if [[ "\$WANTS_CODE" == "true" || "\$WANTS_DEV" == "true" ]] && [[ "\$IN_SPRINT" == "false" ]]; then
   if [[ "\$HAS_EPICS" == "false" ]]; then
     WARNINGS="\$WARNINGS
-SKIP_DETECTED: Attempting dev/code without epics. Current phase: \$CURRENT_PHASE. Run aped-analyze, aped-prd, aped-epics first."
+SKIP_DETECTED: Attempting dev/code without epics. Current phase: \$CURRENT_PHASE. Run cadenz-analyze, cadenz-prd, cadenz-epics first."
   elif [[ "\$HAS_PRD" == "false" ]]; then
     WARNINGS="\$WARNINGS
-SKIP_DETECTED: Attempting dev/code without PRD. Current phase: \$CURRENT_PHASE. Run aped-analyze, aped-prd first."
+SKIP_DETECTED: Attempting dev/code without PRD. Current phase: \$CURRENT_PHASE. Run cadenz-analyze, cadenz-prd first."
   fi
 fi
 
 # Rule 2: PRD without brief
 if [[ "\$WANTS_PRD" == "true" ]] && [[ "\$HAS_BRIEF" == "false" ]] && [[ "\$CURRENT_PHASE" != "prd" ]]; then
   WARNINGS="\$WARNINGS
-MISSING_ARTIFACT: No product brief found. Run aped-analyze first."
+MISSING_ARTIFACT: No product brief found. Run cadenz-analyze first."
 fi
 
 # Rule 3: Epics without PRD
 if [[ "\$WANTS_EPICS" == "true" ]] && [[ "\$HAS_PRD" == "false" ]]; then
   WARNINGS="\$WARNINGS
-MISSING_ARTIFACT: No PRD found. Run aped-prd first."
+MISSING_ARTIFACT: No PRD found. Run cadenz-prd first."
 fi
 
 # Rule 4: Review without a story in review status
 if [[ "\$WANTS_REVIEW" == "true" ]] && [[ "\$HAS_STORY_IN_REVIEW" == "false" ]]; then
   WARNINGS="\$WARNINGS
-PREMATURE_REVIEW: No story in review status. Run aped-dev first."
+PREMATURE_REVIEW: No story in review status. Run cadenz-dev first."
 fi
 
 # Rule 5: Modifying upstream during sprint
 if [[ "\$IN_SPRINT" == "true" ]]; then
   if [[ "\$WANTS_PRD" == "true" || "\$WANTS_ANALYZE" == "true" ]]; then
     WARNINGS="\$WARNINGS
-SCOPE_CHANGE: Sprint is active. Modifying PRD/brief invalidates epics and stories. Use aped-course instead."
+SCOPE_CHANGE: Sprint is active. Modifying PRD/brief invalidates epics and stories. Use cadenz-course instead."
   fi
 fi
 
 # Rule 6: dev without entering sprint
 if [[ "\$WANTS_DEV" == "true" ]] && [[ "\$IN_SPRINT" == "false" ]] && [[ "\$HAS_EPICS" == "true" ]]; then
   WARNINGS="\$WARNINGS
-PHASE_SKIP: Epics exist but sprint not started. Run aped-epics to finalize and enter sprint phase."
+PHASE_SKIP: Epics exist but sprint not started. Run cadenz-epics to finalize and enter sprint phase."
 fi
 
 # No warnings → allow silently.
@@ -318,7 +318,7 @@ if [[ -z "\$WARNINGS" ]]; then
 fi
 
 # ── Build + emit context ──────────────────────────────────────────────────
-CONTEXT="[APED GUARDRAIL] Pipeline coherence check. Current phase: \$CURRENT_PHASE | Artifacts: brief=\$HAS_BRIEF, prd=\$HAS_PRD, epics=\$HAS_EPICS
+CONTEXT="[Cadenz GUARDRAIL] Pipeline coherence check. Current phase: \$CURRENT_PHASE | Artifacts: brief=\$HAS_BRIEF, prd=\$HAS_PRD, epics=\$HAS_EPICS
 Warnings:\$WARNINGS"
 
 if [[ "\$COMM_LANG" == "french" ]]; then
@@ -337,9 +337,9 @@ printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalCon
       path: `${a}/hooks/upstream-lock.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED Upstream Lock — PreToolUse hook
+# Cadenz Upstream Lock — PreToolUse hook
 # Denies Write/Edit on upstream docs (PRD, architecture, UX, product-brief)
-# while any story is "in-progress" in state.yaml. Exception: aped-course
+# while any story is "in-progress" in state.yaml. Exception: cadenz-course
 # sets \`scope_change_active: true\` in state.yaml to unlock temporarily.
 #
 # stdin:  JSON with tool_name + tool_input.file_path
@@ -357,8 +357,8 @@ if command -v jq >/dev/null 2>&1; then
   TOOL_NAME=\$(printf '%s' "\$INPUT" | jq -r '.tool_name // empty' 2>/dev/null || true)
   FILE_PATH=\$(printf '%s' "\$INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null || true)
 elif command -v node >/dev/null 2>&1; then
-  TOOL_NAME=\$(APED_I="\$INPUT" node -e 'try{const o=JSON.parse(process.env.APED_I);process.stdout.write(o.tool_name||"")}catch{}' 2>/dev/null || true)
-  FILE_PATH=\$(APED_I="\$INPUT" node -e 'try{const o=JSON.parse(process.env.APED_I);process.stdout.write((o.tool_input&&o.tool_input.file_path)||"")}catch{}' 2>/dev/null || true)
+  TOOL_NAME=\$(CADENZ_I="\$INPUT" node -e 'try{const o=JSON.parse(process.env.CADENZ_I);process.stdout.write(o.tool_name||"")}catch{}' 2>/dev/null || true)
+  FILE_PATH=\$(CADENZ_I="\$INPUT" node -e 'try{const o=JSON.parse(process.env.CADENZ_I);process.stdout.write((o.tool_input&&o.tool_input.file_path)||"")}catch{}' 2>/dev/null || true)
 else
   exit 0
 fi
@@ -378,13 +378,13 @@ fi
 if [[ -f "\$PROJECT_ROOT/${a}/scripts/lib-output-path.sh" ]]; then
   # shellcheck disable=SC1091
   source "\$PROJECT_ROOT/${a}/scripts/lib-output-path.sh"
-  OUTPUT_PATH=\$(aped_resolve_output_path "\$PROJECT_ROOT" "${o}")
+  OUTPUT_PATH=\$(cadenz_resolve_output_path "\$PROJECT_ROOT" "${o}")
 else
   OUTPUT_PATH="${o}"
   if [[ -f "\$PROJECT_ROOT/${a}/config.yaml" ]]; then
-    _aped_op=\$(sed -n 's/^[[:space:]]*output_path:[[:space:]]*//p' "\$PROJECT_ROOT/${a}/config.yaml" 2>/dev/null | head -n 1 | sed 's/[[:space:]]*#.*\$//' | tr -d "\\"'[:space:]")
-    _aped_op="\${_aped_op%/}"
-    [[ -n "\$_aped_op" ]] && OUTPUT_PATH="\$_aped_op"
+    _cadenz_op=\$(sed -n 's/^[[:space:]]*output_path:[[:space:]]*//p' "\$PROJECT_ROOT/${a}/config.yaml" 2>/dev/null | head -n 1 | sed 's/[[:space:]]*#.*\$//' | tr -d "\\"'[:space:]")
+    _cadenz_op="\${_cadenz_op%/}"
+    [[ -n "\$_cadenz_op" ]] && OUTPUT_PATH="\$_cadenz_op"
   fi
 fi
 STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
@@ -412,7 +412,7 @@ esac
 
 # Any story under sprint.stories in-progress?
 # Scope strictly to sprint.stories (ignore comment lines and pipeline.phases.*
-# so fresh scaffolds and in-progress phases like aped-arch never self-lock).
+# so fresh scaffolds and in-progress phases like cadenz-arch never self-lock).
 HAS_STORY_IN_PROGRESS=false
 if command -v yq >/dev/null 2>&1; then
   IN_PROG_COUNT=\$(yq eval '[.sprint.stories // {} | to_entries[] | select(.value.status == "in-progress")] | length' "\$STATE_FILE" 2>/dev/null || echo "0")
@@ -442,7 +442,7 @@ if [[ "\$HAS_STORY_IN_PROGRESS" != "true" ]]; then
   exit 0
 fi
 
-# aped-course unlocked writes? (ignore comment lines)
+# cadenz-course unlocked writes? (ignore comment lines)
 if grep -v '^[[:space:]]*#' "\$STATE_FILE" 2>/dev/null | grep -q 'scope_change_active:[[:space:]]*true'; then
   exit 0
 fi
@@ -452,12 +452,12 @@ REASON="Upstream doc write blocked.
 
 Stories are in-progress (see \${STATE_FILE#\$PROJECT_ROOT/}) and modifying \${ABS_PATH#\$PROJECT_ROOT/} now would invalidate epic-context caches and confuse running worktrees.
 
-Run aped-course to go through the coordinated scope-change workflow: it notifies active worktrees via ticket comments, then unlocks upstream writes for the duration of the change."
+Run cadenz-course to go through the coordinated scope-change workflow: it notifies active worktrees via ticket comments, then unlocks upstream writes for the duration of the change."
 
 if command -v jq >/dev/null 2>&1; then
   REASON_ENC=\$(printf '%s' "\$REASON" | jq -Rs '.')
 elif command -v node >/dev/null 2>&1; then
-  REASON_ENC=\$(APED_R="\$REASON" node -e 'process.stdout.write(JSON.stringify(process.env.APED_R))')
+  REASON_ENC=\$(CADENZ_R="\$REASON" node -e 'process.stdout.write(JSON.stringify(process.env.CADENZ_R))')
 else
   # No safe encoder — fall through without blocking.
   exit 0
@@ -471,7 +471,7 @@ exit 0
       path: `${a}/hooks/safe-bash.js`,
       executable: true,
       content: readFileSync(join(__guardrailDir, 'hooks/safe-bash.js'), 'utf-8')
-        .split('{{APED_DIR}}').join(a)
+        .split('{{CADENZ_DIR}}').join(a)
         .split('{{OUTPUT_DIR}}').join(o),
     },
     {
@@ -520,7 +520,7 @@ exit 0
       "Bash(git log:*)",
       "Bash(git branch:*)",
       "Bash(git rev-parse:*)",
-      "Bash(node ${a}/scripts/aped-rt.mjs:*)",
+      "Bash(node ${a}/scripts/cadenz-rt.mjs:*)",
       "Bash(bash ${a}/scripts/check-enabled.sh:*)",
       "Bash(npm test:*)",
       "Bash(npm run:*)",

@@ -17,10 +17,10 @@ function runHook(payload: any, projectDir: any) {
 }
 
 function makeWorktreeProject() {
-  const dir = mkdtempSync(join(tmpdir(), 'aped-wts-project-'));
+  const dir = mkdtempSync(join(tmpdir(), 'cadenz-wts-project-'));
   // Plant the WORKTREE marker the hook looks for.
-  mkdirSync(join(dir, '.aped'));
-  writeFileSync(join(dir, '.aped', 'WORKTREE'), 'story_key: 1-1-init\nticket: ABC-1\n');
+  mkdirSync(join(dir, '.cadenz'));
+  writeFileSync(join(dir, '.cadenz', 'WORKTREE'), 'story_key: 1-1-init\nticket: ABC-1\n');
   return dir;
 }
 
@@ -45,7 +45,7 @@ describe('worktree-scope hook (4.7.0 — P4)', () => {
   });
 
   it('exits silently when no WORKTREE marker is present (not in worktree mode)', () => {
-    const project = mkdtempSync(join(tmpdir(), 'aped-wts-no-marker-'));
+    const project = mkdtempSync(join(tmpdir(), 'cadenz-wts-no-marker-'));
     writeFileSync(join(project, 'foo.ts'), 'export const x = 1;\n');
     try {
       const result = runHook(
@@ -77,7 +77,7 @@ describe('worktree-scope hook (4.7.0 — P4)', () => {
   });
 
   it('emits an advisory when the target resolves outside the worktree via a symlink', () => {
-    const root = mkdtempSync(join(tmpdir(), 'aped-wts-outside-'));
+    const root = mkdtempSync(join(tmpdir(), 'cadenz-wts-outside-'));
     const project = makeWorktreeProject();
     const outsideFile = join(root, 'leaked.ts');
     writeFileSync(outsideFile, 'export const x = 1;\n');
@@ -102,7 +102,7 @@ describe('worktree-scope hook (4.7.0 — P4)', () => {
   });
 
   it('emits an advisory when the target is an absolute path outside the worktree', () => {
-    const root = mkdtempSync(join(tmpdir(), 'aped-wts-abs-'));
+    const root = mkdtempSync(join(tmpdir(), 'cadenz-wts-abs-'));
     const project = makeWorktreeProject();
     const outsideFile = join(root, 'leaked.ts');
     writeFileSync(outsideFile, 'export const x = 1;\n');

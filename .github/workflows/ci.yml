@@ -44,13 +44,13 @@ jobs:
         run: |
           node -e "
             import('./src/templates/guardrail.js').then(m => {
-              const files = m.guardrail({ apedDir: '.aped', outputDir: 'docs/aped' });
+              const files = m.guardrail({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
               process.stdout.write(files[0].content);
             });
-          " > /tmp/aped-guardrail.sh
-          bash -n /tmp/aped-guardrail.sh
-          chmod +x /tmp/aped-guardrail.sh
-          echo '{"prompt":"test prompt"}' | bash /tmp/aped-guardrail.sh | node -e '
+          " > /tmp/cadenz-guardrail.sh
+          bash -n /tmp/cadenz-guardrail.sh
+          chmod +x /tmp/cadenz-guardrail.sh
+          echo '{"prompt":"test prompt"}' | bash /tmp/cadenz-guardrail.sh | node -e '
             let d=""; process.stdin.on("data", c => d += c);
             process.stdin.on("end", () => {
               if (d.trim()) JSON.parse(d);

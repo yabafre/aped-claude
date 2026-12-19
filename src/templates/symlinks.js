@@ -1,24 +1,24 @@
-// Cross-tool skill symlink targets. Each APED skill lives canonically under
-// .aped/aped-*/ and gets linked into tool-specific discovery paths so every
+// Cross-tool skill symlink targets. Each Cadenz skill lives canonically under
+// .cadenz/cadenz-*/ and gets linked into tool-specific discovery paths so every
 // tool (Claude Code, OpenCode, Codex, agents.md readers) can reach the same
 // file:
 //
-//   .claude/skills/aped-*      → ../../.aped/aped-*   (Claude Code)
-//   .opencode/skills/aped-*    → ../../.aped/aped-*   (OpenCode)
-//   .agents/skills/aped-*      → ../../.aped/aped-*   (Codex CLI + agents.md)
+//   .claude/skills/cadenz-*      → ../../.cadenz/cadenz-*   (Claude Code)
+//   .opencode/skills/cadenz-*    → ../../.cadenz/cadenz-*   (OpenCode)
+//   .agents/skills/cadenz-*      → ../../.cadenz/cadenz-*   (Codex CLI + agents.md)
 //
 // Codex reads project skills from .agents/skills/<name>/SKILL.md — NOT from
 // .codex/skills/ (authority: the OpenAI migrate-to-codex converter, whose
 // CODEX_SKILLS_ROOT is .agents/skills/). So BOTH the `.codex` and `.agents`
 // markers map to the `.agents/skills` target. `.codex/` itself holds Codex
 // *config* (config.toml / hooks.json / AGENTS.md) — written by
-// src/codex-manager.js, not here. Pre-6.14.0 APED wrongly symlinked skills
+// src/codex-manager.js, not here. Pre-6.14.0 Cadenz wrongly symlinked skills
 // into .codex/skills/, where Codex never looked; that path now lives only in
-// TARGET_CATALOG (cleanup-only) so `--fresh` / `aped-method symlink` tidy the
+// TARGET_CATALOG (cleanup-only) so `--fresh` / `cadenz symlink` tidy the
 // orphan links.
 //
-// Claude Code reaches APED skills via .claude/skills/aped-*/SKILL.md — the
-// 3.x slash-command stubs (.claude/commands/aped-*.md) were retired in
+// Claude Code reaches Cadenz skills via .claude/skills/cadenz-*/SKILL.md — the
+// 3.x slash-command stubs (.claude/commands/cadenz-*.md) were retired in
 // 4.0.0. The 3.7.5 duplicate-registration concern is gone with them.
 //
 // TARGET_CATALOG is the historical superset used by `--fresh` and the
@@ -40,8 +40,8 @@ import { skills } from './skills.js';
 // The set we auto-detect against. Every entry is an object so we can
 // expand later with auxiliary-path hints without breaking config shape.
 // `.claude/skills` returned to active duty in 4.0.0 once the legacy
-// `.claude/commands/aped-*.md` stubs were retired — without those stubs
-// there is no risk of double-registration, so Claude Code now reads APED
+// `.claude/commands/cadenz-*.md` stubs were retired — without those stubs
+// there is no risk of double-registration, so Claude Code now reads Cadenz
 // skills through the standard `.claude/skills/<name>/SKILL.md` discovery.
 // The scaffold runner ensures `.claude/` exists before the symlink pass
 // so a fresh project still gets links on first install.
@@ -55,9 +55,9 @@ const AUTO_DETECT_TARGETS = [
   { marker: '.codex',    skillsPath: '.agents/skills'   },
 ];
 
-// All skill-symlink locations APED has ever written to. Used by cleanup
+// All skill-symlink locations Cadenz has ever written to. Used by cleanup
 // paths (`--fresh`, the `symlink` subcommand) so that leftover symlinks
-// from older APED versions get tidied up automatically. Never used
+// from older Cadenz versions get tidied up automatically. Never used
 // directly for writes.
 export const TARGET_CATALOG = [
   '.claude/skills',
@@ -98,8 +98,8 @@ export function buildSkillSymlinkEntries(c) {
       entries.push({
         type: useCopy ? 'copy-dir' : 'symlink',
         path: `${targetBase}/${name}`,
-        target: `${upPrefix}${c.apedDir}/${name}`,
-        source: `${c.apedDir}/${name}`,
+        target: `${upPrefix}${c.cadenzDir}/${name}`,
+        source: `${c.cadenzDir}/${name}`,
       });
     }
   }
@@ -127,7 +127,7 @@ function resolveTargets(c) {
 }
 
 export function deriveSkillNames(c) {
-  const pattern = new RegExp(`^${escapeRegex(c.apedDir)}/(aped-[a-z0-9-]+)/SKILL\\.md$`);
+  const pattern = new RegExp(`^${escapeRegex(c.cadenzDir)}/(cadenz-[a-z0-9-]+)/SKILL\\.md$`);
   return skills(c)
     .map((t) => {
       const m = t.path.match(pattern);

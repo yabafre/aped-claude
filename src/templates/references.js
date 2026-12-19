@@ -30,66 +30,66 @@ function loadDataFile(name) {
 }
 
 export function references(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   const ts = c.ticketSystem ?? 'none';
   const gp = c.gitProvider ?? 'github';
   return [
     {
-      path: `${a}/aped-analyze/references/research-prompts.md`,
+      path: `${a}/cadenz-analyze/references/research-prompts.md`,
       content: RESEARCH_PROMPTS,
     },
     {
-      path: `${a}/aped-prd/references/fr-rules.md`,
+      path: `${a}/cadenz-prd/references/fr-rules.md`,
       content: FR_RULES,
     },
     {
-      path: `${a}/aped-prd/references/domain-complexity.csv`,
+      path: `${a}/cadenz-prd/references/domain-complexity.csv`,
       content: loadCSV('domain-complexity.csv'),
     },
     {
-      path: `${a}/aped-prd/references/project-types.csv`,
+      path: `${a}/cadenz-prd/references/project-types.csv`,
       content: loadCSV('project-types.csv'),
     },
     {
-      path: `${a}/aped-epics/references/epic-rules.md`,
+      path: `${a}/cadenz-epics/references/epic-rules.md`,
       content: EPIC_RULES,
     },
     {
-      path: `${a}/aped-dev/references/tdd-engine.md`,
+      path: `${a}/cadenz-dev/references/tdd-engine.md`,
       content: TDD_ENGINE,
     },
     {
-      path: `${a}/aped-review/references/review-criteria.md`,
+      path: `${a}/cadenz-review/references/review-criteria.md`,
       content: REVIEW_CRITERIA,
     },
     {
-      path: `${a}/aped-ux/references/ux-patterns.md`,
+      path: `${a}/cadenz-ux/references/ux-patterns.md`,
       content: UX_PATTERNS,
     },
     {
-      path: `${a}/aped-status/references/status-format.md`,
+      path: `${a}/cadenz-status/references/status-format.md`,
       content: STATUS_FORMAT,
     },
     {
-      path: `${a}/aped-course/references/scope-change-guide.md`,
+      path: `${a}/cadenz-course/references/scope-change-guide.md`,
       content: SCOPE_CHANGE_GUIDE,
     },
     {
-      path: `${a}/aped-context/references/analysis-checklist.md`,
+      path: `${a}/cadenz-context/references/analysis-checklist.md`,
       content: ANALYSIS_CHECKLIST,
     },
     {
-      path: `${a}/aped-qa/references/test-patterns.md`,
+      path: `${a}/cadenz-qa/references/test-patterns.md`,
       content: TEST_PATTERNS,
     },
     {
-      path: `${a}/aped-dev/references/ticket-git-workflow.md`,
+      path: `${a}/cadenz-dev/references/ticket-git-workflow.md`,
       content: buildTicketGitWorkflow(ts, gp),
     },
     // 6.2.0 — JSON Schema for state.yaml (draft 2019-09). Read by
     // validate-state.sh via `npx -y ajv-cli@^5`; WARN-only on any mismatch.
     // Shipping the schema in-tree (not via npm dependency) keeps
-    // `aped-method` itself dependency-free. Both v3 and v4 ship: a scaffold
+    // `cadenz` itself dependency-free. Both v3 and v4 ship: a scaffold
     // mid-migration (or a hand-pinned project) may still carry either
     // schema_version, and validate-state.sh selects the matching file by
     // `.schema_version`. The v4 schema was authored in 6.7.5 (alongside the
@@ -467,7 +467,7 @@ backlog -> ready-for-dev -> in-progress -> review -> done
 
 When a story returns from review with \`[AI-Review]\` items:
 
-1. Story status will be \`in-progress\` (set by aped-review)
+1. Story status will be \`in-progress\` (set by cadenz-review)
 2. Look for items formatted as: \`[AI-Review][Severity] Description [file:line]\`
 3. Address ALL \`[AI-Review]\` items BEFORE continuing with regular tasks
 4. For each item:
@@ -936,11 +936,11 @@ Epic 1: {{title}}  [████████░░] 80% (4/5 stories)
 
 | Current State | Suggestion |
 |---------------|------------|
-| Stories ready-for-dev | "Run aped-dev to implement next story" |
-| Stories in review | "Run aped-review to review completed story" |
-| All stories done | "Pipeline complete! Run aped-qa for E2E tests" |
+| Stories ready-for-dev | "Run cadenz-dev to implement next story" |
+| Stories in review | "Run cadenz-review to review completed story" |
+| All stories done | "Pipeline complete! Run cadenz-qa for E2E tests" |
 | Blockers found | Describe each blocker and resolution path |
-| No state file | "Run aped-analyze to start the pipeline" |
+| No state file | "Run cadenz-analyze to start the pipeline" |
 `;
 
 const SCOPE_CHANGE_GUIDE = `# Scope Change Management Guide
@@ -1217,7 +1217,7 @@ type({ticket-id}): short description
 | docs | Documentation changes |
 | chore | Build, config, tooling changes |
 
-**Writing discipline.** Read \`{{APED_DIR}}/aped-skills/writing-discipline.md\` before drafting commits, PR titles/bodies, code comments, review reports, or ticket comments. Iron Law: short, sharp, slightly human; the diff proves the work, prose adds the *why*. No file lists, no test counts, no boundary checkboxes, no "you're absolutely right" preambles.
+**Writing discipline.** Read \`{{CADENZ_DIR}}/cadenz-skills/writing-discipline.md\` before drafting commits, PR titles/bodies, code comments, review reports, or ticket comments. Iron Law: short, sharp, slightly human; the diff proves the work, prose adds the *why*. No file lists, no test counts, no boundary checkboxes, no "you're absolutely right" preambles.
 
 ---
 

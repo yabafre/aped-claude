@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Lint bash scripts for the §5.1 fragility patterns that have caused
-# production bugs in aped-claude (4.7.5, 4.10.0, 4.11.0, 4.13.0).
+# production bugs in cadenz-claude (4.7.5, 4.10.0, 4.11.0, 4.13.0).
 #
 # Scope:
-#   1. Workspace shell scripts under packages/create-aped/scripts/
+#   1. Workspace shell scripts under packages/cadenz/scripts/
 #   2. Scaffolded hook script (templates/hooks/*.sh)
 #   3. CI scripts under .github/scripts/
 #   4. ALL scaffolded scripts embedded as strings in src/templates/scripts.js
@@ -11,7 +11,7 @@
 #
 # Group 4 was previously uncovered — exactly the surface where the cited
 # regressions originated. Linting the embedded strings catches discipline
-# violations BEFORE they ship to user projects via npx aped-method.
+# violations BEFORE they ship to user projects via npx cadenz.
 #
 # Exit 0 = clean. Exit 1 = violations found.
 set -euo pipefail
@@ -60,7 +60,7 @@ for f in "$SCRIPT_DIR"/.github/scripts/*.sh; do
 done
 
 # ── 4. Scaffolded scripts (embedded in src/templates/scripts.js) ─────────
-TMP_SCAFFOLD=$(mktemp -d -t aped-lint-scaffold.XXXXXX 2>/dev/null || mktemp -d "${TMPDIR:-/tmp}/aped-lint-scaffold.XXXXXX")
+TMP_SCAFFOLD=$(mktemp -d -t cadenz-lint-scaffold.XXXXXX 2>/dev/null || mktemp -d "${TMPDIR:-/tmp}/cadenz-lint-scaffold.XXXXXX")
 # shellcheck disable=SC2064
 trap "rm -rf '$TMP_SCAFFOLD' 2>/dev/null || true" EXIT INT TERM
 
@@ -68,7 +68,7 @@ if ! node --input-type=module -e "
   import { scripts } from '$SCRIPT_DIR/src/templates/scripts.js';
   import { mkdirSync, writeFileSync } from 'node:fs';
   import { dirname, join } from 'node:path';
-  const list = scripts({ apedDir: '.aped', outputDir: 'docs/aped' });
+  const list = scripts({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
   let written = 0;
   for (const entry of list) {
     if (!entry || typeof entry.path !== 'string' || !entry.path.endsWith('.sh')) continue;

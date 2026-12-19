@@ -1,15 +1,15 @@
-# Discovery Pattern — cadenz / APED skill input loading
+# Discovery Pattern — cadenz / Cadenz skill input loading
 
-**Audience:** `cadenz` (APED) skill authors editing files under `src/templates/skills/`.
+**Audience:** `cadenz` (Cadenz) skill authors editing files under `src/templates/skills/`.
 **Status:** Canonical pattern across all **45 skills**. Copy-paste when creating or refactoring any pipeline-phase skill.
-**Related decisions:** `project_aped_doc_consumption` memory (2026-04-25 — drop inter-phase gates, adopt BMAD-style consume-everything-found).
+**Related decisions:** `project_cadenz_doc_consumption` memory (2026-04-25 — drop inter-phase gates, adopt BMAD-style consume-everything-found).
 **Last updated:** v7.0.1.
 
-> **Layout (v6.0.0+ / v7.0.0+).** Every skill is a directory (`aped-X/SKILL.md` + optional `workflow.md` + `steps/step-NN-*.md`). For phase skills with full BMAD decomposition, the discovery pattern lives in `aped-X/steps/step-NN-input-discovery.md` (typically step 02). For skills that ship `SKILL.md` only, it remains the first runtime section of `SKILL.md` as documented below. In v7.0.0+, `.aped/scripts/aped-rt.mjs render-skill` also supports JIT dead-branch elimination and 5-layer `.aped/custom/*.toml` overlay injection on top of any skill body.
+> **Layout (v6.0.0+ / v7.0.0+).** Every skill is a directory (`cadenz-X/SKILL.md` + optional `workflow.md` + `steps/step-NN-*.md`). For phase skills with full BMAD decomposition, the discovery pattern lives in `cadenz-X/steps/step-NN-input-discovery.md` (typically step 02). For skills that ship `SKILL.md` only, it remains the first runtime section of `SKILL.md` as documented below. In v7.0.0+, `.cadenz/scripts/cadenz-rt.mjs render-skill` also supports JIT dead-branch elimination and 5-layer `.cadenz/custom/*.toml` overlay injection on top of any skill body.
 
 ## Step I/O contract frontmatter (v6.0.0+)
 
-Every step file under `aped-X/steps/` carries a typed frontmatter that declares what it reads and writes. Inspired by [Anthropic's "code execution with MCP"](https://www.anthropic.com/engineering/code-execution-with-mcp) (typed tools as first-class citizens). Schema:
+Every step file under `cadenz-X/steps/` carries a typed frontmatter that declares what it reads and writes. Inspired by [Anthropic's "code execution with MCP"](https://www.anthropic.com/engineering/code-execution-with-mcp) (typed tools as first-class citizens). Schema:
 
 ```yaml
 ---
@@ -26,14 +26,14 @@ mutates_state: <bool> # whether state.yaml is rewritten
 
 | Prefix | Meaning |
 |---|---|
-| `{{OUTPUT_DIR}}/...` | File path under `docs/aped/` (the user's output dir). |
-| `{{APED_DIR}}/...` | File path under `.aped/` (the engine dir). |
+| `{{OUTPUT_DIR}}/...` | File path under `docs/cadenz/` (the user's output dir). |
+| `{{CADENZ_DIR}}/...` | File path under `.cadenz/` (the engine dir). |
 | `state.yaml#path.to.key` | YAML dot-path inside `state.yaml`. |
 | `config.yaml#key` | Top-level key inside `config.yaml`. |
 | `git/HEAD`, `git/branches/<pat>`, `git/commits`, `git/diff`, `git/log` | Git operations. |
 | `tasks` | TaskCreate dispatch. |
 | `subagent/<name>` | Agent dispatch (e.g. `subagent/eva`, `subagent/spec-reviewer`). |
-| `mcp/<server>.<tool>` | MCP tool call (e.g. `mcp/aped-state.advance`). |
+| `mcp/<server>.<tool>` | MCP tool call (e.g. `mcp/cadenz-state.advance`). |
 | `ticket/{provider}` | Provider-routed ticket fetch/write. |
 | `pr/{provider}` | PR creation/comment. |
 | `src/**`, `tests/**`, `docs/**` | Project-tree globs. |
@@ -46,15 +46,15 @@ The `tests/step-io-contract-lint.test.js` file enforces this on every step file 
 2. **Cross-step audit** — future tooling can verify step N's outputs match step N+1's inputs (e.g. step-05 declares `writes: state.yaml#pipeline.phases.X` → step-06 must declare `reads: state.yaml#pipeline.phases.X`).
 3. **MCP-server target** — once contracts are typed and stable, an MCP server can expose `step.execute(name, inputs)` directly, replacing the prose-loaded execution today (see Anthropic's [managed agents](https://www.anthropic.com/engineering/managed-agents) thesis: "be opinionated about interfaces, unopinionated about implementations").
 
-> **Typed alternative (v4.20.0+):** Skills can call the `aped_context.load(phase)` MCP tool instead of the manual Read chain described below. The MCP tool performs the same glob-discover-load sequence and returns typed results. The manual pattern remains the reference for understanding the logic and for skills that cannot use MCP tools.
+> **Typed alternative (v4.20.0+):** Skills can call the `cadenz_context.load(phase)` MCP tool instead of the manual Read chain described below. The MCP tool performs the same glob-discover-load sequence and returns typed results. The manual pattern remains the reference for understanding the logic and for skills that cannot use MCP tools.
 
 ## Why this pattern exists
 
-Older APED skills loaded upstream artefacts via `state.yaml` paths (e.g. `pipeline.phases.analyze.output`). That coupling had three problems:
+Older Cadenz skills loaded upstream artefacts via `state.yaml` paths (e.g. `pipeline.phases.analyze.output`). That coupling had three problems:
 
-1. **Brittle** — if the user produced an artefact outside the state-tracked flow (e.g. ran `aped-context` standalone, or hand-edited `docs/aped/context.md`), downstream skills never saw it.
-2. **Fork-prone** — `aped-analyze` and `aped-context` advertised themselves as mutually exclusive entry points ("not for greenfield — use X"), forcing users to pick a lane up front instead of letting tooling adapt.
-3. **Latent bugs** — at least two skills (`aped-arch`, `aped-ux`) referenced upstream documents in their prose without ever loading them at runtime, relying on the model having the right artefacts in conversation context by accident.
+1. **Brittle** — if the user produced an artefact outside the state-tracked flow (e.g. ran `cadenz-context` standalone, or hand-edited `docs/cadenz/context.md`), downstream skills never saw it.
+2. **Fork-prone** — `cadenz-analyze` and `cadenz-context` advertised themselves as mutually exclusive entry points ("not for greenfield — use X"), forcing users to pick a lane up front instead of letting tooling adapt.
+3. **Latent bugs** — at least two skills (`cadenz-arch`, `cadenz-ux`) referenced upstream documents in their prose without ever loading them at runtime, relying on the model having the right artefacts in conversation context by accident.
 
 The pattern below mirrors how BMAD handles input discovery in its `step-01-init.md` files: glob → confirm → load all → bias the rest of the workflow. Each downstream skill consumes whatever exists, hard-stops on missing required prereqs, and reports brownfield/greenfield mode based on what it found rather than what the user declared.
 
@@ -66,7 +66,7 @@ Insert as the **first runtime section** of the skill, before the existing `## Se
 ---
 frontmatter
   allowed-paths:            <-- REQUIRED since v5.0.0 (see below)
-    - docs/aped/**
+    - docs/cadenz/**
     - ...
 ---
 # Skill title
@@ -79,7 +79,7 @@ frontmatter
 ...
 ```
 
-> **`allowed-paths` (v5.0.0+):** Every skill must declare an `allowed-paths` list in its frontmatter. List the directories the skill needs to read during discovery (e.g. `docs/aped/**`, `src/**`). The runtime rejects file access outside these paths. When adding a new skill, set `allowed-paths` to cover your glob list from Input Discovery plus any output directories the skill writes to.
+> **`allowed-paths` (v5.0.0+):** Every skill must declare an `allowed-paths` list in its frontmatter. List the directories the skill needs to read during discovery (e.g. `docs/cadenz/**`, `src/**`). The runtime rejects file access outside these paths. When adding a new skill, set `allowed-paths` to cover your glob list from Input Discovery plus any output directories the skill writes to.
 
 The discovery step replaces the part of the legacy Setup that loaded upstream documents via `state.yaml` paths. State.yaml is still read in Setup for *pipeline status* (e.g. "this phase is already done — redo or skip?"), but **never for artefact paths** anymore — those come from the glob discovery below.
 
@@ -94,7 +94,7 @@ When pasting into a skill file, fill in three things:
 ```markdown
 ## Input Discovery
 
-Before any work, discover and load all upstream APED artefacts that exist.
+Before any work, discover and load all upstream Cadenz artefacts that exist.
 This skill is consume-everything-found: don't ask the user to declare
 greenfield/brownfield, sniff for it.
 
@@ -102,7 +102,7 @@ greenfield/brownfield, sniff for it.
 
 Search these locations in order:
 - `{{OUTPUT_DIR}}/**`
-- `{{APED_DIR}}/**`
+- `{{CADENZ_DIR}}/**`
 - `docs/**` (project root)
 
 Look for these artefacts (✱ = required for this skill, others = optional):
@@ -126,7 +126,7 @@ For each ✱ artefact:
 - If found: continue
 - If missing: HALT with a clear message naming the missing prereq and
   the upstream skill that produces it. Example:
-  > "Architecture requires a PRD to work from. Run `aped-prd` first,
+  > "Architecture requires a PRD to work from. Run `cadenz-prd` first,
   > or provide the PRD file path."
 
 Do NOT auto-generate a missing prereq. Hard-stop is intentional.
@@ -180,33 +180,33 @@ Loaded artefacts inform every subsequent phase of this skill:
 
 ## Customization checklist per pipeline-phase skill
 
-For the ten pipeline-phase skills + the optional `aped-discuss-epic`, the customization is:
+For the ten pipeline-phase skills + the optional `cadenz-discuss-epic`, the customization is:
 
 | Skill                | Globs to keep                              | Required (✱)         | Notes                                              |
 |----------------------|--------------------------------------------|----------------------|----------------------------------------------------|
-| `aped-analyze`       | brief, context, research                   | none                 | Greenfield is fine with nothing; sniff context.md  |
-| `aped-context`       | none — it's the producer                   | none                 | Skip the discovery section. Only fix description.  |
-| `aped-prd`           | brief, context, research                   | brief ✱              | Or none if a more permissive policy is preferred   |
-| `aped-ux`            | brief, context, prd, research              | **prd ✱**            | Fixes the long-standing PRD-not-loaded bug         |
-| `aped-arch`          | brief, context, prd, ux, research          | **prd ✱**            | Adds the missing context.md load                   |
-| `aped-epics`         | brief, context, prd, ux, arch              | prd ✱                | Already partial — harmonise it                     |
-| `aped-discuss-epic`  | prd, arch, epics, epic-context cache, sibling epics' decisions | epic-context cache ✱ | Optional skill (6.9.0+) — runs between epics + story when an epic has cross-cutting decisions to lock. SPIDR axes |
-| `aped-story`         | brief, context, prd, ux, arch, epics, decisions block (6.9.0+) | epics ✱     | Story-level, lighter discovery                     |
-| `aped-dev`           | all of the above + epic-context cache      | story file ✱         | The cache stays; discovery enriches it             |
-| `aped-review`        | all of the above + epic-context cache      | story + arch ✱       | Same shape as `aped-dev`                           |
-| `aped-debug`         | story, lessons, code paths around the bug  | bug repro ✱          | The repro is the load-bearing input                |
+| `cadenz-analyze`       | brief, context, research                   | none                 | Greenfield is fine with nothing; sniff context.md  |
+| `cadenz-context`       | none — it's the producer                   | none                 | Skip the discovery section. Only fix description.  |
+| `cadenz-prd`           | brief, context, research                   | brief ✱              | Or none if a more permissive policy is preferred   |
+| `cadenz-ux`            | brief, context, prd, research              | **prd ✱**            | Fixes the long-standing PRD-not-loaded bug         |
+| `cadenz-arch`          | brief, context, prd, ux, research          | **prd ✱**            | Adds the missing context.md load                   |
+| `cadenz-epics`         | brief, context, prd, ux, arch              | prd ✱                | Already partial — harmonise it                     |
+| `cadenz-discuss-epic`  | prd, arch, epics, epic-context cache, sibling epics' decisions | epic-context cache ✱ | Optional skill (6.9.0+) — runs between epics + story when an epic has cross-cutting decisions to lock. SPIDR axes |
+| `cadenz-story`         | brief, context, prd, ux, arch, epics, decisions block (6.9.0+) | epics ✱     | Story-level, lighter discovery                     |
+| `cadenz-dev`           | all of the above + epic-context cache      | story file ✱         | The cache stays; discovery enriches it             |
+| `cadenz-review`        | all of the above + epic-context cache      | story + arch ✱       | Same shape as `cadenz-dev`                           |
+| `cadenz-debug`         | story, lessons, code paths around the bug  | bug repro ✱          | The repro is the load-bearing input                |
 
 ## What stays the same
 
 - **Intra-skill A/P/C menus and ⏸ HALTs** — these are BMAD-style and remain. The pattern adds a single light `[C]` confirmation at the end of discovery; it does not remove the existing per-section gates inside each skill.
-- **Personas in parallel** (Mary / Derek / Tom in `aped-analyze`; Council in `aped-arch`) — unchanged. The pattern only changes input loading at skill entry, not how phases dispatch agents.
+- **Personas in parallel** (Mary / Derek / Tom in `cadenz-analyze`; Council in `cadenz-arch`) — unchanged. The pattern only changes input loading at skill entry, not how phases dispatch agents.
 - **`state.yaml` for pipeline status** — still read in `## Setup` to detect "this phase is already done" and offer redo/skip. Just no longer used for artefact path lookup. Since v5.2.0, `state-schema.mjs` is the single source of truth for the `state.yaml` shape — skill authors must not invent new state keys without adding them to the schema first.
 
 ## What this pattern does NOT do
 
 - It does not introduce a shared runtime include. Each skill duplicates the customised pattern. This matches how BMAD ships `step-01-init.md` per skill and avoids cross-skill coupling.
-- It does not auto-generate missing prereqs. Hard-stop is intentional — generating a placeholder PRD inside `aped-arch` would hide a real gap and produce architecture grounded in fiction.
-- It does not remove `aped-context` as a command. `aped-context` stays a first-class artefact producer (like `aped-research`); other skills consume its output via discovery.
+- It does not auto-generate missing prereqs. Hard-stop is intentional — generating a placeholder PRD inside `cadenz-arch` would hide a real gap and produce architecture grounded in fiction.
+- It does not remove `cadenz-context` as a command. `cadenz-context` stays a first-class artefact producer (like `cadenz-research`); other skills consume its output via discovery.
 
 ## Completion-gate checklists (v5.5.0+)
 
@@ -216,13 +216,13 @@ When creating a new skill, add a completion gate if the skill body exceeds 250 l
 
 ## Boilerplate authoring (v6.6.0+)
 
-Activation guard + config preamble + language directives are hoisted out of skill bodies and emitted by `scripts/gen-skill-docs.mjs` from `.tmpl` sources. If you're touching a skill that has a `SKILL.md.tmpl` or `workflow.md.tmpl` sibling, edit the `.tmpl` and run `npm run gen:skill-docs` — never edit the generated `.md` directly. The `<!-- AUTO-GENERATED -->` marker after frontmatter is the signal. Four resolvers are available: `{{ACTIVATION_GUARD}}`, `{{CONFIG_PREAMBLE}}` (the 9-line expanded shape), `{{CONFIG_PREAMBLE_INLINE:<artefact>}}` (the compact one-line shape naming the canonical output file), `{{LANGUAGE_DIRECTIVE}}` (the two `✅ YOU MUST speak / write` lines, standalone). Scaffold-time placeholders (`{{APED_DIR}}`, `{{OUTPUT_DIR}}`, `{{CLI_VERSION}}`) pass through untouched. Unknown placeholders fail the build. The freshness test in `tests/gen-skill-docs-freshness.test.js` and `npm run prepublishOnly` both gate against stale committed output.
+Activation guard + config preamble + language directives are hoisted out of skill bodies and emitted by `scripts/gen-skill-docs.mjs` from `.tmpl` sources. If you're touching a skill that has a `SKILL.md.tmpl` or `workflow.md.tmpl` sibling, edit the `.tmpl` and run `npm run gen:skill-docs` — never edit the generated `.md` directly. The `<!-- AUTO-GENERATED -->` marker after frontmatter is the signal. Four resolvers are available: `{{ACTIVATION_GUARD}}`, `{{CONFIG_PREAMBLE}}` (the 9-line expanded shape), `{{CONFIG_PREAMBLE_INLINE:<artefact>}}` (the compact one-line shape naming the canonical output file), `{{LANGUAGE_DIRECTIVE}}` (the two `✅ YOU MUST speak / write` lines, standalone). Scaffold-time placeholders (`{{CADENZ_DIR}}`, `{{OUTPUT_DIR}}`, `{{CLI_VERSION}}`) pass through untouched. Unknown placeholders fail the build. The freshness test in `tests/gen-skill-docs-freshness.test.js` and `npm run prepublishOnly` both gate against stale committed output.
 
 **Single-letter tokens are safe.** The generator matches `{{[A-Z_]{2,}}}` so user-prose example tokens like `{{N}}`, `{{M}}`, `{{K}}` (counts in a "report this many candidates" sentence) pass through untouched. If you ever need a one-character resolver, rename it longer first.
 
 ## Reference implementation already in tree
 
-`aped-from-ticket/SKILL.md` (v6.0.0+ directory layout) already implements a lightweight version of this pattern:
+`cadenz-from-ticket/SKILL.md` (v6.0.0+ directory layout) already implements a lightweight version of this pattern:
 
 ```
 1. PRD — read if it exists. Identify FRs/NFRs that semantically overlap…

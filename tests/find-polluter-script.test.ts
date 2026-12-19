@@ -1,6 +1,6 @@
 // find-polluter.sh — installation contract + smoke run.
 //
-// The bisector is invoked from aped-debug.md when the user has flaky tests.
+// The bisector is invoked from cadenz-debug.md when the user has flaky tests.
 // It was untested before 4.7.6; the install-shape and basic argument parse
 // are locked here. Behavioural bisection logic is exercised via a fixture
 // glob that reliably reproduces a green-on-isolation, red-on-suite pollution.
@@ -11,15 +11,15 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scripts } from '../src/templates/scripts.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 const FIND_POLLUTER = ALL.find((s) => s.path.endsWith('find-polluter.sh'));
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-fpoll-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-fpoll-test-'));
   mkdirSync(join(root, '.git'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
   return root;
 }
 
@@ -44,7 +44,7 @@ describe('find-polluter.sh', () => {
   it('ships in the scripts manifest with executable=true', () => {
     expect(FIND_POLLUTER).toBeDefined();
     expect(FIND_POLLUTER!.executable).toBe(true);
-    expect(FIND_POLLUTER!.path).toBe(`${APED_DIR}/scripts/find-polluter.sh`);
+    expect(FIND_POLLUTER!.path).toBe(`${CADENZ_DIR}/scripts/find-polluter.sh`);
   });
 
   it('content uses the C-compiler-compatible ERROR convention or a clear usage banner', () => {

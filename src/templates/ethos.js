@@ -1,7 +1,7 @@
-// ETHOS.md is the canonical home of APED's Iron Laws (B1 — 6.5.0). Skills
+// ETHOS.md is the canonical home of Cadenz's Iron Laws (B1 — 6.5.0). Skills
 // cite it by section anchor; the verdict + rationale live here only.
-// Scaffolded to `<apedDir>/ETHOS.md` so relative citations `../ETHOS.md#...`
-// from `<apedDir>/aped-X/...` resolve in both the source repo and downstream
+// Scaffolded to `<cadenzDir>/ETHOS.md` so relative citations `../ETHOS.md#...`
+// from `<cadenzDir>/cadenz-X/...` resolve in both the source repo and downstream
 // projects.
 
 import { readFileSync } from 'node:fs';
@@ -13,5 +13,5 @@ const SOURCE = join(__dirname, 'ethos.md');
 
 export function ethos(config) {
   const content = readFileSync(SOURCE, 'utf-8');
-  return [{ path: `${config.apedDir}/ETHOS.md`, content }];
+  return [{ path: `${config.cadenzDir}/ETHOS.md`, content }];
 }

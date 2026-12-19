@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// APED context-monitor — PostToolUse advisory hook (opt-in).
+// Cadenz context-monitor — PostToolUse advisory hook (opt-in).
 //
 // Reads the transcript after each tool use, computes used / limit / remaining
 // from the last assistant turn's usage record (same formula as the statusline:
@@ -15,8 +15,8 @@
 // (WARNING → CRITICAL) bypasses the debounce so the agent sees the upgrade
 // immediately.
 //
-// Disable: set `hooks.context_monitor: false` in `{{APED_DIR}}/config.local.yaml`
-// (per-developer, gitignored, read first) or `{{APED_DIR}}/config.yaml` (team).
+// Disable: set `hooks.context_monitor: false` in `{{CADENZ_DIR}}/config.local.yaml`
+// (per-developer, gitignored, read first) or `{{CADENZ_DIR}}/config.yaml` (team).
 //
 // stdin:  PostToolUse JSON (session_id, transcript_path, cwd, model)
 // stdout: hookSpecificOutput.additionalContext on advisory; empty on silent.
@@ -30,11 +30,11 @@ process.on('unhandledRejection', () => process.exit(0));
 
 const WARNING_THRESHOLD = 35;
 const CRITICAL_THRESHOLD = 25;
-// Set APED_DUMB_ZONE_MODE=1 (or explicit APED_CONTEXT_*_THRESHOLD) to enable
+// Set CADENZ_DUMB_ZONE_MODE=1 (or explicit CADENZ_CONTEXT_*_THRESHOLD) to enable
 // Frequent Intentional Compaction (45% used / 55% remaining WARN, 60% used / 40% remaining CRIT).
-const DUMB_ZONE = process.env.APED_DUMB_ZONE_MODE === '1' || process.env.APED_DUMB_ZONE_MODE === 'true';
-const EFFECTIVE_WARNING = Number(process.env.APED_CONTEXT_WARNING_THRESHOLD) || (DUMB_ZONE ? 55 : WARNING_THRESHOLD);
-const EFFECTIVE_CRITICAL = Number(process.env.APED_CONTEXT_CRITICAL_THRESHOLD) || (DUMB_ZONE ? 40 : CRITICAL_THRESHOLD);
+const DUMB_ZONE = process.env.CADENZ_DUMB_ZONE_MODE === '1' || process.env.CADENZ_DUMB_ZONE_MODE === 'true';
+const EFFECTIVE_WARNING = Number(process.env.CADENZ_CONTEXT_WARNING_THRESHOLD) || (DUMB_ZONE ? 55 : WARNING_THRESHOLD);
+const EFFECTIVE_CRITICAL = Number(process.env.CADENZ_CONTEXT_CRITICAL_THRESHOLD) || (DUMB_ZONE ? 40 : CRITICAL_THRESHOLD);
 const STALE_SECONDS = 60;
 const DEBOUNCE_CALLS = 5;
 
@@ -79,7 +79,7 @@ function runHook(rawInput) {
   const remaining = 100 - usedPct;
   if (remaining > EFFECTIVE_WARNING) return;
 
-  const warnPath = join(tmpdir(), `aped-ctx-${sessionId}-warned.json`);
+  const warnPath = join(tmpdir(), `cadenz-ctx-${sessionId}-warned.json`);
   const warnData = readWarn(warnPath);
   const isCritical = remaining <= EFFECTIVE_CRITICAL;
   const currentLevel = isCritical ? 'critical' : 'warning';
@@ -98,8 +98,8 @@ function runHook(rawInput) {
   warnData.timestamp = Math.floor(Date.now() / 1000);
   writeWarn(warnPath, warnData);
 
-  const apedActive = existsSync(join(cwd, '{{OUTPUT_DIR}}', 'state.yaml'));
-  const message = buildMessage(isCritical, apedActive, usedPct, remaining);
+  const cadenzActive = existsSync(join(cwd, '{{OUTPUT_DIR}}', 'state.yaml'));
+  const message = buildMessage(isCritical, cadenzActive, usedPct, remaining);
 
   const output = {
     hookSpecificOutput: {
@@ -112,7 +112,7 @@ function runHook(rawInput) {
 
 function isDisabledViaConfig(cwd) {
   for (const name of ['config.local.yaml', 'config.yaml']) {
-    const p = join(cwd, '{{APED_DIR}}', name);
+    const p = join(cwd, '{{CADENZ_DIR}}', name);
     if (!existsSync(p)) continue;
     try {
       const yaml = readFileSync(p, 'utf8');
@@ -191,20 +191,20 @@ function writeWarn(path, data) {
   }
 }
 
-function buildMessage(isCritical, apedActive, usedPct, remaining) {
+function buildMessage(isCritical, cadenzActive, usedPct, remaining) {
   if (isCritical) {
-    return apedActive
+    return cadenzActive
       ? `CONTEXT CRITICAL: usage ${usedPct}%, remaining ${remaining}%. ` +
           'Stop new complex work. Tell the user that context is nearly exhausted ' +
-          'so they can decide whether to run aped-checkpoint or wrap up at the next ' +
+          'so they can decide whether to run cadenz-checkpoint or wrap up at the next ' +
           'natural stopping point. Do NOT autonomously write handoff files.'
       : `CONTEXT CRITICAL: usage ${usedPct}%, remaining ${remaining}%. ` +
           'Context is nearly exhausted. Inform the user and ask how to proceed. ' +
           'Do NOT autonomously save state or write handoff files unless asked.';
   }
-  return apedActive
+  return cadenzActive
     ? `CONTEXT WARNING: usage ${usedPct}%, remaining ${remaining}%. ` +
-        'Avoid starting new complex work. If you are not mid-step in an APED phase, ' +
+        'Avoid starting new complex work. If you are not mid-step in an Cadenz phase, ' +
         'inform the user so they can prepare to pause.'
     : `CONTEXT WARNING: usage ${usedPct}%, remaining ${remaining}%. ` +
         'Context is getting limited. Avoid unnecessary exploration or new complex work.';

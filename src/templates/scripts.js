@@ -5,28 +5,28 @@ import { dirname, join } from 'node:path';
 const __scriptsDirname = dirname(fileURLToPath(import.meta.url));
 const SKILLS_TEMPLATE_DIR = join(__scriptsDirname, 'skills');
 
-// Build a SKILL-INDEX.md listing every aped skill (flat .md or aped-X/SKILL.md)
+// Build a SKILL-INDEX.md listing every cadenz skill (flat .md or cadenz-X/SKILL.md)
 // with its `description:` frontmatter line. Consumed by the opt-in
 // SessionStart hook (`hooks/session-start.sh`) to preload skill awareness
 // at the start of each Claude Code session.
 //
-// 6.0.0: skills moved from flat aped-X.md to aped-X/SKILL.md. We support both.
+// 6.0.0: skills moved from flat cadenz-X.md to cadenz-X/SKILL.md. We support both.
 function buildSkillIndex() {
   let entries;
   try {
     entries = readdirSync(SKILLS_TEMPLATE_DIR)
-      .filter((f) => f.startsWith('aped-') && f !== 'aped-skills')
+      .filter((f) => f.startsWith('cadenz-') && f !== 'cadenz-skills')
       .sort();
   } catch {
-    return '# APED Skill Index\n\n_No skills directory found._\n';
+    return '# Cadenz Skill Index\n\n_No skills directory found._\n';
   }
 
   const lines = [
-    '# APED Skill Index',
+    '# Cadenz Skill Index',
     '',
-    '<!-- AUTO-GENERATED at scaffold time by create-aped. Do not edit by hand. -->',
+    '<!-- AUTO-GENERATED at scaffold time by cadenz. Do not edit by hand. -->',
     '<!-- One line per skill: <name> — <description>. -->',
-    '<!-- Consumed by aped/hooks/session-start.sh (opt-in via `aped-method session-start`). -->',
+    '<!-- Consumed by cadenz/hooks/session-start.sh (opt-in via `cadenz session-start`). -->',
     '',
   ];
 
@@ -35,13 +35,13 @@ function buildSkillIndex() {
     let name;
     let skillFilePath;
     if (statSync(fullPath).isDirectory()) {
-      // 6.0.0+ directory layout: aped-X/SKILL.md.
+      // 6.0.0+ directory layout: cadenz-X/SKILL.md.
       const skillMd = join(fullPath, 'SKILL.md');
       if (!existsSync(skillMd)) continue;
       name = entry;
       skillFilePath = skillMd;
     } else if (entry.endsWith('.md')) {
-      // Legacy flat layout: aped-X.md.
+      // Legacy flat layout: cadenz-X.md.
       name = entry.slice(0, -3);
       skillFilePath = fullPath;
     } else {
@@ -65,38 +65,38 @@ function buildSkillIndex() {
 }
 
 // Shared runtime output_path resolver snippet (issue #75). Sources
-// <apedDir>/scripts/lib-output-path.sh when present, with an inline sed
+// <cadenzDir>/scripts/lib-output-path.sh when present, with an inline sed
 // fallback so standalone single-script unit tests also honour config.yaml.
 function resolveOutputPathSnippet(a, o, rootVar = 'PROJECT_ROOT') {
   return `if [[ -f "\$${rootVar}/${a}/scripts/lib-output-path.sh" ]]; then
   # shellcheck disable=SC1091
   source "\$${rootVar}/${a}/scripts/lib-output-path.sh"
-  OUTPUT_PATH=\$(aped_resolve_output_path "\$${rootVar}" "${o}")
+  OUTPUT_PATH=\$(cadenz_resolve_output_path "\$${rootVar}" "${o}")
 else
   OUTPUT_PATH="${o}"
   if [[ -f "\$${rootVar}/${a}/config.yaml" ]]; then
-    _aped_op=\$(sed -n 's/^[[:space:]]*output_path:[[:space:]]*//p' "\$${rootVar}/${a}/config.yaml" 2>/dev/null | head -n 1 | sed 's/[[:space:]]*#.*\$//' | tr -d "\\"'[:space:]")
-    _aped_op="\${_aped_op%/}"
-    [[ -n "\$_aped_op" ]] && OUTPUT_PATH="\$_aped_op"
+    _cadenz_op=\$(sed -n 's/^[[:space:]]*output_path:[[:space:]]*//p' "\$${rootVar}/${a}/config.yaml" 2>/dev/null | head -n 1 | sed 's/[[:space:]]*#.*\$//' | tr -d "\\"'[:space:]")
+    _cadenz_op="\${_cadenz_op%/}"
+    [[ -n "\$_cadenz_op" ]] && OUTPUT_PATH="\$_cadenz_op"
   fi
 fi`;
 }
 
 export function scripts(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   const o = c.outputDir;
   return [
     {
       path: `${a}/scripts/lib-output-path.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED shared helper — resolve output_path from ${a}/config.yaml.
+# Cadenz shared helper — resolve output_path from ${a}/config.yaml.
 # Falls back to the scaffold-time default when config.yaml or output_path is absent.
 # Usage:
 #   source "\$PROJECT_ROOT/${a}/scripts/lib-output-path.sh"
-#   OUTPUT_PATH=\$(aped_resolve_output_path "\$PROJECT_ROOT" "${o}")
+#   OUTPUT_PATH=\$(cadenz_resolve_output_path "\$PROJECT_ROOT" "${o}")
 
-aped_resolve_output_path() {
+cadenz_resolve_output_path() {
   local root="\${1:-.}"
   local fallback="\${2:-${o}}"
   local cfg="\$root/${a}/config.yaml"
@@ -117,7 +117,7 @@ aped_resolve_output_path() {
 `,
     },
     {
-      path: `${a}/aped-analyze/scripts/validate-brief.sh`,
+      path: `${a}/cadenz-analyze/scripts/validate-brief.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Validate product brief has all required sections
@@ -167,7 +167,7 @@ exit 0
 `,
     },
     {
-      path: `${a}/aped-prd/scripts/validate-prd.sh`,
+      path: `${a}/cadenz-prd/scripts/validate-prd.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Validate PRD has required sections, FR format, and no anti-patterns
@@ -245,7 +245,7 @@ exit 0
 `,
     },
     {
-      path: `${a}/aped-epics/scripts/validate-coverage.sh`,
+      path: `${a}/cadenz-epics/scripts/validate-coverage.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Validate that all FRs from PRD are covered in epics
@@ -317,11 +317,11 @@ exit 0
     // the same line so grep will find it." Skills cite the oracle in their
     // Self-review section as the canonical pre-merge check.
     {
-      path: `${a}/aped-prd/scripts/oracle-prd.sh`,
+      path: `${a}/cadenz-prd/scripts/oracle-prd.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Oracle for PRD phase. Deterministic verification of structural invariants
-# before downstream skills (aped-arch, aped-epics) consume the artefact.
+# before downstream skills (cadenz-arch, cadenz-epics) consume the artefact.
 #
 # Usage: oracle-prd.sh <prd-file>
 # Exit:  0 = clean, 1 = violations (printed as ERROR <code>: <reason>)
@@ -429,7 +429,7 @@ exit "$ECODE"
 `,
     },
     {
-      path: `${a}/aped-arch/scripts/oracle-arch.sh`,
+      path: `${a}/cadenz-arch/scripts/oracle-arch.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Oracle for Architecture phase. Verifies that every PRD FR is referenced
@@ -522,7 +522,7 @@ exit "$ECODE"
 `,
     },
     {
-      path: `${a}/aped-epics/scripts/oracle-epics.sh`,
+      path: `${a}/cadenz-epics/scripts/oracle-epics.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Oracle for Epics phase. Wraps validate-coverage.sh and adds:
@@ -603,23 +603,23 @@ exit "$ECODE"
     },
     // ── Oracle scripts (4.16.0) — dev, qa, state ──────────────────────────
     {
-      path: `${a}/aped-dev/scripts/oracle-dev.sh`,
+      path: `${a}/cadenz-dev/scripts/oracle-dev.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Oracle for Dev phase. Deterministic verification of TDD discipline
 # before downstream review.
 #
-# Usage: oracle-dev.sh <story-file> <apedDir>
+# Usage: oracle-dev.sh <story-file> <cadenzDir>
 # Exit:  0 = clean, 1+ = violations (printed as ERROR <code>: <reason>)
 set -euo pipefail
 
 if [[ $# -lt 2 ]]; then
-  echo "Usage: $0 <story-file> <apedDir>"
+  echo "Usage: $0 <story-file> <cadenzDir>"
   exit 1
 fi
 
 STORY_FILE="$1"
-APED_DIR="$2"
+CADENZ_DIR="$2"
 ECODE=0
 
 if [[ ! -f "$STORY_FILE" ]]; then
@@ -630,11 +630,11 @@ fi
 # E030 — RED witness: each new test file should have a Confirmed RED entry
 if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; then
   NEW_TESTS=$({ git diff --name-only HEAD~1 -- 'tests/**' 'test/**' '**/*.test.*' '**/*.spec.*' 2>/dev/null || true; })
-  if [[ -n "$NEW_TESTS" ]] && [[ -f "$APED_DIR/dev-log.ndjson" ]]; then
+  if [[ -n "$NEW_TESTS" ]] && [[ -f "$CADENZ_DIR/dev-log.ndjson" ]]; then
     while IFS= read -r tf; do
       [[ -z "$tf" ]] && continue
       BASE=$(basename "$tf" | sed 's/\\.[^.]*$//')
-      RED_COUNT=$({ grep "Confirmed RED.*$BASE" "$APED_DIR/dev-log.ndjson" 2>/dev/null || true; } | wc -l | tr -d ' ')
+      RED_COUNT=$({ grep "Confirmed RED.*$BASE" "$CADENZ_DIR/dev-log.ndjson" 2>/dev/null || true; } | wc -l | tr -d ' ')
       [[ "$RED_COUNT" =~ ^[0-9]+$ ]] || RED_COUNT=0
       if [[ "$RED_COUNT" -eq 0 ]]; then
         echo "ERROR E030: RED witness missing for test $tf (no 'Confirmed RED: $BASE' in dev-log.ndjson)"
@@ -676,14 +676,14 @@ if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; th
 fi
 
 # E033 — last-test-exit cache must exist
-if [[ ! -f "$APED_DIR/.last-test-exit" ]]; then
-  echo "ERROR E033: last-test-exit cache missing at $APED_DIR/.last-test-exit"
+if [[ ! -f "$CADENZ_DIR/.last-test-exit" ]]; then
+  echo "ERROR E033: last-test-exit cache missing at $CADENZ_DIR/.last-test-exit"
   ECODE=1
 fi
 
 # E034 — if last-test-exit is non-zero but story says dev-done, flag it
-if [[ -f "$APED_DIR/.last-test-exit" ]]; then
-  LAST_EXIT=$(cat "$APED_DIR/.last-test-exit" 2>/dev/null || echo "unknown")
+if [[ -f "$CADENZ_DIR/.last-test-exit" ]]; then
+  LAST_EXIT=$(cat "$CADENZ_DIR/.last-test-exit" 2>/dev/null || echo "unknown")
   if [[ "$LAST_EXIT" != "0" ]]; then
     DONE_STATUS=$({ grep -E '^-\\s*status:\\s*(dev-done|done|complete)' "$STORY_FILE" 2>/dev/null || true; } | wc -l | tr -d ' ')
     if [[ "$DONE_STATUS" -gt 0 ]]; then
@@ -710,22 +710,22 @@ exit "$ECODE"
 `,
     },
     {
-      path: `${a}/aped-qa/scripts/oracle-qa.sh`,
+      path: `${a}/cadenz-qa/scripts/oracle-qa.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Oracle for QA phase. Deterministic verification of test quality markers.
 #
-# Usage: oracle-qa.sh <story-or-epic-key> <apedDir>
+# Usage: oracle-qa.sh <story-or-epic-key> <cadenzDir>
 # Exit:  0 = clean, 1+ = violations
 set -euo pipefail
 
 if [[ $# -lt 2 ]]; then
-  echo "Usage: $0 <story-or-epic-key> <apedDir>"
+  echo "Usage: $0 <story-or-epic-key> <cadenzDir>"
   exit 1
 fi
 
 KEY="$1"
-APED_DIR="$2"
+CADENZ_DIR="$2"
 ECODE=0
 
 # E042 — flaky test markers (.skip, .only, .todo, @pytest.mark.skip/flaky)
@@ -736,13 +736,13 @@ if [[ "$FLAKY_HITS" -gt 0 ]]; then
 fi
 
 # E044 WARN — last-test-exit is stale (>24h)
-if [[ -f "$APED_DIR/.last-test-exit" ]]; then
+if [[ -f "$CADENZ_DIR/.last-test-exit" ]]; then
   if command -v stat >/dev/null 2>&1; then
     # macOS vs Linux stat
-    if stat -f %m "$APED_DIR/.last-test-exit" >/dev/null 2>&1; then
-      MTIME=$(stat -f %m "$APED_DIR/.last-test-exit")
+    if stat -f %m "$CADENZ_DIR/.last-test-exit" >/dev/null 2>&1; then
+      MTIME=$(stat -f %m "$CADENZ_DIR/.last-test-exit")
     else
-      MTIME=$(stat -c %Y "$APED_DIR/.last-test-exit" 2>/dev/null || echo 0)
+      MTIME=$(stat -c %Y "$CADENZ_DIR/.last-test-exit" 2>/dev/null || echo 0)
     fi
     NOW=$(date +%s)
     AGE=$(( NOW - MTIME ))
@@ -759,26 +759,26 @@ exit "$ECODE"
 `,
     },
     {
-      path: `${a}/aped-state/scripts/oracle-state.sh`,
+      path: `${a}/cadenz-state/scripts/oracle-state.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Oracle for state.yaml. Deterministic shape verification.
 #
-# Usage: oracle-state.sh <apedDir>
+# Usage: oracle-state.sh <cadenzDir>
 # Exit:  0 = clean, 1+ = violations
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <apedDir>"
+  echo "Usage: $0 <cadenzDir>"
   exit 1
 fi
 
-APED_DIR="$1"
-CONFIG_FILE="$APED_DIR/config.yaml"
+CADENZ_DIR="$1"
+CONFIG_FILE="$CADENZ_DIR/config.yaml"
 ECODE=0
 
 # Resolve output_path from config
-OUTPUT_PATH="docs/aped"
+OUTPUT_PATH="docs/cadenz"
 if [[ -f "$CONFIG_FILE" ]]; then
   CUSTOM=$({ grep -E '^output_path:' "$CONFIG_FILE" 2>/dev/null || true; } | sed 's/^output_path:[[:space:]]*//' | sed "s/['\\"[:space:]]//g")
   [[ -n "$CUSTOM" ]] && OUTPUT_PATH="$CUSTOM"
@@ -819,8 +819,8 @@ fi
 if command -v yq >/dev/null 2>&1; then
   WORKTREE_VAL=$(yq eval '.lead.worktree // ""' "$STATE_FILE" 2>/dev/null || true)
   if [[ -n "$WORKTREE_VAL" && "$WORKTREE_VAL" != "null" && "$WORKTREE_VAL" != "false" ]]; then
-    if [[ ! -f "$APED_DIR/WORKTREE" ]]; then
-      echo "ERROR E055: lead.worktree is set but $APED_DIR/WORKTREE marker is missing"
+    if [[ ! -f "$CADENZ_DIR/WORKTREE" ]]; then
+      echo "ERROR E055: lead.worktree is set but $CADENZ_DIR/WORKTREE marker is missing"
       ECODE=1
     fi
   fi
@@ -833,7 +833,7 @@ exit "$ECODE"
 `,
     },
     {
-      path: `${a}/aped-dev/scripts/run-tests.sh`,
+      path: `${a}/cadenz-dev/scripts/run-tests.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Auto-detect test framework and run tests, caching the exit code.
@@ -842,9 +842,9 @@ exit "$ECODE"
 # Exit code matches the test runner's exit code.
 #
 # Side effect: writes the exit code to ${a}/.last-test-exit (relative to
-# cwd) so /aped-lead's check-auto-approve.sh dev-done can verify the most
+# cwd) so /cadenz-lead's check-auto-approve.sh dev-done can verify the most
 # recent run passed without re-executing the suite. Skipped silently if
-# ${a}/ doesn't exist (running outside an APED project).
+# ${a}/ doesn't exist (running outside an Cadenz project).
 
 # Note: -e intentionally OMITTED so a failing test runner doesn't bypass
 # the cache write below. -u and pipefail still apply.
@@ -903,7 +903,7 @@ exit \$EXIT
 `,
     },
     {
-      path: `${a}/aped-review/scripts/git-audit.sh`,
+      path: `${a}/cadenz-review/scripts/git-audit.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Compare git changes vs story file list
@@ -998,7 +998,7 @@ exit 0
 `,
     },
     {
-      path: `${a}/aped-ux/scripts/validate-ux.sh`,
+      path: `${a}/cadenz-ux/scripts/validate-ux.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
 # Validate UX design spec completeness
@@ -1101,7 +1101,7 @@ exit 0
       path: `${a}/scripts/lint-placeholders.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED placeholder lint — checks an artefact file for unmistakable
+# Cadenz placeholder lint — checks an artefact file for unmistakable
 # placeholder strings that downstream skills shouldn't have to interpret.
 #
 # Usage: lint-placeholders.sh <file>
@@ -1130,7 +1130,7 @@ fi
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 CONFIG_FILE=""
-for candidate in "\$PROJECT_ROOT/${a}/config.yaml" "\$PROJECT_ROOT/.aped/config.yaml"; do
+for candidate in "\$PROJECT_ROOT/${a}/config.yaml" "\$PROJECT_ROOT/.cadenz/config.yaml"; do
   if [[ -f "\$candidate" ]]; then CONFIG_FILE="\$candidate"; break; fi
 done
 
@@ -1162,24 +1162,24 @@ fi
 
 # Scrub mustache tokens: {{var}} and {var} where the inner content is plain
 # alphanumeric+underscore. Math/code expressions like {x|x>0} are left alone.
-# Then blank out lines between \`<!-- aped-lint-disable -->\` and
-# \`<!-- aped-lint-enable -->\` markers (line count preserved so reported
+# Then blank out lines between \`<!-- cadenz-lint-disable -->\` and
+# \`<!-- cadenz-lint-enable -->\` markers (line count preserved so reported
 # line numbers still match the original file). Reference docs that need to
 # quote the banned tokens use these markers; they should never wrap large
 # regions silently — keep the disabled span tight.
-SCRUBBED=\$(mktemp 2>/dev/null || echo "/tmp/aped-lint-\$\$")
+SCRUBBED=\$(mktemp 2>/dev/null || echo "/tmp/cadenz-lint-\$\$")
 trap 'rm -f "\$SCRUBBED"' EXIT
 sed -E 's/\\{\\{[A-Za-z0-9_]+\\}\\}//g; s/\\{[A-Za-z0-9_]+\\}//g' "\$FILE" \\
   | awk -v FNAME="\$FILE" '
-      /<!--[[:space:]]*aped-lint-disable[[:space:]]*-->/ { skipping=1; print ""; next }
-      /<!--[[:space:]]*aped-lint-enable[[:space:]]*-->/  { skipping=0; print ""; next }
+      /<!--[[:space:]]*cadenz-lint-disable[[:space:]]*-->/ { skipping=1; print ""; next }
+      /<!--[[:space:]]*cadenz-lint-enable[[:space:]]*-->/  { skipping=0; print ""; next }
       skipping { print ""; next }
       { print }
       END {
         if (skipping) {
-          # Unbalanced disable marker — file ended without aped-lint-enable.
+          # Unbalanced disable marker — file ended without cadenz-lint-enable.
           # Without this warning, the rest of the file is silently exempt.
-          print "lint-placeholders: WARN: " FNAME " has unbalanced aped-lint-disable (no matching aped-lint-enable). Lint may have skipped real placeholders." > "/dev/stderr"
+          print "lint-placeholders: WARN: " FNAME " has unbalanced cadenz-lint-disable (no matching cadenz-lint-enable). Lint may have skipped real placeholders." > "/dev/stderr"
         }
       }
     ' > "\$SCRUBBED"
@@ -1246,7 +1246,7 @@ exit 0
       path: `${a}/scripts/detect-package-runner.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED package-runner detection.
+# Cadenz package-runner detection.
 #
 # Usage:   PKG=$(bash ${a}/scripts/detect-package-runner.sh [<dir>])
 #          $PKG install
@@ -1295,17 +1295,17 @@ fi
       path: `${a}/scripts/write-worktree-marker.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED write-worktree-marker — write the worktree marker file that lets
-# aped-story / aped-dev recognise they're running on a sprint-owned feature
+# Cadenz write-worktree-marker — write the worktree marker file that lets
+# cadenz-story / cadenz-dev recognise they're running on a sprint-owned feature
 # branch (and skip the solo-mode branch-creation gate).
 #
 # Two writers, one schema:
 #   - sprint-dispatch.sh (Path B/C — git worktree add + helper call)
-#   - aped-sprint workflow Path A (workmux add + helper call)
+#   - cadenz-sprint workflow Path A (workmux add + helper call)
 #
 # Before 6.12.2 the marker was inlined in sprint-dispatch.sh, which Path A
 # never invokes — workmux-dispatched worktrees launched without a marker,
-# so /aped-story silently fell back to solo mode and lost its sprint link.
+# so /cadenz-story silently fell back to solo mode and lost its sprint link.
 # This helper centralises the write so both paths use the same code.
 #
 # Usage:
@@ -1419,8 +1419,8 @@ printf '%s\\n' "\$MARKER_PATH"
       path: `${a}/scripts/sprint-dispatch.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED sprint-dispatch — create a git worktree for a story so the user can
-# launch a dedicated Claude Code session in it with /aped-dev.
+# Cadenz sprint-dispatch — create a git worktree for a story so the user can
+# launch a dedicated Claude Code session in it with /cadenz-dev.
 #
 # Usage: sprint-dispatch.sh <story-key> [<ticket-id>] [<base-ref>]
 #
@@ -1432,16 +1432,16 @@ printf '%s\\n' "\$MARKER_PATH"
 # Exit: 0 on success; 1 on user error; 2 on git error; 3 on concurrent dispatch;
 #       4 if <base-ref> is given but does not resolve to a git ref.
 #
-# Concurrency: acquires a per-story mkdir lock at \${APED_DIR}/.sprint-locks/
-# to prevent two /aped-sprint sessions from racing on the same story key
+# Concurrency: acquires a per-story mkdir lock at \${CADENZ_DIR}/.sprint-locks/
+# to prevent two /cadenz-sprint sessions from racing on the same story key
 # (both calling \`git worktree add\` simultaneously and one failing cryptically).
 # Stale locks older than SPRINT_LOCK_STALE_SECONDS (default 900s = 15min —
 # worktree + initial push can be slow on large repos) are auto-reclaimed.
 
 set -euo pipefail
 
-SPRINT_LOCK_STALE_SECONDS=\${APED_SPRINT_LOCK_STALE_SECONDS:-900}
-SPRINT_LOCK_TIMEOUT_SECONDS=\${APED_SPRINT_LOCK_TIMEOUT_SECONDS:-30}
+SPRINT_LOCK_STALE_SECONDS=\${CADENZ_SPRINT_LOCK_STALE_SECONDS:-900}
+SPRINT_LOCK_TIMEOUT_SECONDS=\${CADENZ_SPRINT_LOCK_TIMEOUT_SECONDS:-30}
 
 if [[ \$# -lt 1 ]]; then
   echo "Usage: \$0 <story-key> [<ticket-id>] [<base-ref>]" >&2
@@ -1452,7 +1452,7 @@ STORY_KEY="\$1"
 TICKET_ID="\${2:-\$STORY_KEY}"
 # When omitted, the base ref defaults to the umbrella recorded in state.yaml
 # (sprint mode) → config.yaml.base_branch (solo mode) → HEAD (last resort).
-# /aped-sprint always passes the umbrella explicitly; this resolution chain
+# /cadenz-sprint always passes the umbrella explicitly; this resolution chain
 # only kicks in when the script is invoked manually.
 BASE_REF="\${3:-}"
 
@@ -1525,11 +1525,11 @@ if [[ "\$SPRINT_MODE" == "sequential" ]]; then
     exit 5
   fi
   if [[ -z "\$SHARED_WORKTREE" ]]; then
-    echo "ERROR: sprint.mode=sequential but sprint.shared_worktree is not set in state.yaml. \\\`aped-sprint\\\` must create the shared worktree at sprint start." >&2
+    echo "ERROR: sprint.mode=sequential but sprint.shared_worktree is not set in state.yaml. \\\`cadenz-sprint\\\` must create the shared worktree at sprint start." >&2
     exit 5
   fi
   if [[ ! -d "\$SHARED_WORKTREE" ]]; then
-    echo "ERROR: shared worktree \$SHARED_WORKTREE does not exist on disk. Recreate via aped-sprint or reset state.yaml." >&2
+    echo "ERROR: shared worktree \$SHARED_WORKTREE does not exist on disk. Recreate via cadenz-sprint or reset state.yaml." >&2
     exit 5
   fi
   # Override the per-story worktree path: every sequential story lives in
@@ -1560,7 +1560,7 @@ fi
 waited=0
 until mkdir "\$SPRINT_LOCK_DIR" 2>/dev/null; do
   if (( waited >= SPRINT_LOCK_TIMEOUT_SECONDS * 10 )); then
-    echo "ERROR: another /aped-sprint session is dispatching to \$WORKTREE_PATH (lock: \$SPRINT_LOCK_DIR). Wait for it to finish and retry, or remove the lock if you're certain it's stale." >&2
+    echo "ERROR: another /cadenz-sprint session is dispatching to \$WORKTREE_PATH (lock: \$SPRINT_LOCK_DIR). Wait for it to finish and retry, or remove the lock if you're certain it's stale." >&2
     exit 3
   fi
   sleep 0.1
@@ -1573,7 +1573,7 @@ trap "rm -rf '\$SPRINT_LOCK_DIR' 2>/dev/null || true" EXIT INT TERM
 if [[ "\$SPRINT_MODE" == "sequential" ]]; then
   # Shared worktree already exists; stack the branch via git-spice.
   # gs branch create stacks on top of the currently-checked-out branch
-  # inside the shared worktree. The aped-sprint skill is responsible for
+  # inside the shared worktree. The cadenz-sprint skill is responsible for
   # ordering: prior story must be checked out (or the umbrella for story 1)
   # before invoking dispatch.
   if (cd "\$SHARED_WORKTREE" && gs branch create "\$BRANCH_NAME" >&2); then
@@ -1595,7 +1595,7 @@ else
   # branching from an unrelated commit.
   if [[ "\$BASE_REF" != "HEAD" ]]; then
     if ! git rev-parse --verify "\$BASE_REF" >/dev/null 2>&1; then
-      echo "ERROR: base-ref '\$BASE_REF' does not resolve. In sprint mode the umbrella must be created by /aped-sprint before dispatch." >&2
+      echo "ERROR: base-ref '\$BASE_REF' does not resolve. In sprint mode the umbrella must be created by /cadenz-sprint before dispatch." >&2
       exit 4
     fi
   fi
@@ -1670,7 +1670,7 @@ printf '%s\\n' "\$WORKTREE_PATH"
       path: `${a}/scripts/worktree-cleanup.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED worktree-cleanup — remove a worktree (and optionally its branch) once
+# Cadenz worktree-cleanup — remove a worktree (and optionally its branch) once
 # a story has been merged. Run from the main project root.
 #
 # Usage: worktree-cleanup.sh <worktree-path> [--delete-branch] [--yes-destroy]
@@ -1769,19 +1769,19 @@ echo "Cleaned up \$WORKTREE_PATH"
       path: `${a}/scripts/log.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED log — append a structured event to the per-day sprint log.
+# Cadenz log — append a structured event to the per-day sprint log.
 #
 # Usage: log.sh <event-type> [key=value ...]
 # Example: log.sh worktree_created story_key=1-2 ticket=KON-83 worktree=/path
 #
-# Events are written as JSONL to {APED_DIR}/logs/sprint-YYYY-MM-DD.jsonl with
+# Events are written as JSONL to {CADENZ_DIR}/logs/sprint-YYYY-MM-DD.jsonl with
 # a fixed envelope (ts, type, …) plus arbitrary key=value pairs. Log writes
 # are line-atomic on POSIX as long as each JSONL line stays under PIPE_BUF
 # (4 KiB on Linux/macOS) — true for all our events.
 #
 # **Best-effort**: if the log dir cannot be created or the write fails, emit
 # a WARN to stderr and exit 0. Observability must never break the caller —
-# /aped-sprint, /aped-ship et al. would silently fail otherwise.
+# /cadenz-sprint, /cadenz-ship et al. would silently fail otherwise.
 
 set -uo pipefail
 
@@ -1838,10 +1838,10 @@ printf '%s\\n' "\$JSON" >> "\$LOG_FILE" 2>/dev/null || {
       path: `${a}/scripts/sync-state.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED sync-state — atomic, backed-up mutations to state.yaml.
+# Cadenz sync-state — atomic, backed-up mutations to state.yaml.
 #
 # Takes a portable mkdir lock, writes via temp-file + mv (atomic on POSIX),
-# and keeps a one-deep backup at \${APED_DIR}/state.yaml.backup for disaster
+# and keeps a one-deep backup at \${CADENZ_DIR}/state.yaml.backup for disaster
 # recovery. Stale locks older than STALE_LOCK_SECONDS are auto-cleared with
 # a warning (covers the "skill crashed mid-write" case).
 #
@@ -1865,8 +1865,8 @@ printf '%s\\n' "\$JSON" >> "\$LOG_FILE" 2>/dev/null || {
 # a failed cp/awk/sed and proceed to mv, writing corrupted YAML "atomically".
 set -euo pipefail
 
-STALE_LOCK_SECONDS=\${APED_STALE_LOCK_SECONDS:-300}
-LOCK_TIMEOUT_SECONDS=\${APED_LOCK_TIMEOUT_SECONDS:-15}
+STALE_LOCK_SECONDS=\${CADENZ_STALE_LOCK_SECONDS:-300}
+LOCK_TIMEOUT_SECONDS=\${CADENZ_LOCK_TIMEOUT_SECONDS:-15}
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 ${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
@@ -2011,7 +2011,7 @@ set_story_field() {
   # (e.g. dots, hyphens, the slug suffix), preserves YAML structure exactly,
   # and survives indentation drift the awk fallback can't see. The path
   # 'sprint.stories."<key>".<field>' matches the canonical layout written by
-  # /aped-epics. The caller wraps string values with literal quotes (so
+  # /cadenz-epics. The caller wraps string values with literal quotes (so
   # awk's print-line preserves them); for yq we strip those and let yq
   # quote the value itself.
   if command -v yq >/dev/null 2>&1; then
@@ -2133,7 +2133,7 @@ append_correction() {
     echo "ERROR: append-correction requires state.yaml schema v2 or later (current: v\$schema_v). Run \\\`bash \$(dirname "\$0")/migrate-state.sh\\\` to migrate first, or — on legacy 3.x scaffolds — append directly to the top-level \\\`corrections:\\\` array in state.yaml until you upgrade." >&2
     return 3
   fi
-  # Validate JSON shape via node (always available — APED ships as a Node CLI).
+  # Validate JSON shape via node (always available — Cadenz ships as a Node CLI).
   local check
   check=\$(node -e '
     try {
@@ -2173,7 +2173,7 @@ append_correction() {
   if [[ -z "\$corrections_path" || "\$corrections_path" == "null" ]]; then
     # Fallback to config.yaml \`state.corrections_path\`, else a hardcoded default.
     local cfg=""
-    for candidate in "\$PROJECT_ROOT/${a}/config.yaml" "\$PROJECT_ROOT/.aped/config.yaml"; do
+    for candidate in "\$PROJECT_ROOT/${a}/config.yaml" "\$PROJECT_ROOT/.cadenz/config.yaml"; do
       if [[ -f "\$candidate" ]]; then cfg="\$candidate"; break; fi
     done
     if [[ -n "\$cfg" ]]; then
@@ -2258,8 +2258,8 @@ apply_patch() {
       append_correction "\$1"
       ;;
     set-story-field)
-      # Generic escape hatch — used by /aped-sprint for ticket_sync_status,
-      # by /aped-lead for retry bookkeeping, etc. Keep specific commands
+      # Generic escape hatch — used by /cadenz-sprint for ticket_sync_status,
+      # by /cadenz-lead for retry bookkeeping, etc. Keep specific commands
       # above for the hot-path mutations (better error messages, narrower
       # surface to misuse).
       [[ \$# -eq 3 ]] || { echo "Usage: set-story-field <key> <field> <value>" >&2; return 3; }
@@ -2281,7 +2281,7 @@ apply_patch() {
       ;;
     set-sprint-field)
       # Mutate a top-level field under sprint:. Used for umbrella_branch
-      # bookkeeping by /aped-sprint at sprint start. yq path is preferred;
+      # bookkeeping by /cadenz-sprint at sprint start. yq path is preferred;
       # awk fallback is the same shape as set_story_field.
       [[ \$# -eq 2 ]] || { echo "Usage: set-sprint-field <field> <value>" >&2; return 3; }
       local field="\$1" value="\$2" tmp="\$STATE_FILE.tmp"
@@ -2364,7 +2364,7 @@ read_cmd
       path: `${a}/scripts/validate-state.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED validate-state — check that state.yaml is syntactically valid,
+# Cadenz validate-state — check that state.yaml is syntactically valid,
 # every story status is in the allowed whitelist, and the schema version
 # is one this build understands. Skills call this at Setup so a hand-
 # edited or half-corrupted state.yaml produces a clear message instead
@@ -2430,13 +2430,13 @@ fi
 # YAML treats \`1\` and \`1.0\` as the same scalar; this script must too.
 schema_version=\${schema_version%.0}
 if ! grep -qw "\$schema_version" <<< "\$KNOWN_SCHEMA_VERSIONS"; then
-  echo "ERROR: state.yaml schema_version=\$schema_version is not understood by this APED build (known: \$KNOWN_SCHEMA_VERSIONS). This state.yaml requires a newer APED — upgrade aped-method (\`npm i -g aped-method@latest\`) and re-run, or run aped/scripts/migrate-state.sh if a downgrade is intended. Do not edit state.yaml manually." >&2
+  echo "ERROR: state.yaml schema_version=\$schema_version is not understood by this Cadenz build (known: \$KNOWN_SCHEMA_VERSIONS). This state.yaml requires a newer Cadenz — upgrade cadenz (\`npm i -g cadenz@latest\`) and re-run, or run cadenz/scripts/migrate-state.sh if a downgrade is intended. Do not edit state.yaml manually." >&2
   exit 4
 fi
 
 # ── Top-level block recognition (warn-only on unknown) ───────────────────
 # Forward-compat: skills may grow new top-level blocks (e.g. \`metrics:\`,
-# \`releases:\`) that older APED installs don't understand. Treat unknown
+# \`releases:\`) that older Cadenz installs don't understand. Treat unknown
 # top-level keys as a non-fatal warning so a project on a slightly newer
 # template still validates on an older CLI. Known set tracks the canonical
 # blocks declared by config.js + the documented schema-extension slots.
@@ -2478,16 +2478,16 @@ fi
 
 # In v3, when a sprint is active (\`sprint.active_epic\` is set), the
 # umbrella branch MUST be recorded — every story branch parents under it
-# and aped-ship reads it as the only thing it ships. Missing umbrella
+# and cadenz-ship reads it as the only thing it ships. Missing umbrella
 # while active_epic is set means the sprint was started before the
 # umbrella convention or someone hand-edited state.yaml. Surface it
-# rather than letting aped-ship blow up later with a cryptic null.
+# rather than letting cadenz-ship blow up later with a cryptic null.
 if [[ "\$schema_version" == "3" || "\$schema_version" == "4" ]] && command -v yq >/dev/null 2>&1; then
   active_epic=\$(yq eval '.sprint.active_epic // ""' "\$STATE_FILE" 2>/dev/null || echo "")
   if [[ -n "\$active_epic" && "\$active_epic" != "null" ]]; then
     umbrella=\$(yq eval '.sprint.umbrella_branch // ""' "\$STATE_FILE" 2>/dev/null || echo "")
     if [[ -z "\$umbrella" || "\$umbrella" == "null" ]]; then
-      echo "ERROR: state.yaml has \\\`sprint.active_epic: \$active_epic\\\` but no \\\`sprint.umbrella_branch\\\`. Re-run aped-sprint to create+record the umbrella, or unset active_epic to abandon the sprint." >&2
+      echo "ERROR: state.yaml has \\\`sprint.active_epic: \$active_epic\\\` but no \\\`sprint.umbrella_branch\\\`. Re-run cadenz-sprint to create+record the umbrella, or unset active_epic to abandon the sprint." >&2
       exit 4
     fi
   fi
@@ -2525,7 +2525,7 @@ fi
 
 # ── Strict schema validation (6.2.0+, WARN-only) ─────────────────────────
 # Validate state.yaml against the canonical JSON Schema shipped at
-# \${APED_DIR}/data/state.yaml.schema.v<N>.json, where <N> is the file's own
+# \${CADENZ_DIR}/data/state.yaml.schema.v<N>.json, where <N> is the file's own
 # \`schema_version\`. Surfaces drift (invented sub-blocks, free-form story
 # fields, out-of-taxonomy phase shapes) as stderr warnings. WARN-only since
 # 6.2.0 — escalates to ERROR in 7.0.0 after the grace window.
@@ -2542,7 +2542,7 @@ fi
 if [[ "\$schema_version" == "3" || "\$schema_version" == "4" ]]; then
   schema_file="\$PROJECT_ROOT/${a}/data/state.yaml.schema.v\$schema_version.json"
   if [[ ! -f "\$schema_file" ]]; then
-    echo "WARN: schema check skipped (\$schema_file not found - re-run \\\`aped-method --update\\\` to scaffold it)" >&2
+    echo "WARN: schema check skipped (\$schema_file not found - re-run \\\`cadenz --update\\\` to scaffold it)" >&2
   elif ! command -v yq >/dev/null 2>&1; then
     echo "WARN: schema check skipped (yq not installed)" >&2
   elif ! command -v npx >/dev/null 2>&1; then
@@ -2550,7 +2550,7 @@ if [[ "\$schema_version" == "3" || "\$schema_version" == "4" ]]; then
   else
     # mktemp on macOS ignores the .json template suffix; add it ourselves
     # so ajv-cli detects the file as JSON (it dispatches by extension).
-    json_tmp_dir=\$(mktemp -d -t aped-state-XXXXXX 2>/dev/null || mktemp -d)
+    json_tmp_dir=\$(mktemp -d -t cadenz-state-XXXXXX 2>/dev/null || mktemp -d)
     json_tmp="\$json_tmp_dir/state.json"
     if ! yq eval -o=json '.' "\$STATE_FILE" > "\$json_tmp" 2>/dev/null; then
       rm -rf "\$json_tmp_dir"
@@ -2566,7 +2566,7 @@ if [[ "\$schema_version" == "3" || "\$schema_version" == "4" ]]; then
       if [[ "\$ajv_status" == "127" ]]; then
         echo "WARN: schema check skipped (npx ajv-cli unavailable - offline or sandboxed)" >&2
       elif [[ "\$ajv_status" != "0" ]]; then
-        echo "WARN: state.yaml does not match schema v\$schema_version (drift detected - see below). WARN-only today; 7.0.0 will refuse to operate. Run \\\`aped-method --update\\\` to ship the latest schema; fix or re-route invented fields." >&2
+        echo "WARN: state.yaml does not match schema v\$schema_version (drift detected - see below). WARN-only today; 7.0.0 will refuse to operate. Run \\\`cadenz --update\\\` to ship the latest schema; fix or re-route invented fields." >&2
         printf '%s\\n' "\$ajv_output" | head -40 >&2
       fi
     fi
@@ -2579,14 +2579,14 @@ exit 0
     {
       // 6.12.0 — B9 STATE.md digest. Reads `outputDir/state.yaml` and emits a
       // human-readable Markdown snapshot of pipeline state. Used by the
-      // `aped-method state` subcommand (default: stdout; `--write` flag persists
+      // `cadenz state` subcommand (default: stdout; `--write` flag persists
       // to `STATE.md` at project root). yq if present, grep/awk fallback for
       // canonical schema-v3/v4 shapes; no new runtime deps.
       path: `${a}/scripts/digest-state.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED digest-state — render aped/state.yaml as a human-readable Markdown
-# snapshot. Used by \`aped-method state\` (6.12.0+).
+# Cadenz digest-state — render cadenz/state.yaml as a human-readable Markdown
+# snapshot. Used by \`cadenz state\` (6.12.0+).
 #
 # Usage: digest-state.sh [--write]
 #   --write : write to STATE.md at project root (default: stdout)
@@ -2608,7 +2608,7 @@ fi
 
 if [[ ! -f "\$STATE_FILE" ]]; then
   echo "ERROR: state.yaml not found at \$STATE_FILE" >&2
-  echo "HINT: not an APED project, or pipeline never started. Run \\\`npx aped-method\\\` first." >&2
+  echo "HINT: not an Cadenz project, or pipeline never started. Run \\\`npx cadenz\\\` first." >&2
   exit 1
 fi
 
@@ -2651,9 +2651,9 @@ fi
 
 NOW=\$(date -u +%Y-%m-%dT%H:%M:%SZ)
 DIGEST=\$(cat <<DIGEST_EOF
-# APED Pipeline Snapshot
+# Cadenz Pipeline Snapshot
 
-> Generated \$NOW by \\\`aped-method state\\\`. Refresh with \\\`aped-method state --write\\\`.
+> Generated \$NOW by \\\`cadenz state\\\`. Refresh with \\\`cadenz state --write\\\`.
 
 ## Current phase
 
@@ -2690,9 +2690,9 @@ exit 0
       path: `${a}/scripts/sync-log.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED sync-log — emit structured JSON audit logs for ticket-system
-# operations performed by /aped-epics, /aped-from-ticket, /aped-ship, and
-# /aped-course. The single helper for all sync-time audit emission so
+# Cadenz sync-log — emit structured JSON audit logs for ticket-system
+# operations performed by /cadenz-epics, /cadenz-from-ticket, /cadenz-ship, and
+# /cadenz-course. The single helper for all sync-time audit emission so
 # skills don't hand-roll JSON and audit shape stays uniform across
 # providers (Linear, GitHub, GitLab, Jira).
 #
@@ -2711,9 +2711,9 @@ exit 0
 #
 # Provider is free-form (no enum) so future providers don't need a CLI bump.
 # Status enum (phase): complete | skipped | error.
-# JSON manipulation prefers \`jq\` (already used by other APED scripts);
-# falls back to \`node -e\` because APED itself ships as a Node CLI so node
-# is always present where create-aped runs. If neither is available, exit 2
+# JSON manipulation prefers \`jq\` (already used by other Cadenz scripts);
+# falls back to \`node -e\` because Cadenz itself ships as a Node CLI so node
+# is always present where cadenz runs. If neither is available, exit 2
 # with an explicit dependency error.
 #
 # Atomic writes: every mutation goes through mktemp + mv (atomic on POSIX
@@ -2729,16 +2729,16 @@ exit 0
 
 set -euo pipefail
 
-STALE_LOCK_SECONDS=\${APED_STALE_LOCK_SECONDS:-300}
-LOCK_TIMEOUT_SECONDS=\${APED_LOCK_TIMEOUT_SECONDS:-15}
+STALE_LOCK_SECONDS=\${CADENZ_STALE_LOCK_SECONDS:-300}
+LOCK_TIMEOUT_SECONDS=\${CADENZ_LOCK_TIMEOUT_SECONDS:-15}
 
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-APED_DIR_REL="${a}"
-APED_DIR_ABS="\$PROJECT_ROOT/\$APED_DIR_REL"
+CADENZ_DIR_REL="${a}"
+CADENZ_DIR_ABS="\$PROJECT_ROOT/\$CADENZ_DIR_REL"
 
 # ── Config: enabled + dir ────────────────────────────────────────────────
 CONFIG_FILE=""
-for candidate in "\$APED_DIR_ABS/config.yaml" "\$PROJECT_ROOT/.aped/config.yaml"; do
+for candidate in "\$CADENZ_DIR_ABS/config.yaml" "\$PROJECT_ROOT/.cadenz/config.yaml"; do
   if [[ -f "\$candidate" ]]; then CONFIG_FILE="\$candidate"; break; fi
 done
 
@@ -2918,7 +2918,7 @@ lock_dir_for_log() {
   local log_path="\$1"
   local base
   base=\$(basename "\$log_path")
-  echo "\$APED_DIR_ABS/.sync-log.\$base.lock"
+  echo "\$CADENZ_DIR_ABS/.sync-log.\$base.lock"
 }
 
 # Write JSON content atomically to \$1. Creates parent dir if needed.
@@ -2971,7 +2971,7 @@ set_json_path() {
 
 # ── Retention pruning ────────────────────────────────────────────────────
 # Provider-scoped, mtime-ordered prune. Called from cmd_end after the final
-# write, and also re-used by the \`aped-method sync-logs prune\` CLI subcommand
+# write, and also re-used by the \`cadenz sync-logs prune\` CLI subcommand
 # (PRUNE_DRY_RUN=1 makes it list-only; PRUNE_PROVIDER_FILTER scopes a one-shot).
 prune_old_logs() {
   local provider="\$1"
@@ -3044,7 +3044,7 @@ list_providers_in_dir() {
     | sort -u
 }
 
-# CLI entrypoint reused from src/subcommands.js for \`aped-method sync-logs prune\`.
+# CLI entrypoint reused from src/subcommands.js for \`cadenz sync-logs prune\`.
 # Walks all providers (or one if PRUNE_PROVIDER_FILTER is set) under retention.
 cmd_prune() {
   local mode
@@ -3085,7 +3085,7 @@ cmd_start() {
   sync_id="\${provider}-sync-\${iso_file}"
   log_path="\$PROJECT_ROOT/\$SYNC_LOG_DIR/\${sync_id}.json"
   operator=\$(git config user.email 2>/dev/null || echo "unknown")
-  dv="\${APED_SYNC_LOG_DIRECTIVE_VERSION:-}"
+  dv="\${CADENZ_SYNC_LOG_DIRECTIVE_VERSION:-}"
 
   local doc
   if [[ "\$JSON_TOOL" == "jq" ]]; then
@@ -3297,7 +3297,7 @@ esac
       path: `${a}/scripts/migrate-state.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED migrate-state — schema_version migration framework.
+# Cadenz migrate-state — schema_version migration framework.
 #
 # 4.1.0 — first real migration: v1 → v2 splits the top-level \`corrections\`
 # block out into a sibling file at the path read from \`state.corrections_path\`
@@ -3314,7 +3314,7 @@ esac
 #
 # Exit codes:
 #   0 ok (no migration needed, or migration applied)
-#   1 unsupported schema_version — caller must upgrade aped-method
+#   1 unsupported schema_version — caller must upgrade cadenz
 #   3 missing dependency (yq required for v1→v2)
 #   4 state.yaml missing or malformed
 
@@ -3323,7 +3323,7 @@ set -uo pipefail
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 ${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
 STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
-APED_DIR_ABS="\$PROJECT_ROOT/${a}"
+CADENZ_DIR_ABS="\$PROJECT_ROOT/${a}"
 
 if [[ ! -f "\$STATE_FILE" ]]; then
   echo "ERROR: state.yaml not found at \$STATE_FILE" >&2
@@ -3351,7 +3351,7 @@ fi
 read_corrections_path() {
   local default="\$OUTPUT_PATH/state-corrections.yaml"
   local cfg=""
-  for candidate in "\$APED_DIR_ABS/config.yaml" "\$PROJECT_ROOT/.aped/config.yaml"; do
+  for candidate in "\$CADENZ_DIR_ABS/config.yaml" "\$PROJECT_ROOT/.cadenz/config.yaml"; do
     if [[ -f "\$candidate" ]]; then cfg="\$candidate"; break; fi
   done
   [[ -n "\$cfg" ]] || { echo "\$default"; return; }
@@ -3372,7 +3372,7 @@ read_corrections_path() {
 
 migrate_v1_to_v2() {
   if ! command -v yq >/dev/null 2>&1; then
-    echo "ERROR: v1 → v2 migration requires \\\`yq\\\` to manipulate YAML structurally. Install yq (\\\`brew install yq\\\` or \\\`npm i -g yq\\\`) and re-run \\\`aped-method --update\\\`." >&2
+    echo "ERROR: v1 → v2 migration requires \\\`yq\\\` to manipulate YAML structurally. Install yq (\\\`brew install yq\\\` or \\\`npm i -g yq\\\`) and re-run \\\`cadenz --update\\\`." >&2
     return 3
   fi
 
@@ -3477,12 +3477,12 @@ migrate_v1_to_v2() {
 
 # 4.1.2 self-heal: 4.1.0 / 4.1.1 hardcoded the corrections_pointer to
 # the literal "docs/state-corrections.yaml" instead of interpolating the
-# project's outputDir. For default scaffolds (outputDir=docs/aped/), the
+# project's outputDir. For default scaffolds (outputDir=docs/cadenz/), the
 # pointer was wrong by one level and append-correction silently wrote to
-# docs/state-corrections.yaml — orphaning the docs/aped/state-corrections.yaml
+# docs/state-corrections.yaml — orphaning the docs/cadenz/state-corrections.yaml
 # file shipped by the scaffold. Self-heal runs unconditionally (regardless
 # of schema_version) so 4.1.0 / 4.1.1 users on v2 schema get fixed too on
-# their next \`aped-method --update\`. Conservative: only retargets the
+# their next \`cadenz --update\`. Conservative: only retargets the
 # pointer when the pointed-to file is empty / missing — never relocates
 # user data. The user can move data manually via TROUBLESHOOTING.md §14.
 #
@@ -3511,16 +3511,16 @@ self_heal_corrections_pointer
 
 migrate_v2_to_v3() {
   if ! command -v yq >/dev/null 2>&1; then
-    echo "ERROR: v2 → v3 migration requires \\\`yq\\\` to manipulate YAML structurally. Install yq (\\\`brew install yq\\\` or \\\`npm i -g yq\\\`) and re-run \\\`aped-method --update\\\`." >&2
+    echo "ERROR: v2 → v3 migration requires \\\`yq\\\` to manipulate YAML structurally. Install yq (\\\`brew install yq\\\` or \\\`npm i -g yq\\\`) and re-run \\\`cadenz --update\\\`." >&2
     return 3
   fi
 
   local cfg=""
-  for candidate in "\$APED_DIR_ABS/config.yaml" "\$PROJECT_ROOT/.aped/config.yaml"; do
+  for candidate in "\$CADENZ_DIR_ABS/config.yaml" "\$PROJECT_ROOT/.cadenz/config.yaml"; do
     if [[ -f "\$candidate" ]]; then cfg="\$candidate"; break; fi
   done
   if [[ -z "\$cfg" ]]; then
-    echo "ERROR: v2 → v3 migration requires config.yaml under \$APED_DIR_ABS/. Re-run \\\`aped-method --update\\\` to scaffold the missing config first." >&2
+    echo "ERROR: v2 → v3 migration requires config.yaml under \$CADENZ_DIR_ABS/. Re-run \\\`cadenz --update\\\` to scaffold the missing config first." >&2
     return 4
   fi
 
@@ -3658,7 +3658,7 @@ while true; do
       exit 0
       ;;
     *)
-      echo "ERROR: unsupported schema_version \$schema_version; upgrade aped-method (\\\`npm i -g aped-method@latest\\\`) and retry." >&2
+      echo "ERROR: unsupported schema_version \$schema_version; upgrade cadenz (\\\`npm i -g cadenz@latest\\\`) and retry." >&2
       exit 1
       ;;
   esac
@@ -3669,9 +3669,9 @@ done
       path: `${a}/scripts/check-active-worktrees.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED check-active-worktrees — reconcile state.yaml against disk reality.
+# Cadenz check-active-worktrees — reconcile state.yaml against disk reality.
 #
-# /aped-sprint computes parallel-capacity from state.yaml only. If the user
+# /cadenz-sprint computes parallel-capacity from state.yaml only. If the user
 # manually rm-rf'd a worktree, capacity is wrong and dispatch is needlessly
 # blocked. This script is the read-side reconciliation: it lists every
 # story registered as active (in-progress / review-queued / review) and
@@ -3680,7 +3680,7 @@ done
 # Output (text default, --format json available): one line per story.
 # Exit:
 #   0 → all worktrees present (or none registered)
-#   1 → one or more missing (state out of sync — /aped-lead can fix)
+#   1 → one or more missing (state out of sync — /cadenz-lead can fix)
 #   3 → state.yaml unreadable
 
 set -uo pipefail
@@ -3783,9 +3783,9 @@ exit \$(( missing > 0 ? 1 : 0 ))
       path: `${a}/scripts/check-auto-approve.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED check-auto-approve — deterministic verdicts for /aped-lead's batch
+# Cadenz check-auto-approve — deterministic verdicts for /cadenz-lead's batch
 # processor. Replaces LLM-based judgement on "is this check-in safe to
-# auto-approve?". Each subcommand runs the checks listed in aped-lead.md
+# auto-approve?". Each subcommand runs the checks listed in cadenz-lead.md
 # and returns a verdict the LLM can trust.
 #
 # Subcommands:
@@ -3814,8 +3814,8 @@ KEY="\${2:-}"
 PROJECT_ROOT="\${CLAUDE_PROJECT_DIR:-\$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 ${resolveOutputPathSnippet(a, o, 'PROJECT_ROOT')}
 STATE_FILE="\$PROJECT_ROOT/\$OUTPUT_PATH/state.yaml"
-APED_DIR="\$PROJECT_ROOT/${a}"
-CONFIG_FILE="\$APED_DIR/config.yaml"
+CADENZ_DIR="\$PROJECT_ROOT/${a}"
+CONFIG_FILE="\$CADENZ_DIR/config.yaml"
 
 [[ -f "\$STATE_FILE" ]] || { echo "ERROR: state.yaml missing at \$STATE_FILE" >&2; exit 3; }
 
@@ -3847,7 +3847,7 @@ check_story_ready() {
   [[ -f "\$STORY_FILE" ]] || { fail "story file missing at \$STORY_FILE"; return; }
 
   # ACs use Given/When/Then, either numbered ("1. Given …") or bulleted ("- Given …").
-  # APED 6.x canonical AC formats:
+  # Cadenz 6.x canonical AC formats:
   #   - Given <state> when ...                         (minimal)
   #   - **Given** <state> when ...                     (bold-only)
   #   - **AC1.** **Given** <state> when ...            (numbered + bold)
@@ -3880,7 +3880,7 @@ check_story_ready() {
 }
 
 check_dev_done() {
-  # Test result freshness — /aped-dev should write .aped/.last-test-exit on
+  # Test result freshness — /cadenz-dev should write .cadenz/.last-test-exit on
   # every run. Missing cache is treated as "tests not verified" and escalates.
   local exit_file="\$WORKTREE/${a}/.last-test-exit"
   if [[ -f "\$exit_file" ]]; then
@@ -3888,7 +3888,7 @@ check_dev_done() {
     last_exit=\$(cat "\$exit_file" 2>/dev/null || echo "missing")
     [[ "\$last_exit" == "0" ]] || fail "last test run exited \$last_exit (cached at .last-test-exit)"
   else
-    fail "no .aped/.last-test-exit cache — run tests in worktree before approving"
+    fail "no .cadenz/.last-test-exit cache — run tests in worktree before approving"
   fi
 
   if [[ -f "\$STORY_FILE" ]]; then
@@ -3908,8 +3908,8 @@ check_dev_done() {
     fail "worktree has uncommitted changes"
   fi
 
-  if [[ -x "\$APED_DIR/aped-review/scripts/git-audit.sh" && -f "\$STORY_FILE" ]]; then
-    if ! (cd "\$WORKTREE" && bash "\$APED_DIR/aped-review/scripts/git-audit.sh" "\$STORY_FILE") >/dev/null 2>&1; then
+  if [[ -x "\$CADENZ_DIR/cadenz-review/scripts/git-audit.sh" && -f "\$STORY_FILE" ]]; then
+    if ! (cd "\$WORKTREE" && bash "\$CADENZ_DIR/cadenz-review/scripts/git-audit.sh" "\$STORY_FILE") >/dev/null 2>&1; then
       fail "git-audit.sh reports file-list/git-changes mismatch"
     fi
   fi
@@ -3928,15 +3928,15 @@ check_review_done() {
     case "\$ticket_system" in
       github-issues)
         if command -v gh >/dev/null 2>&1; then
-          if gh issue view "\$ticket" --json labels 2>/dev/null | grep -q 'aped-blocked-'; then
-            fail "ticket \$ticket has aped-blocked-* label"
+          if gh issue view "\$ticket" --json labels 2>/dev/null | grep -q 'cadenz-blocked-'; then
+            fail "ticket \$ticket has cadenz-blocked-* label"
           fi
         fi
         ;;
       gitlab-issues)
         if command -v glab >/dev/null 2>&1; then
-          if glab issue view "\$ticket" 2>/dev/null | grep -q 'aped-blocked-'; then
-            fail "ticket \$ticket has aped-blocked-* label"
+          if glab issue view "\$ticket" 2>/dev/null | grep -q 'cadenz-blocked-'; then
+            fail "ticket \$ticket has cadenz-blocked-* label"
           fi
         fi
         ;;
@@ -3945,7 +3945,7 @@ check_review_done() {
 
   # PR mergeability + base check — github only for now; other providers skip
   # silently (no escalation). The PR's base MUST be the sprint umbrella; if
-  # /aped-review opened it against the wrong base (e.g. the actual base
+  # /cadenz-review opened it against the wrong base (e.g. the actual base
   # branch), the merge would skip the umbrella convention entirely.
   local umbrella=""
   if command -v yq >/dev/null 2>&1; then
@@ -3987,15 +3987,15 @@ exit 0
       path: `${a}/scripts/checkin.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED checkin — lead/story coordination plumbing.
+# Cadenz checkin — lead/story coordination plumbing.
 #
 # Story Leaders (inside a worktree) \`post\` a checkin at every transition;
 # the Lead Dev (inside the main project) \`poll\`s, \`approve\`s (or \`block\`s),
 # and \`push\`es the next command back into the worktree's tmux window.
 #
 # Backend: ticket system if configured (Linear / GitHub / GitLab / Jira)
-# with labels \`aped-checkin-<kind>\`, \`aped-approved-<kind>\`,
-# \`aped-blocked-<kind>\`. Otherwise falls back to JSONL inboxes under
+# with labels \`cadenz-checkin-<kind>\`, \`cadenz-approved-<kind>\`,
+# \`cadenz-blocked-<kind>\`. Otherwise falls back to JSONL inboxes under
 # \${main_project}/${a}/checkins/ — concurrent-safe via flock.
 #
 # Usage:
@@ -4120,7 +4120,7 @@ now_iso() {
 }
 
 # ── Audit log (best-effort) ──────────────────────────────────────────────
-# Mirrors every mutation through scripts/log.sh so /aped-status, postmortems,
+# Mirrors every mutation through scripts/log.sh so /cadenz-status, postmortems,
 # and replays have a single timeline to read. log.sh is fail-soft (always
 # exits 0); we still guard with || true to be paranoid.
 log_event() {
@@ -4141,11 +4141,11 @@ append_entry() {
     entry=\$(jq -c -n --arg ts "\$(now_iso)" --arg s "\$key" --arg k "\$kind" --arg st "\$status" --arg r "\$reason" --arg ast "\$agent_status" \
       '{ts:\$ts, story:\$s, kind:\$k, status:\$st, agent_status:\$ast, reason:\$r}')
   else
-    entry=\$(APED_TS="\$(now_iso)" APED_S="\$key" APED_K="\$kind" APED_ST="\$status" APED_R="\$reason" APED_AST="\$agent_status" node -e '
+    entry=\$(CADENZ_TS="\$(now_iso)" CADENZ_S="\$key" CADENZ_K="\$kind" CADENZ_ST="\$status" CADENZ_R="\$reason" CADENZ_AST="\$agent_status" node -e '
       process.stdout.write(JSON.stringify({
-        ts: process.env.APED_TS, story: process.env.APED_S,
-        kind: process.env.APED_K, status: process.env.APED_ST,
-        agent_status: process.env.APED_AST, reason: process.env.APED_R
+        ts: process.env.CADENZ_TS, story: process.env.CADENZ_S,
+        kind: process.env.CADENZ_K, status: process.env.CADENZ_ST,
+        agent_status: process.env.CADENZ_AST, reason: process.env.CADENZ_R
       }))')
   fi
 
@@ -4270,8 +4270,8 @@ cmd_post() {
     local ticket
     ticket=\$(ticket_for_story "\$key" || true)
     if [[ -n "\$ticket" ]]; then
-      add_ticket_label "\$ticket" "aped-checkin-\$kind"
-      post_ticket_comment "\$ticket" "[APED:CHECKIN:\$kind:\$agent_status] \$key — requesting lead approval.\${reason:+\$'\\n'Reason: \$reason}"
+      add_ticket_label "\$ticket" "cadenz-checkin-\$kind"
+      post_ticket_comment "\$ticket" "[Cadenz:CHECKIN:\$kind:\$agent_status] \$key — requesting lead approval.\${reason:+\$'\\n'Reason: \$reason}"
     fi
   fi
 
@@ -4289,9 +4289,9 @@ cmd_approve() {
     local ticket
     ticket=\$(ticket_for_story "\$key" || true)
     if [[ -n "\$ticket" ]]; then
-      remove_ticket_label "\$ticket" "aped-checkin-\$kind"
-      add_ticket_label "\$ticket" "aped-approved-\$kind"
-      post_ticket_comment "\$ticket" "[APED:APPROVE:\$kind] \$key — lead approved. Proceed."
+      remove_ticket_label "\$ticket" "cadenz-checkin-\$kind"
+      add_ticket_label "\$ticket" "cadenz-approved-\$kind"
+      post_ticket_comment "\$ticket" "[Cadenz:APPROVE:\$kind] \$key — lead approved. Proceed."
     fi
   fi
   log_event checkin_approved story="\$key" kind="\$kind"
@@ -4308,9 +4308,9 @@ cmd_block() {
     local ticket
     ticket=\$(ticket_for_story "\$key" || true)
     if [[ -n "\$ticket" ]]; then
-      remove_ticket_label "\$ticket" "aped-checkin-\$kind"
-      add_ticket_label "\$ticket" "aped-blocked-\$kind"
-      post_ticket_comment "\$ticket" "[APED:BLOCK:\$kind] \$key — lead needs changes. Reason: \$reason"
+      remove_ticket_label "\$ticket" "cadenz-checkin-\$kind"
+      add_ticket_label "\$ticket" "cadenz-blocked-\$kind"
+      post_ticket_comment "\$ticket" "[Cadenz:BLOCK:\$kind] \$key — lead needs changes. Reason: \$reason"
     fi
   fi
   log_event checkin_blocked story="\$key" kind="\$kind" reason="\$reason"
@@ -4372,7 +4372,7 @@ cmd_poll() {
 
 cmd_archive() {
   # Move all .jsonl checkin inboxes to a dated archive directory and start
-  # fresh. Called by /aped-ship after a successful umbrella PR open so the
+  # fresh. Called by /cadenz-ship after a successful umbrella PR open so the
   # next sprint starts with empty inboxes (poll latency stays O(active)).
   local archive_dir="\$INBOX_DIR/archive/\$(date -u +%Y-%m-%d)"
   mkdir -p "\$archive_dir" 2>/dev/null || { echo "ERROR: cannot create \$archive_dir" >&2; exit 1; }
@@ -4530,12 +4530,12 @@ case "\$ACTION" in
 esac
 `,
     },
-    // ── Test pollution bisector (used from /aped-debug Phase 2) ─────────────
+    // ── Test pollution bisector (used from /cadenz-debug Phase 2) ─────────────
     {
       path: `${a}/scripts/find-polluter.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# APED test-pollution bisector.
+# Cadenz test-pollution bisector.
 # Runs each test in a glob isolated, checks whether a given path on the
 # filesystem changed (created / modified / size delta), and reports the
 # first test that introduces the pollution.
@@ -4549,7 +4549,7 @@ esac
 #   1 — polluter found (test path printed to stdout)
 #   2 — usage / arg error
 #
-# Test runner: defaults to 'npm test', override with APED_TEST_RUNNER env.
+# Test runner: defaults to 'npm test', override with CADENZ_TEST_RUNNER env.
 
 set -u
 set -o pipefail
@@ -4562,7 +4562,7 @@ fi
 
 STATE_PATH="\$1"
 TEST_GLOB="\$2"
-RUNNER="\${APED_TEST_RUNNER:-npm test}"
+RUNNER="\${CADENZ_TEST_RUNNER:-npm test}"
 
 snapshot_state() {
   if [[ -e "\$STATE_PATH" ]]; then
@@ -4633,17 +4633,17 @@ exit 0
 `,
     },
     // ── Skill index for opt-in SessionStart hook ────────────────────────────
-    // Generated at scaffold time by walking templates/skills/ for aped-*.md
+    // Generated at scaffold time by walking templates/skills/ for cadenz-*.md
     // files. The opt-in session-start hook (installed via
-    // \`aped-method session-start\`) reads this file and emits its content as
+    // \`cadenz session-start\`) reads this file and emits its content as
     // SessionStart additionalContext. Keep deterministic — sorted by name.
     {
       path: `${a}/skills/SKILL-INDEX.md`,
       content: buildSkillIndex(),
     },
     // ── Activation guard (6.2.0) ────────────────────────────────────────────
-    // Read at the top of every APED skill body. Exits non-zero when APED
-    // is disabled (config.yaml has aped.enabled: false, or the .DISABLED
+    // Read at the top of every Cadenz skill body. Exits non-zero when Cadenz
+    // is disabled (config.yaml has cadenz.enabled: false, or the .DISABLED
     // marker is present). Skill bodies HALT silently on non-zero. The
     // script is intentionally tiny — no yq dependency, just grep — so it
     // works in minimal environments.
@@ -4651,36 +4651,36 @@ exit 0
       path: `${a}/scripts/check-enabled.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# Activation guard for APED skills (6.2.0; local-override added 6.3.3).
-# Exit 0  → APED is enabled, skill body should proceed.
-# Exit 1  → APED is disabled, skill body should HALT silently with the
-#          one-liner: "APED disabled — run aped-method enable".
+# Activation guard for Cadenz skills (6.2.0; local-override added 6.3.3).
+# Exit 0  → Cadenz is enabled, skill body should proceed.
+# Exit 1  → Cadenz is disabled, skill body should HALT silently with the
+#          one-liner: "Cadenz disabled — run cadenz enable".
 #
 # Three short-circuits, in order:
-#   1. \${APED_DIR}/.DISABLED marker file present  → disabled.
-#   2. \${APED_DIR}/config.local.yaml has \`aped.enabled: false\` →
+#   1. \${CADENZ_DIR}/.DISABLED marker file present  → disabled.
+#   2. \${CADENZ_DIR}/config.local.yaml has \`cadenz.enabled: false\` →
 #      disabled. (6.3.3 — gitignored per-developer override written by
-#      \`aped-method disable --local\`. Takes precedence over config.yaml.)
-#   3. \${APED_DIR}/config.yaml has \`aped.enabled: false\` → disabled.
+#      \`cadenz disable --local\`. Takes precedence over config.yaml.)
+#   3. \${CADENZ_DIR}/config.yaml has \`cadenz.enabled: false\` → disabled.
 # Anything else → enabled (the default for fresh installs).
 
 set -euo pipefail
 
-# Resolve APED_DIR robustly. Skill bodies pass {{APED_DIR}} as an arg or
-# via env; if neither is provided, fall back to .aped relative to PWD.
-APED_DIR="\${APED_DIR:-\${1:-.aped}}"
+# Resolve CADENZ_DIR robustly. Skill bodies pass {{CADENZ_DIR}} as an arg or
+# via env; if neither is provided, fall back to .cadenz relative to PWD.
+CADENZ_DIR="\${CADENZ_DIR:-\${1:-.cadenz}}"
 
-if [[ -f "\${APED_DIR}/.DISABLED" ]]; then
+if [[ -f "\${CADENZ_DIR}/.DISABLED" ]]; then
   exit 1
 fi
 
-# Reusable matcher — searches for an \`aped:\` block followed (within ~6
+# Reusable matcher — searches for an \`cadenz:\` block followed (within ~6
 # lines) by \`enabled: false\`. Returns 0 (match) / 1 (no match).
-_aped_disabled_in_yaml() {
+_cadenz_disabled_in_yaml() {
   local file="\$1"
   [[ -f "\$file" ]] || return 1
   awk '
-    /^aped:[[:space:]]*$/ { in_block=1; lines=0; next }
+    /^cadenz:[[:space:]]*$/ { in_block=1; lines=0; next }
     in_block && /^[^[:space:]]/ { in_block=0 }
     in_block {
       lines++
@@ -4693,11 +4693,11 @@ _aped_disabled_in_yaml() {
 }
 
 # 6.3.3 — local override takes precedence over the team-shared config.yaml.
-if _aped_disabled_in_yaml "\${APED_DIR}/config.local.yaml"; then
+if _cadenz_disabled_in_yaml "\${CADENZ_DIR}/config.local.yaml"; then
   exit 1
 fi
 
-if _aped_disabled_in_yaml "\${APED_DIR}/config.yaml"; then
+if _cadenz_disabled_in_yaml "\${CADENZ_DIR}/config.yaml"; then
   exit 1
 fi
 
@@ -4710,13 +4710,13 @@ exit 0
       // Reads a JSON schema (DSL described at data/markdown-schema.dsl.md),
       // walks the target markdown, emits "path:line — reason" failures on
       // stderr. Pivoted from pure-bash awk to Node in 6.3.0 — zero npm
-      // dep (Node is already required to run aped-method itself); robust
+      // dep (Node is already required to run cadenz itself); robust
       // on macOS bash 3.2 (no associative-array dance, no ad-hoc YAML
       // parser).
       path: `${a}/scripts/lib/markdown-schema-walk.mjs`,
       executable: false,
       content: `#!/usr/bin/env node
-// markdown-schema-walk — APED structural validator for markdown artefacts.
+// markdown-schema-walk — Cadenz structural validator for markdown artefacts.
 // Usage: node markdown-schema-walk.mjs <schema.json> <target.md>
 // Exit 0 conformant, 1 drift, 2 schema/target unreadable.
 // Failure shapes (stable — pinned by tests):
@@ -4978,12 +4978,12 @@ process.exit(exitCode);
     },
     {
       // 6.3.0 — story.md structural validator. WARN-only invocation
-      // from aped-story step-06 self-review. Thin bash launcher around
+      // from cadenz-story step-06 self-review. Thin bash launcher around
       // the Node walker (markdown-schema-walk.mjs).
       path: `${a}/scripts/validate-story.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# Validate APED story.md against the structural schema.
+# Validate Cadenz story.md against the structural schema.
 # Usage: validate-story.sh <story-file>
 # Exit 0 conformant, 1 drift, 2 unreadable schema/target.
 
@@ -4996,8 +4996,8 @@ fi
 
 TARGET="\$1"
 SCRIPT_DIR="\$(cd "\$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-APED_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
-SCHEMA="\$APED_DIR_GUESS/data/story.schema.json"
+CADENZ_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
+SCHEMA="\$CADENZ_DIR_GUESS/data/story.schema.json"
 WALKER="\$SCRIPT_DIR/lib/markdown-schema-walk.mjs"
 
 if [[ ! -f "\$WALKER" ]]; then
@@ -5010,11 +5010,11 @@ exec node "\$WALKER" "\$SCHEMA" "\$TARGET"
     },
     {
       // 6.3.0 — epics.md structural validator. WARN-only invocation
-      // from aped-epics step-07-write-output (right after the file write).
+      // from cadenz-epics step-07-write-output (right after the file write).
       path: `${a}/scripts/validate-epics.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# Validate APED epics.md against the structural schema.
+# Validate Cadenz epics.md against the structural schema.
 # Usage: validate-epics.sh <epics-file>
 # Exit 0 conformant, 1 drift, 2 unreadable schema/target.
 
@@ -5027,8 +5027,8 @@ fi
 
 TARGET="\$1"
 SCRIPT_DIR="\$(cd "\$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-APED_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
-SCHEMA="\$APED_DIR_GUESS/data/epics.schema.json"
+CADENZ_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
+SCHEMA="\$CADENZ_DIR_GUESS/data/epics.schema.json"
 WALKER="\$SCRIPT_DIR/lib/markdown-schema-walk.mjs"
 
 if [[ ! -f "\$WALKER" ]]; then
@@ -5041,13 +5041,13 @@ exec node "\$WALKER" "\$SCHEMA" "\$TARGET"
     },
     {
       // 6.3.0 — epic-context.md cache structural validator. WARN-only
-      // invocation from aped-story step-02 right after the cache is written
+      // invocation from cadenz-story step-02 right after the cache is written
       // or refreshed; surfaces drift in the strict template (which
-      // aped-review appends to at story→done).
+      // cadenz-review appends to at story→done).
       path: `${a}/scripts/validate-epic-context.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# Validate APED epic-context cache against the structural schema.
+# Validate Cadenz epic-context cache against the structural schema.
 # Usage: validate-epic-context.sh <epic-context-file>
 # Exit 0 conformant, 1 drift, 2 unreadable schema/target.
 
@@ -5060,8 +5060,8 @@ fi
 
 TARGET="\$1"
 SCRIPT_DIR="\$(cd "\$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-APED_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
-SCHEMA="\$APED_DIR_GUESS/data/epic-context.schema.json"
+CADENZ_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
+SCHEMA="\$CADENZ_DIR_GUESS/data/epic-context.schema.json"
 WALKER="\$SCRIPT_DIR/lib/markdown-schema-walk.mjs"
 
 if [[ ! -f "\$WALKER" ]]; then
@@ -5074,13 +5074,13 @@ exec node "\$WALKER" "\$SCHEMA" "\$TARGET"
     },
     {
       // 6.10.0 — cohort-3 PRD structural validator. WARN-only invocation
-      // from aped-prd step-05 (alongside the legacy aped-prd/scripts/validate-prd.sh
+      // from cadenz-prd step-05 (alongside the legacy cadenz-prd/scripts/validate-prd.sh
       // and oracle-prd.sh — oracle stays the HALT-bearing gate; this one
       // surfaces structural drift only).
       path: `${a}/scripts/validate-prd.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# Validate APED prd.md against the cohort-3 structural schema.
+# Validate Cadenz prd.md against the cohort-3 structural schema.
 # Usage: validate-prd.sh <prd-file>
 # Exit 0 conformant, 1 drift, 2 unreadable schema/target.
 
@@ -5093,8 +5093,8 @@ fi
 
 TARGET="\$1"
 SCRIPT_DIR="\$(cd "\$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-APED_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
-SCHEMA="\$APED_DIR_GUESS/data/prd.schema.json"
+CADENZ_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
+SCHEMA="\$CADENZ_DIR_GUESS/data/prd.schema.json"
 WALKER="\$SCRIPT_DIR/lib/markdown-schema-walk.mjs"
 
 if [[ ! -f "\$WALKER" ]]; then
@@ -5107,13 +5107,13 @@ exec node "\$WALKER" "\$SCHEMA" "\$TARGET"
     },
     {
       // 6.11.0 — cohort-3b architecture structural validator. WARN-only
-      // invocation from aped-arch step-08 self-review (alongside oracle-arch.sh
+      // invocation from cadenz-arch step-08 self-review (alongside oracle-arch.sh
       // — oracle stays the HALT-bearing gate; this one surfaces structural
       // drift only). Closes 5/5 artefact-contract coverage from 6.3.0.
       path: `${a}/scripts/validate-architecture.sh`,
       executable: true,
       content: `#!/usr/bin/env bash
-# Validate APED architecture.md against the cohort-3b structural schema.
+# Validate Cadenz architecture.md against the cohort-3b structural schema.
 # Usage: validate-architecture.sh <architecture-file>
 # Exit 0 conformant, 1 drift, 2 unreadable schema/target.
 
@@ -5126,8 +5126,8 @@ fi
 
 TARGET="\$1"
 SCRIPT_DIR="\$(cd "\$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-APED_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
-SCHEMA="\$APED_DIR_GUESS/data/architecture.schema.json"
+CADENZ_DIR_GUESS="\$(cd "\$SCRIPT_DIR/.." && pwd)"
+SCHEMA="\$CADENZ_DIR_GUESS/data/architecture.schema.json"
 WALKER="\$SCRIPT_DIR/lib/markdown-schema-walk.mjs"
 
 if [[ ! -f "\$WALKER" ]]; then
@@ -5139,17 +5139,17 @@ exec node "\$WALKER" "\$SCHEMA" "\$TARGET"
 `,
     },
     {
-      path: `${a}/scripts/aped-review/merge-findings.mjs`,
+      path: `${a}/scripts/cadenz-review/merge-findings.mjs`,
       executable: true,
-      content: readFileSync(join(__scriptsDirname, 'scripts/aped-review/merge-findings.mjs'), 'utf-8'),
+      content: readFileSync(join(__scriptsDirname, 'scripts/cadenz-review/merge-findings.mjs'), 'utf-8'),
     },
     {
       // v7.0 — unified TypeScript/Zod zero-dep runtime CLI (state, custom-config,
       // render-skill, progress, spec-lint, ui-lint, merge-findings, git-evidence,
       // recon-citations, find-polluter).
-      path: `${a}/scripts/aped-rt.mjs`,
+      path: `${a}/scripts/cadenz-rt.mjs`,
       executable: true,
-      content: readFileSync(join(__scriptsDirname, '..', '..', 'dist', 'runtime', 'aped-rt.mjs'), 'utf-8'),
+      content: readFileSync(join(__scriptsDirname, '..', '..', 'dist', 'runtime', 'cadenz-rt.mjs'), 'utf-8'),
     },
   ];
 }

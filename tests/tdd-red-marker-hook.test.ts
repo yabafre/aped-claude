@@ -22,7 +22,7 @@ function runHook(payload: any) {
 function makeTranscript(entries: any) {
   // entries: array of { kind: 'test-edit' | 'prod-edit' | 'red-witness' | 'noise', path? }
   // Renders into a JSONL-ish text the hook will scan.
-  const root = mkdtempSync(join(tmpdir(), 'aped-tdd-marker-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-tdd-marker-'));
   const transcriptPath = join(root, 'transcript.jsonl');
   const lines = [];
   for (const e of entries) {
@@ -94,7 +94,7 @@ describe('tdd-red-marker hook (4.10.0 — Pocock RED witness)', () => {
       { kind: 'test-edit', path: '/proj/tests/foo.test.ts' },
     ]);
     try {
-      for (const f of ['/proj/CHANGELOG.md', '/proj/package.json', '/proj/.aped/state.yaml']) {
+      for (const f of ['/proj/CHANGELOG.md', '/proj/package.json', '/proj/.cadenz/state.yaml']) {
         const r = runHook({
           tool_name: 'Write',
           tool_input: { file_path: f },

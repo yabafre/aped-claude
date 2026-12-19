@@ -1,4 +1,4 @@
-// Zero-dependency strict TOML parser & serializer for APED v7 (.aped/custom/*.toml,
+// Zero-dependency strict TOML parser & serializer for Cadenz v7 (.cadenz/custom/*.toml,
 // .codex/config.toml). Supports scalars (string, multiline string, int, float, bool),
 // arrays (single & multi-line), inline tables, [table] headers, and [[array_of_tables]].
 

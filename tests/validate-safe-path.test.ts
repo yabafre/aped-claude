@@ -11,8 +11,8 @@ describe('validateSafePath', () => {
   it('accepts normal relative paths', () => {
     expect(validateSafePath('foo', 'x')).toBe('foo');
     expect(validateSafePath('foo/bar', 'x')).toBe('foo/bar');
-    expect(validateSafePath('.aped', 'x')).toBe('.aped');
-    expect(validateSafePath('docs/aped', 'x')).toBe('docs/aped');
+    expect(validateSafePath('.cadenz', 'x')).toBe('.cadenz');
+    expect(validateSafePath('docs/cadenz', 'x')).toBe('docs/cadenz');
     expect(validateSafePath('a/b/c/d', 'x')).toBe('a/b/c/d');
   });
 
@@ -55,8 +55,8 @@ describe('validateSafePath', () => {
   });
 
   it('includes the field name and offending value in error messages', () => {
-    expect(() => validateSafePath('/etc', '--aped')).toThrow(/--aped/);
-    expect(() => validateSafePath('/etc', '--aped')).toThrow(/\/etc/);
-    expect(() => validateSafePath('../x', 'aped_path')).toThrow(/aped_path/);
+    expect(() => validateSafePath('/etc', '--cadenz')).toThrow(/--cadenz/);
+    expect(() => validateSafePath('/etc', '--cadenz')).toThrow(/\/etc/);
+    expect(() => validateSafePath('../x', 'cadenz_path')).toThrow(/cadenz_path/);
   });
 });

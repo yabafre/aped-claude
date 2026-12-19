@@ -1,5 +1,5 @@
 export function configFiles(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   const o = c.outputDir;
   const ts = c.ticketSystem || 'none';
   const gp = c.gitProvider || 'github';
@@ -7,30 +7,30 @@ export function configFiles(c) {
   return [
     {
       path: `${a}/config.yaml`,
-      content: `# APED Project Configuration
+      content: `# Cadenz Project Configuration
 project_name: ${c.projectName}
 user_name: ${c.authorName}
 communication_language: ${c.communicationLang}
 document_output_language: ${c.documentLang}
-aped_path: ${a}
+cadenz_path: ${a}
 output_path: ${o}
-aped_version: ${ver}
+cadenz_version: ${ver}
 
 # Integrations
 ticket_system: ${ts}
 git_provider: ${gp}
 
 # Default base branch for ship/sprint mode. The sprint umbrella is cut from
-# this ref, and aped-ship opens its umbrella → base PR against it.
+# this ref, and cadenz-ship opens its umbrella → base PR against it.
 # Override per-project if you trunk-deploy from \`develop\`, \`master\`,
-# \`trunk\`, etc. (Read by aped-sprint, aped-ship, sprint-dispatch.sh.)
+# \`trunk\`, etc. (Read by cadenz-sprint, cadenz-ship, sprint-dispatch.sh.)
 base_branch: main
 
 # Sprint-mode preferences (6.1.0). These were seeded under
 # state.yaml.sprint in 4.1.x–6.0.x — schema v3 migration moves them here so
 # they survive sprint resets and aren't conflated with runtime state.
 # Readers check config.yaml first, then fall back to state.yaml.sprint for
-# scaffolds that have not yet run \`aped-method --update\` to bump v2 → v3.
+# scaffolds that have not yet run \`cadenz --update\` to bump v2 → v3.
 sprint:
   # Max stories dispatched concurrently (one worktree per story).
   parallel_limit: 3
@@ -42,7 +42,7 @@ sprint:
   # offline projects, or where push to origin requires a PR (branch
   # protection on uncreated branches).
   push_umbrella_on_create: true
-  # Polling timeout (seconds) for aped-lead's "merge story PR into umbrella"
+  # Polling timeout (seconds) for cadenz-lead's "merge story PR into umbrella"
   # step. After enqueuing the merge with \`gh pr merge --squash\`, the lead
   # polls \`gh pr view --json state\` until MERGED or this timeout elapses.
   # Surfaces a clear error instead of fire-and-forget teardown.
@@ -68,7 +68,7 @@ sprint:
 review:
   parallel_reviewers: false
 
-# aped-from-ticket — external ticket intake
+# cadenz-from-ticket — external ticket intake
 # All keys are optional; defaults shown below kick in when absent.
 from_ticket:
   story_placement:
@@ -93,7 +93,7 @@ from_ticket:
     # after_story: ask | stop | continue_to_dev
     #   ask              — present [D]ev / [P]romote / [S]top options
     #   stop             — report path and exit
-    #   continue_to_dev  — invoke aped-dev directly (no confirmation)
+    #   continue_to_dev  — invoke cadenz-dev directly (no confirmation)
     after_story: ask
 
 # Artefact placeholder lint — runs from the Self-review block of every
@@ -104,45 +104,45 @@ from_ticket:
 placeholder_lint:
   enabled: true
 
-# APED runtime activation (6.2.0). Manual kill switch the activation guard
-# (.aped/scripts/check-enabled.sh) reads at the top of every skill body.
-# When false, the guard exits 1 and the skill HALTs with "APED disabled —
-# run aped-method enable" — even when the user explicitly typed /aped-X.
+# Cadenz runtime activation (6.2.0). Manual kill switch the activation guard
+# (.cadenz/scripts/check-enabled.sh) reads at the top of every skill body.
+# When false, the guard exits 1 and the skill HALTs with "Cadenz disabled —
+# run cadenz enable" — even when the user explicitly typed /cadenz-X.
 #
 # How disable / enable interact with this knob (6.3.3):
-# - \`aped-method disable\` (full mode) — writes the .aped/.DISABLED marker
+# - \`cadenz disable\` (full mode) — writes the .cadenz/.DISABLED marker
 #   + flips disable-model-invocation: true on every SKILL.md + writes a
 #   snapshot. **Does not** flip this value: the marker is the runtime
 #   signal, this value stays as your manual override slot.
-# - \`aped-method disable --local\` (per-developer) — writes the marker AND
-#   .aped/config.local.yaml (gitignored) with aped.enabled: false. The
+# - \`cadenz disable --local\` (per-developer) — writes the marker AND
+#   .cadenz/config.local.yaml (gitignored) with cadenz.enabled: false. The
 #   guard reads config.local.yaml with precedence over this file, so the
 #   team-shared config.yaml can stay enabled: true while the per-developer
 #   override flips the runtime check.
 # - Hand-flipping this value to false works (the guard reads it as a
 #   third fallback) but propagates to the team on commit. Prefer
 #   \`disable --local\` if that's not what you want.
-aped:
+cadenz:
   enabled: true
 
 # Skill-invocation discipline (Tier 4). Governs whether the
 # "## Skill Invocation Discipline" block is rendered into CLAUDE.md by the
 # scaffold/update flow. Defaults on — it carries the 1%-rule and the
-# rationalization table that keep \`aped-*\` skill triggers honest.
+# rationalization table that keep \`cadenz-*\` skill triggers honest.
 skill_invocation_discipline:
   enabled: true   # If false, the CLAUDE.md "Skill Invocation Discipline" block is omitted.
 
-# Visual companion server for aped-brainstorm (opt-in, Tier 4).
-# Installation is gated on \`aped-method visual-companion\` so the default
+# Visual companion server for cadenz-brainstorm (opt-in, Tier 4).
+# Installation is gated on \`cadenz visual-companion\` so the default
 # scaffold ships nothing on disk; this block only configures the server
 # once the user opts in.
 visual_companion:
-  enabled: false  # Opt-in. Install via 'aped-method visual-companion'.
+  enabled: false  # Opt-in. Install via 'cadenz visual-companion'.
   port: 3737      # HTTP port for the brainstorm visual companion server.
 
 # Sync-log audit trail (Tier 6, 3.12.0). Ticket-system operations in
-# aped-epics, aped-from-ticket, aped-ship and aped-course emit a
-# structured JSON log per sync via aped/scripts/sync-log.sh. Set
+# cadenz-epics, cadenz-from-ticket, cadenz-ship and cadenz-course emit a
+# structured JSON log per sync via cadenz/scripts/sync-log.sh. Set
 # enabled: false to make the helper a silent no-op (every subcommand
 # exits 0 with empty stdout — useful when you don't want forensic logs
 # committed alongside the project, e.g. on personal scratch repos).
@@ -151,7 +151,7 @@ visual_companion:
 # Retention (4.1.0+, opt-in). When \`mode: keep_last_n\`, every successful
 # \`sync-log.sh end\` prunes the oldest provider-scoped logs beyond \`keep_last_n\`
 # (newest by mtime are kept). Default \`mode: none\` preserves the previous
-# behaviour (logs accumulate forever). Use \`aped-method sync-logs prune\` for
+# behaviour (logs accumulate forever). Use \`cadenz sync-logs prune\` for
 # a one-shot cleanup; default is dry-run, \`--apply\` actually deletes.
 sync_logs:
   enabled: true
@@ -173,7 +173,7 @@ state:
     },
     {
       path: `${o}/state.yaml`,
-      content: `# APED state.yaml schema version.
+      content: `# Cadenz state.yaml schema version.
 #   v1 — 3.x line: corrections live in a top-level \`corrections:\` array.
 #   v2 — 4.1.0+: corrections are split out to a sister file at the path
 #        read from \`state.corrections_path\` in config.yaml (default
@@ -184,7 +184,7 @@ state:
 #        (preferences, not runtime state). state.yaml keeps only runtime
 #        sprint state (active_epic, umbrella_branch, stories).
 # validate-state.sh refuses unknown versions; migrate-state.sh runs
-# automatically on \`aped-method --update\` to bump v1 → v2 → v3.
+# automatically on \`cadenz --update\` to bump v1 → v2 → v3.
 # Missing schema_version is treated as implicit 1 (backwards compat with
 # pre-3.12 scaffolds).
 schema_version: 4
@@ -193,17 +193,17 @@ schema_version: 4
 # corrections lives in the file below; \`corrections_count\` is a length
 # cache so reader skills don't have to open the corrections file just to
 # learn whether anything's been logged. Both fields are maintained by
-# \`bash {{APED_DIR}}/scripts/sync-state.sh <<< "append-correction <json>"\`.
+# \`bash {{CADENZ_DIR}}/scripts/sync-state.sh <<< "append-correction <json>"\`.
 # Path is project-relative; tracks \`output_path\` from config.yaml so the
 # sister file lives in the same directory as this state.yaml.
 corrections_pointer: "${o}/state-corrections.yaml"
 corrections_count: 0
 
-# APED Pipeline State
+# Cadenz Pipeline State
 # Phases: none → analyze → prd → ux → architecture → sprint
 # "sprint" is the final phase — covers story/dev/review cycle
 #
-# Per-phase tracking (populated by each aped-* skill, additive — none required):
+# Per-phase tracking (populated by each cadenz-* skill, additive — none required):
 #   pipeline.phases.<phase>.status:               "in-progress" | "done"
 #   pipeline.phases.<phase>.output:               path to the produced artefact
 #   pipeline.phases.<phase>.started_at:           ISO 8601 when phase began
@@ -215,12 +215,12 @@ corrections_count: 0
 # at completion; absent fields just mean "skill hasn't recorded that yet"):
 #
 #   phases.context.{generated, path, type, generated_at, refreshed_at}
-#     type ∈ {brownfield, greenfield, hybrid} — derived by aped-context.
+#     type ∈ {brownfield, greenfield, hybrid} — derived by cadenz-context.
 #     refreshed_at is set on every re-run; generated_at is set once.
 #
 #   phases.prd.{status, output, completed_at, fr_count, mode}
 #     fr_count is parsed from the FR section of prd.md.
-#     mode ∈ {interactive, headless} based on aped-prd invocation.
+#     mode ∈ {interactive, headless} based on cadenz-prd invocation.
 #
 #   phases.architecture.{status, output, completed_at, mode,
 #                        councils_dispatched, adrs, watch_items,
@@ -234,7 +234,7 @@ corrections_count: 0
 #     ticket_sync ∈ {synced, skipped, failed}.
 #     synced_at is the ISO timestamp of the most recent successful sync.
 #
-# aped-arch uses the subphase fields to track incremental progress through
+# cadenz-arch uses the subphase fields to track incremental progress through
 # context-analysis → technology-decisions → council-dispatches →
 # implementation-patterns → structure-mapping → validation → done.
 # Other phases may adopt the same pattern as they grow.
@@ -242,23 +242,23 @@ pipeline:
   current_phase: "none"
   phases: {}
 
-# Sprint runtime state (generated by aped-epics, consumed by aped-story /
-# aped-dev / aped-review / aped-sprint / aped-ship). Note: \`parallel_limit\`
+# Sprint runtime state (generated by cadenz-epics, consumed by cadenz-story /
+# cadenz-dev / cadenz-review / cadenz-sprint / cadenz-ship). Note: \`parallel_limit\`
 # and \`review_limit\` moved to config.yaml in schema v3 (6.1.0). Readers
 # fall back to state.yaml.sprint.{parallel_limit,review_limit} when the
 # config keys are absent so v2 scaffolds keep working until they migrate.
 #
 # active_epic    — number of the epic currently in sprint (only one at a time)
 # umbrella_branch — the \`sprint/epic-{N}\` branch parenting all story branches
-#                   for the active epic (set by aped-sprint at sprint start)
+#                   for the active epic (set by cadenz-sprint at sprint start)
 #
 # Per-story status values (ordered): pending → ready-for-dev → in-progress → review-queued → review → done
 # Per-story fields:
 #   ticket:       external ticket ID (Linear/Jira/GitHub/GitLab), optional
-#   worktree:     path to the git worktree hosting this story, set by aped-sprint
+#   worktree:     path to the git worktree hosting this story, set by cadenz-sprint
 #   depends_on:   list of story keys that must be "done" before this one can dispatch
 #   started_at:   ISO 8601 timestamp set when status flips to in-progress (null until then)
-#   merged_into_umbrella: bool — set true after aped-lead merges the story PR
+#   merged_into_umbrella: bool — set true after cadenz-lead merges the story PR
 sprint:
   project: ""
   active_epic: null
@@ -276,7 +276,7 @@ sprint:
 # emit a warn-only stderr message (forward-compat). Re-syncs APPEND;
 # never rewrite existing entries.
 #
-# # Provider-agnostic ticket sync metadata, written by aped-epics
+# # Provider-agnostic ticket sync metadata, written by cadenz-epics
 # # Ticket System Setup. Re-syncs append to modified_tickets.
 # ticket_sync:
 #   provider: "linear"        # linear | github | gitlab | jira | clickup
@@ -289,8 +289,8 @@ sprint:
 #   modified_tickets: []      # {id, fields, reason, original_description_sha256, labels_added, project_moved}
 #   totals: {}                # api_calls_total, issues_created, etc.
 #
-# # Tickets explicitly punted to a future scope, written by aped-epics
-# # (initial sync) and aped-course (mid-sprint descopes).
+# # Tickets explicitly punted to a future scope, written by cadenz-epics
+# # (initial sync) and cadenz-course (mid-sprint descopes).
 # backlog_future_scope:
 #   project_id: "<provider project id, optional>"
 #   tickets:
@@ -299,18 +299,18 @@ sprint:
 # # Corrections live in \`corrections_pointer\` (top-level above) — schema v2.
 # # See the file referenced by that pointer (default
 # # \`\${output_path}/state-corrections.yaml\`) for the canonical shape and
-# # \`bash {{APED_DIR}}/scripts/sync-state.sh <<< "append-correction <json>"\`
+# # \`bash {{CADENZ_DIR}}/scripts/sync-state.sh <<< "append-correction <json>"\`
 # # for the writer.
 `,
     },
     {
       path: `${o}/state-corrections.yaml`,
-      content: `# APED state corrections — append-only log of mid-sprint scope changes
+      content: `# Cadenz state corrections — append-only log of mid-sprint scope changes
 # (PRD edits, FR descopes, story descopes, decision amendments, etc.).
 # Schema v2 split this out of state.yaml in 4.1.0 to bound the latter's
 # growth on long-running projects.
 #
-# Writer: \`bash {{APED_DIR}}/scripts/sync-state.sh <<< "append-correction <json>"\`.
+# Writer: \`bash {{CADENZ_DIR}}/scripts/sync-state.sh <<< "append-correction <json>"\`.
 # The helper validates required keys, appends to the array atomically,
 # and updates \`corrections_count\` in state.yaml in the same call.
 #
@@ -322,7 +322,7 @@ sprint:
 #   affected_stories    list of story keys impacted
 #
 # Additional project-specific keys are preserved as-is (forward-compat).
-# Reader skills (aped-retro, aped-status) read this file via
+# Reader skills (cadenz-retro, cadenz-status) read this file via
 # \`corrections_pointer\` in state.yaml; they fall back to top-level
 # \`corrections:\` in state.yaml when running against an unmigrated v1 scaffold.
 corrections: []
@@ -537,7 +537,7 @@ corrections: []
     {
       path: `${a}/templates/workmux.yaml.example`,
       content: `# Example .workmux.yaml — copy to your repo root if you use workmux
-# (https://github.com/raine/workmux) alongside APED. aped-sprint detects
+# (https://github.com/raine/workmux) alongside Cadenz. cadenz-sprint detects
 # workmux automatically and will use it to spawn tmux windows with Claude
 # Code pre-launched per story.
 #
@@ -577,12 +577,12 @@ panes:
 
 # Copy these paths into every new worktree.
 #
-# We copy \`.claude/\` and \`.aped/\` in full on purpose: many APED users
+# We copy \`.claude/\` and \`.cadenz/\` in full on purpose: many Cadenz users
 # gitignore them as user-local tooling (the CloudVault setup, for instance,
 # ignores both), so a fresh worktree on a feature branch has NEITHER the
-# APED skill/hook machinery NOR the Claude settings. Without the copy, the
+# Cadenz skill/hook machinery NOR the Claude settings. Without the copy, the
 # worktree's Claude Code session would fail on the very first prompt — the
-# UserPromptSubmit hook tries to invoke \`.aped/hooks/guardrail.sh\` and
+# UserPromptSubmit hook tries to invoke \`.cadenz/hooks/guardrail.sh\` and
 # misses.
 #
 # If your project tracks these paths (rare), the copy is a harmless duplicate
@@ -593,10 +593,10 @@ panes:
 #   .env*                       project secrets and per-env configs
 #   .mcp.json                   project-scoped Claude Code MCP servers
 #                               (Linear, Stripe, etc. — critical for
-#                               aped-story ticket fetches and aped-dev)
+#                               cadenz-story ticket fetches and cadenz-dev)
 #   .claude/                    commands, skills, settings (including
 #                               settings.local.json for permission sharing)
-#   .aped/                      full APED pipeline: skills, hooks, scripts,
+#   .cadenz/                      full Cadenz pipeline: skills, hooks, scripts,
 #                               templates, config.yaml. Includes hooks/
 #                               so guardrail.sh / upstream-lock.sh resolve
 #                               in the worktree
@@ -608,7 +608,7 @@ files:
     - .env*
     - .mcp.json
     - .claude/
-    - .aped/
+    - .cadenz/
   # Symlink heavy dirs instead of copying — saves disk and install time.
   symlink:
     - node_modules
@@ -697,7 +697,7 @@ post_create:
       path: `${a}/.out-of-scope/README.md`,
       content: `# Out-of-scope knowledge base
 
-This directory holds APED's persistent rejection memory. Each \`<concept>.md\` file
+This directory holds Cadenz's persistent rejection memory. Each \`<concept>.md\` file
 captures a scope decision that should not be re-litigated next sprint.
 
 ## Format
@@ -725,9 +725,9 @@ decided_by: <name>
 - YYYY-MM-DD -- initial decision (PRD section reference).
 \`\`\`
 
-## How APED uses this directory
+## How Cadenz uses this directory
 
-\`aped-from-ticket\` and \`aped-quick\` scan these entries before drafting a story
+\`cadenz-from-ticket\` and \`cadenz-quick\` scan these entries before drafting a story
 or quick-spec. If the incoming request matches a filename token (exact word
 equality, see those skills for the heuristic), the user is offered:
 
@@ -737,21 +737,21 @@ equality, see those skills for the heuristic), the user is offered:
 - \`[U]\` Update -- the rejection is stale; rename the entry to
         \`<concept>-resolved-YYYY-MM-DD.md\` and continue with the draft.
 
-\`aped-prd\` Section 2 (Out of Scope) lets you promote a per-PRD decision to
+\`cadenz-prd\` Section 2 (Out of Scope) lets you promote a per-PRD decision to
 this KB for cross-PRD persistence.
 
 ## Conventions
 
 - Resolved entries are renamed, never deleted -- the audit trail survives.
 - This directory is committed to the repo; the KB is shared across the team.
-- Empty KB (only this README present) is the default shape after \`npx aped-method\`.
+- Empty KB (only this README present) is the default shape after \`npx cadenz\`.
 `,
     },
     {
       path: `${a}/custom/README.md`,
-      content: `# APED 5-Layer Customization (\`${a}/custom/\`)
+      content: `# Cadenz 5-Layer Customization (\`${a}/custom/\`)
 
-Shipped skills under \`${a}/aped-*/\` are immutable and safely overwritten on \`aped-method --update\`.
+Shipped skills under \`${a}/cadenz-*/\` are immutable and safely overwritten on \`cadenz --update\`.
 Put all team and personal overrides here:
 
 1. **Shipped defaults** (\`<skill>/customize.toml\`)
@@ -764,18 +764,18 @@ In linked git worktrees, missing \`*.user.toml\` files automatically fall back r
 Verify overrides at any time with:
 
 \`\`\`bash
-node ${a}/scripts/aped-rt.mjs custom-config --skill aped-dev
-npx aped-method audit-harness
+node ${a}/scripts/cadenz-rt.mjs custom-config --skill cadenz-dev
+npx cadenz audit-harness
 \`\`\`
 `,
     },
     {
       path: `${a}/custom/rules.toml`,
       content: `# Committed team cross-skill rules (Layer 2).
-# Uncomment and adapt as needed — preserved across \`aped-method --update\`.
+# Uncomment and adapt as needed — preserved across \`cadenz --update\`.
 #
 # [[rules]]
-# match = "aped-*"
+# match = "cadenz-*"
 # persistent_facts = [
 #   "Never edit generated files under src/gen/.",
 # ]

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic review-findings aggregator & root-cause deduplicator for APED v7.
+// Deterministic review-findings aggregator & root-cause deduplicator for Cadenz v7.
 // Accepts JSON array (stdin or file) of reviewer findings, deduplicates by shared
 // root_cause (or normalized file:line+issue key), preserves multi-lens provenance
 // (e.g. "blind-hunter+edge-case-hunter"), and ranks by severity.

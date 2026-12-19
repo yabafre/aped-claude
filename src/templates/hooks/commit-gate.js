@@ -1,22 +1,22 @@
 #!/usr/bin/env node
-// APED commit-gate hook (5.5.0). PostToolUse advisory.
+// Cadenz commit-gate hook (5.5.0). PostToolUse advisory.
 //
 // After N Write/Edit/MultiEdit tool calls without a git commit,
-// emits an advisory reminding the agent that aped-dev requires
+// emits an advisory reminding the agent that cadenz-dev requires
 // one commit per GREEN gate.
 //
 // This is structural enforcement (Superpowers #463): compliance
 // is detectable by artifact (commit count vs edit count), not
 // by honor system.
 //
-// Neutral files (.md, .json, .yaml, .toml, CHANGELOG, README, .aped/)
+// Neutral files (.md, .json, .yaml, .toml, CHANGELOG, README, .cadenz/)
 // are excluded — only production/test file edits count.
 
 const NEUTRAL_EXTENSIONS = new Set([
   '.md', '.json', '.yaml', '.yml', '.toml', '.lock', '.env',
 ]);
 const NEUTRAL_PATHS = [
-  'CHANGELOG', 'README', 'LICENSE', '.aped/', 'docs/aped/',
+  'CHANGELOG', 'README', 'LICENSE', '.cadenz/', 'docs/cadenz/',
   'node_modules/', '.git/',
 ];
 
@@ -73,7 +73,7 @@ async function main() {
       hookSpecificOutput: {
         additionalContext:
           `[commit-gate] ${changed} uncommitted file changes detected. ` +
-          `aped-dev requires one commit per GREEN gate — do not batch all changes at the end. ` +
+          `cadenz-dev requires one commit per GREEN gate — do not batch all changes at the end. ` +
           `If you have passed a GREEN gate, commit now before continuing.`,
       },
     }));

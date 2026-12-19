@@ -11,18 +11,18 @@ import {
 
 // Phase 1 contract for the provider-variant refactor: each scaffold receives
 // only the configured ticket_system + git_provider sections in
-// .aped/aped-dev/references/ticket-git-workflow.md, plus the common footer.
+// .cadenz/cadenz-dev/references/ticket-git-workflow.md, plus the common footer.
 // Adding a new provider should be a drop-in to providers/*.js -- references.js
 // stays unchanged.
 
 function renderWorkflow(ts: any, gp: any) {
   const files = references({
-    apedDir: '.aped',
+    cadenzDir: '.cadenz',
     ticketSystem: ts,
     gitProvider: gp,
   });
   const entry = files.find((f) =>
-    f.path.endsWith('aped-dev/references/ticket-git-workflow.md'),
+    f.path.endsWith('cadenz-dev/references/ticket-git-workflow.md'),
   );
   expect(entry, 'ticket-git-workflow.md is registered').toBeTruthy();
   return entry!.content;

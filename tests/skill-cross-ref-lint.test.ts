@@ -8,8 +8,8 @@ const SKILLS_DIR = join(__dirname, '..', 'src', 'templates', 'skills');
 
 const skillFiles = resolveSkillFullContent(SKILLS_DIR);
 
-// Known APED skill suffixes (the part after `aped-`). When a skill body
-// references another skill, it must use the fully-qualified `aped-X` form,
+// Known Cadenz skill suffixes (the part after `cadenz-`). When a skill body
+// references another skill, it must use the fully-qualified `cadenz-X` form,
 // never the bare suffix in phrases like "the X skill" / "the X workflow".
 const KNOWN_SUFFIXES = [
   'analyze', 'arch', 'arch-audit', 'brainstorm', 'checkpoint', 'claude',
@@ -31,7 +31,7 @@ function stem(word: any) {
 
 describe('skill body cross-reference lint (4.3.0 — H2)', () => {
   it.each(skillFiles.map((s) => [s.name, s]))(
-    '%s: no bare "the X skill/workflow/command" references to known APED skills',
+    '%s: no bare "the X skill/workflow/command" references to known Cadenz skills',
     (_name, skill) => {
       const offenders = [];
       const PATTERN = /\bthe\s+([a-zA-Z][a-zA-Z0-9-]+)\s+(skill|workflow|command)\b/gi;
@@ -44,22 +44,22 @@ describe('skill body cross-reference lint (4.3.0 — H2)', () => {
           offenders.push(m[0]);
         }
       }
-      expect(offenders, `${_name}: bare references — should use \`aped-X\` form`).toEqual([]);
+      expect(offenders, `${_name}: bare references — should use \`cadenz-X\` form`).toEqual([]);
     },
   );
 
   it.each(skillFiles.map((s) => [s.name, s]))(
-    '%s: no bare "invoke X" instructions where X is a known suffix without aped- prefix',
+    '%s: no bare "invoke X" instructions where X is a known suffix without cadenz- prefix',
     (_name, skill) => {
       const offenders = [];
-      const PATTERN = /\binvoke\s+(?!aped-)`?([a-zA-Z][a-zA-Z0-9-]+)`?\b/g;
+      const PATTERN = /\binvoke\s+(?!cadenz-)`?([a-zA-Z][a-zA-Z0-9-]+)`?\b/g;
       for (const m of skill.content.matchAll(PATTERN)) {
         const candidate = m[1]!.toLowerCase();
         if (KNOWN_SUFFIXES.includes(candidate)) {
           offenders.push(m[0]);
         }
       }
-      expect(offenders, `${_name}: should use \`aped-X\` form for invocations`).toEqual([]);
+      expect(offenders, `${_name}: should use \`cadenz-X\` form for invocations`).toEqual([]);
     },
   );
 });

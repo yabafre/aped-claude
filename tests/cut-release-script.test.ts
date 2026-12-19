@@ -59,14 +59,14 @@ describe('release scripts (4.14.0)', () => {
     expect(violations).toHaveLength(0);
   });
 
-  it('check-pre-merge.sh catches skill-count drift in aped-quickstart.md (6.12.0)', () => {
-    // 6.12.0 hardening — the 35-skill drift in aped-quickstart.md survived
+  it('check-pre-merge.sh catches skill-count drift in cadenz-quickstart.md (6.12.0)', () => {
+    // 6.12.0 hardening — the 35-skill drift in cadenz-quickstart.md survived
     // 7 days post-6.9.0 because no test enforced it. This regression guard
     // pollutes a copy of the file with the wrong count and confirms the
     // script exits 1 with a stable message naming the offending doc.
     const { mkdtempSync, copyFileSync, readFileSync, writeFileSync, mkdirSync, rmSync } = require('node:fs');
     const { tmpdir } = require('node:os');
-    const sandbox = mkdtempSync(join(tmpdir(), 'aped-precheck-drift-'));
+    const sandbox = mkdtempSync(join(tmpdir(), 'cadenz-precheck-drift-'));
     try {
       // Mirror the repo files the script actually reads.
       mkdirSync(join(sandbox, 'scripts'), { recursive: true });
@@ -77,7 +77,7 @@ describe('release scripts (4.14.0)', () => {
       copyFileSync(join(ROOT, 'SECURITY.md'), join(sandbox, 'SECURITY.md'));
       copyFileSync(join(ROOT, 'CHANGELOG.md'), join(sandbox, 'CHANGELOG.md'));
       copyFileSync(join(ROOT, 'package.json'), join(sandbox, 'package.json'));
-      for (const doc of ['aped-quickstart.md', 'aped-personas.md', 'aped-workflow.md', 'aped-phases.md', 'skills-classification.md', 'TROUBLESHOOTING.md']) {
+      for (const doc of ['cadenz-quickstart.md', 'cadenz-personas.md', 'cadenz-workflow.md', 'cadenz-phases.md', 'skills-classification.md', 'TROUBLESHOOTING.md']) {
         copyFileSync(join(ROOT, 'docs', doc), join(sandbox, 'docs', doc));
       }
       copyFileSync(join(ROOT, 'docs', 'dev', 'discovery-pattern.md'), join(sandbox, 'docs', 'dev', 'discovery-pattern.md'));
@@ -98,7 +98,7 @@ describe('release scripts (4.14.0)', () => {
         }
       }
       // Pollute the quickstart with the wrong count.
-      const quickPath = join(sandbox, 'docs', 'aped-quickstart.md');
+      const quickPath = join(sandbox, 'docs', 'cadenz-quickstart.md');
       const polluted = readFileSync(quickPath, 'utf-8').replace(/\*\*\d+ skills\*\*/, '**35 skills**');
       writeFileSync(quickPath, polluted);
       // Initialize a tiny git repo so `git describe --tags` in section 1 doesn't fail.
@@ -107,7 +107,7 @@ describe('release scripts (4.14.0)', () => {
       spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init'], { cwd: sandbox });
       const r = spawnSync('bash', ['scripts/check-pre-merge.sh'], { encoding: 'utf8', cwd: sandbox });
       expect(r.status, `expected exit 1 but got ${r.status}\nstdout:\n${r.stdout}`).toBe(1);
-      expect(r.stdout).toMatch(/docs\/aped-quickstart\.md cites 35 skills, actual count is \d+/);
+      expect(r.stdout).toMatch(/docs\/cadenz-quickstart\.md cites 35 skills, actual count is \d+/);
     } finally {
       rmSync(sandbox, { recursive: true, force: true });
     }
@@ -115,12 +115,12 @@ describe('release scripts (4.14.0)', () => {
 
   it('cut-release.sh skill counter handles both flat and BMAD layouts (6.0.0+)', () => {
     // Regression guard: prior to 6.0.0 the script counted only flat
-    // src/templates/skills/aped-*.md. The BMAD migration moved every skill
+    // src/templates/skills/cadenz-*.md. The BMAD migration moved every skill
     // into a directory; the flat glob now matches 0 and the script falsely
     // claimed README/skills mismatch — blocking every release after merge.
     const content = readFileSync(join(ROOT, 'scripts', 'cut-release.sh'), 'utf-8');
-    expect(content, 'cut-release.sh must count flat aped-X.md files (legacy 5.x)').toMatch(
-      /ls src\/templates\/skills\/aped-\*\.md/,
+    expect(content, 'cut-release.sh must count flat cadenz-X.md files (legacy 5.x)').toMatch(
+      /ls src\/templates\/skills\/cadenz-\*\.md/,
     );
     expect(content, 'cut-release.sh must count directory-format SKILL.md files (6.0.0+)').toMatch(
       /find src\/templates\/skills .*-name\s+SKILL\.md/,
@@ -132,8 +132,8 @@ describe('release scripts (4.14.0)', () => {
       [
         '-c',
         `cd "${ROOT}" && \
-          flat=$({ ls src/templates/skills/aped-*.md 2>/dev/null || true; } | wc -l | tr -d ' ') && \
-          dir=$({ find src/templates/skills -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null || true; } | { grep -v aped-skills || true; } | wc -l | tr -d ' ') && \
+          flat=$({ ls src/templates/skills/cadenz-*.md 2>/dev/null || true; } | wc -l | tr -d ' ') && \
+          dir=$({ find src/templates/skills -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null || true; } | { grep -v cadenz-skills || true; } | wc -l | tr -d ' ') && \
           total=$((flat + dir)) && \
           readme=$({ grep -oE '\\*\\*[0-9]+ skills\\*\\*' README.md || true; } | head -1 | { grep -oE '[0-9]+' || echo 0; }) && \
           echo "$total $readme"`,

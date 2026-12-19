@@ -1,6 +1,6 @@
 // Loader for the three opt-in features (statusline, safe-bash hook,
 // post-edit-typescript hook). Each feature has its runtime script in
-// src/templates/{scripts,hooks}/*.js with {{APED_DIR}} / {{OUTPUT_DIR}}
+// src/templates/{scripts,hooks}/*.js with {{CADENZ_DIR}} / {{OUTPUT_DIR}}
 // placeholders so the files stay reviewable on their own (syntax
 // highlighting, `node --check`, diffs), then gets substituted at scaffold
 // time. Settings-file entries stay inline here because they are small and
@@ -17,7 +17,7 @@ function loadTemplate(subpath) {
 
 function substitute(content, c) {
   return content
-    .split('{{APED_DIR}}').join(c.apedDir)
+    .split('{{CADENZ_DIR}}').join(c.cadenzDir)
     .split('{{OUTPUT_DIR}}').join(c.outputDir);
 }
 
@@ -26,7 +26,7 @@ function stringifySettings(content) {
 }
 
 export function statuslineTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/scripts/statusline.js`,
@@ -47,7 +47,7 @@ export function statuslineTemplates(c) {
 }
 
 export function safeBashTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/safe-bash.js`,
@@ -77,7 +77,7 @@ export function safeBashTemplates(c) {
 }
 
 export function verifyClaimsTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/verify-claims.js`,
@@ -110,12 +110,12 @@ export function verifyClaimsTemplates(c) {
   ];
 }
 
-// SessionStart hook (opt-in via `aped-method session-start`).
-// Reads aped/skills/SKILL-INDEX.md and emits it as additionalContext at
+// SessionStart hook (opt-in via `cadenz session-start`).
+// Reads cadenz/skills/SKILL-INDEX.md and emits it as additionalContext at
 // session start / clear / compact. The index file is generated at
 // scaffold time by templates/scripts.js.
 export function sessionStartTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/session-start.sh`,
@@ -149,11 +149,11 @@ export function sessionStartTemplates(c) {
   ];
 }
 
-// Visual companion (opt-in via `aped-method visual-companion`). Copies the
+// Visual companion (opt-in via `cadenz visual-companion`). Copies the
 // bash HTTP server + frame template into the project. No settings.json
-// change — the user starts the server manually from /aped-brainstorm.
+// change — the user starts the server manually from /cadenz-brainstorm.
 export function visualCompanionTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/visual-companion/start-server.sh`,
@@ -168,7 +168,7 @@ export function visualCompanionTemplates(c) {
 }
 
 export function worktreeScopeTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/worktree-scope.js`,
@@ -200,13 +200,13 @@ export function worktreeScopeTemplates(c) {
   ];
 }
 
-// MCP companion (opt-in via `aped-method enable-mcp`). Ships the
-// aped-state MCP server + registers it under .claude/settings.local.json
+// MCP companion (opt-in via `cadenz enable-mcp`). Ships the
+// cadenz-state MCP server + registers it under .claude/settings.local.json
 // `mcpServers` so Claude Code launches it on session start.
 //
-// See src/templates/mcp/aped-state-server.mjs for the server itself.
+// See src/templates/mcp/cadenz-state-server.mjs for the server itself.
 export function mcpStateTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/mcp/state-schema.mjs`,
@@ -214,18 +214,18 @@ export function mcpStateTemplates(c) {
       content: substitute(loadTemplate('mcp/state-schema.mjs'), c),
     },
     {
-      path: `${a}/mcp/aped-state-server.mjs`,
+      path: `${a}/mcp/cadenz-state-server.mjs`,
       executable: true,
-      content: substitute(loadTemplate('mcp/aped-state-server.mjs'), c),
+      content: substitute(loadTemplate('mcp/cadenz-state-server.mjs'), c),
     },
     {
       path: '.claude/settings.local.json',
       content: stringifySettings({
         mcpServers: {
-          'aped-state': {
+          'cadenz-state': {
             command: 'node',
-            args: [`\${CLAUDE_PROJECT_DIR}/${a}/mcp/aped-state-server.mjs`],
-            env: { APED_DIR: a },
+            args: [`\${CLAUDE_PROJECT_DIR}/${a}/mcp/cadenz-state-server.mjs`],
+            env: { CADENZ_DIR: a },
           },
         },
       }),
@@ -234,7 +234,7 @@ export function mcpStateTemplates(c) {
 }
 
 export function tddRedMarkerTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/tdd-red-marker.js`,
@@ -267,7 +267,7 @@ export function tddRedMarkerTemplates(c) {
 }
 
 export function contextMonitorTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/context-monitor.js`,
@@ -300,7 +300,7 @@ export function contextMonitorTemplates(c) {
 }
 
 export function promptInjectionTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/prompt-injection.js`,
@@ -333,7 +333,7 @@ export function promptInjectionTemplates(c) {
 }
 
 export function commitGateTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/commit-gate.js`,
@@ -363,7 +363,7 @@ export function commitGateTemplates(c) {
 }
 
 export function typeScriptQualityTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/post-edit-typescript.js`,
@@ -393,7 +393,7 @@ export function typeScriptQualityTemplates(c) {
 }
 
 export function compactHooksTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/pre-compact.js`,
@@ -440,7 +440,7 @@ export function compactHooksTemplates(c) {
 }
 
 export function taskCompletedTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/post-task-completed.js`,
@@ -470,7 +470,7 @@ export function taskCompletedTemplates(c) {
 }
 
 export function autoFormatTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/post-edit-format.js`,
@@ -500,7 +500,7 @@ export function autoFormatTemplates(c) {
 }
 
 export function uiLintHookTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/post-edit-ui-lint.js`,
@@ -530,7 +530,7 @@ export function uiLintHookTemplates(c) {
 }
 
 export function stopVerifyTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/stop-verify.js`,
@@ -560,7 +560,7 @@ export function stopVerifyTemplates(c) {
 }
 
 export function subagentStopTemplates(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   return [
     {
       path: `${a}/hooks/subagent-stop.js`,

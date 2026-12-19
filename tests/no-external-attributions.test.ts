@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SKILLS_DIR = join(__dirname, '..', 'src', 'templates', 'skills');
 
-// 6.2.0 contract — APED skill bodies must not cite external sources that
+// 6.2.0 contract — Cadenz skill bodies must not cite external sources that
 // don't ship with user projects. Without the source files in the user's
 // repo, Claude routinely tries to "look up" the attribution and wastes
 // context. Strip the citation, keep the technical content.
 //
-// Allowlist: `aped-skills/` is a directory of scaffolded reference docs
+// Allowlist: `cadenz-skills/` is a directory of scaffolded reference docs
 // (anthropic-best-practices.md, persuasion-principles.md,
 // testing-skills-with-subagents.md). Those files are user-readable
 // references that intentionally cite their origin.
@@ -28,7 +28,7 @@ const FORBIDDEN_TOKENS = [
 ];
 
 const ALLOWLIST_PREFIXES = [
-  'aped-skills/',
+  'cadenz-skills/',
 ];
 
 function walkMd(dir: any, out: string[] = []) {

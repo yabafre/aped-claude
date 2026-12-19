@@ -5,15 +5,15 @@ import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import { guardrail } from '../src/templates/guardrail.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_HOOKS = guardrail({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_HOOKS = guardrail({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 const GUARDRAIL_TPL = ALL_HOOKS.find((h) => h.path.endsWith('guardrail.sh'));
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-guardrail-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-guardrail-test-'));
   mkdirSync(join(root, '.git'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'hooks'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'hooks'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
   const dest = join(root, GUARDRAIL_TPL!.path);
   writeFileSync(dest, GUARDRAIL_TPL!.content);
@@ -92,9 +92,9 @@ describe('guardrail.sh — semantic intent detection', () => {
     expect(out).toBe('');
   });
 
-  it('genuine /aped-review slash command still fires PREMATURE_REVIEW', () => {
+  it('genuine /cadenz-review slash command still fires PREMATURE_REVIEW', () => {
     writeStateNoStoryInReview(sb.root);
-    const out = runHook(sb.hook, '/aped-review', sb.root);
+    const out = runHook(sb.hook, '/cadenz-review', sb.root);
     expect(out).toContain('PREMATURE_REVIEW');
   });
 
