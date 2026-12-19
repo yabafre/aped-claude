@@ -2863,19 +2863,38 @@ reclaim_stale_lock_if_any() {
 
 LOCK_OWNER=""
 LOCK_HELD_DIR=""
+LOCK_FD_OPEN=0
 release_lock() {
-  [[ -n "\$LOCK_HELD_DIR" ]] || return 0
-  if [[ -f "\$LOCK_HELD_DIR/owner" ]] && [[ "\$(cat "\$LOCK_HELD_DIR/owner" 2>/dev/null || true)" == "\$LOCK_OWNER" ]]; then
-    rm -rf "\$LOCK_HELD_DIR" 2>/dev/null || true
+  if (( LOCK_FD_OPEN == 1 )); then
+    exec 9>&- 2>/dev/null || true
+    LOCK_FD_OPEN=0
   fi
-  LOCK_HELD_DIR=""
-  LOCK_OWNER=""
+  if [[ -n "\$LOCK_HELD_DIR" ]]; then
+    if [[ -f "\$LOCK_HELD_DIR/owner" ]] && [[ "\$(cat "\$LOCK_HELD_DIR/owner" 2>/dev/null || true)" == "\$LOCK_OWNER" ]]; then
+      rm -rf "\$LOCK_HELD_DIR" 2>/dev/null || true
+    fi
+    LOCK_HELD_DIR=""
+    LOCK_OWNER=""
+  fi
 }
 
 acquire_lock() {
   local lock_dir="\$1"
   local waited=0
   mkdir -p "\$(dirname "\$lock_dir")"
+  # Prefer kernel flock(2) when available (all Linux hosts) — eliminates mkdir
+  # polling and stale-lock races under heavy parallel load. Never unlink the
+  # .flock file so concurrent waiters always lock the same inode.
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"\${lock_dir}.flock"
+    LOCK_FD_OPEN=1
+    trap 'release_lock' EXIT INT TERM
+    if ! flock -w "\$LOCK_TIMEOUT_SECONDS" 9; then
+      echo "ERROR: could not acquire \${lock_dir}.flock within \${LOCK_TIMEOUT_SECONDS}s. Another sync-log writer may be running." >&2
+      return 1
+    fi
+    return 0
+  fi
   until mkdir "\$lock_dir" 2>/dev/null; do
     if (( waited == 0 )); then
       reclaim_stale_lock_if_any "\$lock_dir"
