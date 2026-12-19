@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Full `cadenz` v7 documentation refresh.** Updated `README.md`, `MIGRATING.md`, `src/index.js` CLI `--help` (`--copy` flag + `cadenz` examples), `docs/aped-quickstart.md`, `docs/aped-workflow.md`, `docs/aped-phases.md`, `docs/aped-personas.md`, `docs/skills-classification.md`, `docs/GLOSSARY.md`, `docs/TROUBLESHOOTING.md` (§3 `--copy`, §43–§46 v7 troubleshooting), and `docs/dev/discovery-pattern.md` to align with `cadenz` v7.0+, all 44 skills, 6 native `.claude/agents/`, 4 `.claude/rules/`, `aped-rt.mjs`, 5-layer `.aped/custom/*.toml`, 3 core hooks, and 2026 lifecycle hooks.
+
 ## [7.0.1] - 2026-12-19
 
 ### Changed

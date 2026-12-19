@@ -3,11 +3,11 @@
 tags: [aped, workflow, phases, reference]
 ---
 
-# APED — Phases
+# cadenz / APED — Phases
 
-Detail of every phase in the pipeline: **command**, **persona(s) involved**, **expected input**, **produced output**, **validation gate**. APED ships **36 skills** as of v6.9.0. Since v6.0.0, every phase skill is a directory (`aped-X/SKILL.md` + `workflow.md` + `steps/step-NN-*.md`) — Claude only loads the slice relevant to the active step.
+Detail of every phase in the pipeline: **command**, **persona(s) involved**, **expected input**, **produced output**, **validation gate**. `cadenz` ships **44 skills** as of v7.0.1. Since v6.0.0, every phase skill is a directory (`aped-X/SKILL.md` + `workflow.md` + `steps/step-NN-*.md`) — Claude only loads the slice relevant to the active step.
 
-> 🔗 Overview: [APED — Workflow](.aped-workflow.md) · Personas: [APED — Personas & Teams](.aped-personas.md)
+> 🔗 Overview: [Workflow](./aped-workflow.md) · Personas & Native Agents: [Personas](./aped-personas.md) · Quickstart: [Quickstart](./aped-quickstart.md)
 
 ---
 
@@ -46,7 +46,7 @@ Detail of every phase in the pipeline: **command**, **persona(s) involved**, **e
 
 ## 3. UX — `aped-ux`
 
-- **Framework**: **ANF** (Assemble design system → Normalize with React preview → Fill all screens)
+- **Framework**: **ANF** (Assemble design system → Normalize with React preview → Fill all screens) + **anti-slop craft** (v7.0+: 5-line Direction, 9 ordered visual polish passes, deterministic `aped-rt.mjs ui-lint`, Visual Verification Receipt, optional `skills.sh` design packs via `cadenz add-design-skills`)
 - **Input**: validated PRD
 - **Output**: `docs/aped/ux/` (spec + flows + React preview app)
 - **Gate** ⏸: UX spec + prototype approved before `aped-arch`
@@ -105,7 +105,8 @@ Detail of every phase in the pipeline: **command**, **persona(s) involved**, **e
   - **Spec auditor** — every AC has a verbatim test, every `[x]` task has code evidence (folds the previous Eva + Aaron).
   - **Code auditor** — file-surface aware (backend / frontend / infra / cross-layer). Security, performance, reliability, test quality, the 5 testing anti-patterns (folds Marcus + Diego + Lucas + Kai + Sam).
   - **Edge & hallucination auditor** — boundary conditions + production identifiers absent from the diff context (folds Hannah + Eli).
-  - **Aria** — visual review via React Grab MCP, frontend stories with a preview app only. Validates dev's React Grab pass; doesn't redo it.
+  - **Aria** — visual & anti-slop review (runs `aped-rt.mjs ui-lint` + optional React Grab MCP when available, frontend stories with a preview app). Validates dev's pass; doesn't redo it.
+  - **Declarative review policy (v7.0+)**: reads `docs/aped/REVIEW.md` (`Always check`, `Style`, `Skip`) before dispatching auditors.
   - The Lead runs `bash {{APED_DIR}}/aped-review/scripts/git-audit.sh` inline (no longer a Rex subagent).
 - **No minimum-findings floor** (since 6.2.0): if the auditors found fewer than three and the evidence is genuine, that's the answer. Padding produces false positives under pressure.
 - **Spec NACK gate**: if Spec auditor flags AC gaps, the Lead presents `[F]ix → return story to dev` / `[O]verride → proceed with reason recorded` before merging the rest. Same UX as the pre-6.2.0 Eva-NACK gate.
@@ -159,6 +160,33 @@ Detail of every phase in the pipeline: **command**, **persona(s) involved**, **e
 - **Only way to unlock the upstream-lock** (prd/arch/ux) during a sprint.
 - Notifies every active worktree ticket before + after the change.
 - Impact analysis + coordinated plan.
+
+## v7 AI-Native SDLC & Orchestration Skills (7.0.0+)
+
+Eight new skills ship in `cadenz` v7.0+ powered by `.aped/scripts/aped-rt.mjs` and the 6 native `.claude/agents/aped-*.md` subagents:
+
+### `aped-facilitate`
+- **Purpose**: adaptive coaching engine that turns raw goals into structured deliverables using document-as-state `<!-- open -->` gates verified by `aped-rt.mjs progress`.
+
+### `aped-build` & `aped-build-auto`
+- **Purpose**: unified single-story / feature end-to-end loop (`plan → implement → review → verify` with fresh evidence). `aped-build` is interactive; `aped-build-auto` runs unattended for orchestrators and CI pipelines.
+
+### `aped-orchestrate`
+- **Purpose**: multi-story DAG coordinator reading conflict-free JSONL event logs via `aped-rt.mjs state` to dispatch independent stories in parallel without `state.yaml` merge conflicts.
+
+### `aped-recon`
+- **Purpose**: evidence-backed codebase/technical recon emitting verifiable `path:line (symbol) @ sha` citations checked by `aped-rt.mjs recon-citations`.
+
+### `aped-forge`
+- **Purpose**: multi-persona adversarial idea pressure-tester that probes weak points and leaves a short surviving record before planning.
+
+### `aped-ingest`
+- **Purpose**: cited note synthesizer converting transcripts, threads, and voice memos into structured, actionable notes.
+
+### `aped-walkthrough`
+- **Purpose**: guided human review of commits, PRs, files, or directories ordered by risk and architectural impact.
+
+---
 
 ## Utilities
 
@@ -235,12 +263,19 @@ Detail of every phase in the pipeline: **command**, **persona(s) involved**, **e
 ## Maintenance (outside Claude Code)
 
 ```bash
-aped-method doctor                # verifies scaffold, hooks, state, commands, symlinks
-aped-method statusline            # installs the APED-aware status line
-aped-method safe-bash             # Bash safety hook (optional)
-aped-method symlink               # repairs cross-tool symlinks
-aped-method codex                 # projects the Codex surface — .agents/skills + .codex/config.toml + hooks.json + AGENTS.md (6.14.0+)
-aped-method post-edit-typescript  # TS post-edit hook (optional)
+cadenz doctor                # verifies scaffold, hooks, state, commands, symlinks
+cadenz audit-harness         # audits CLAUDE.md/AGENTS.md budget, permissions, safe-bash & TOML (7.0+)
+cadenz rt <cmd>              # runs bundled TypeScript/Zod runtime engines (7.0+)
+cadenz eval                  # runs deterministic skill/harness evals with pass@k & pass^k (7.0+)
+cadenz add-design-skills     # composes skills.sh design packs (unslop, ui-taste, ...) (7.0+)
+cadenz statusline            # installs the cadenz/APED status line
+cadenz symlink               # repairs cross-tool symlinks
+cadenz codex                 # projects the Codex surface — .agents/skills + .codex/config.toml + hooks.json + AGENTS.md (6.14.0+)
+cadenz compact-hooks         # PreCompact + PostCompact recovery hooks (7.0+)
+cadenz task-completed        # TaskCompleted exit-code-2 verification gate (7.0+)
+cadenz auto-format           # PostToolUse Biome/Prettier/Ruff/gofmt hook (7.0+)
+cadenz ui-lint-hook          # PostToolUse anti-slop UI/A11y linter hook (7.0+)
+cadenz post-edit-typescript  # TS post-edit hook (optional)
 ```
 
 ---

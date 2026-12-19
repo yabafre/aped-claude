@@ -7,29 +7,29 @@ tags:
   - en
 ---
 
-# APED — Team Quickstart
+# cadenz (APED) — Team Quickstart
 
-**5 minutes to get started with APED.** For the detail: [APED — Workflow](.aped-workflow.md), [APED — Phases](.aped-phases.md), [APED — Personas & Teams](.aped-personas.md).
+**5 minutes to get started with `cadenz` (formerly APED Method).** For the detail: [Workflow](./aped-workflow.md), [Phases](./aped-phases.md), [Personas & Native Agents](./aped-personas.md).
 
 ---
 
-## 1. What is APED?
+## 1. What is `cadenz`?
 
-A disciplined dev pipeline for [Claude Code](https://claude.ai/download), scaffolded by `npx aped-method`. It turns Claude Code into a **user-driven process**: each phase produces an artifact, asks for your validation, and blocks skipped steps via a hook.
+A harness-first, AI-native SDLC pipeline for [Claude Code](https://claude.ai/download) & Codex, scaffolded by `npx cadenz` (legacy alias: `npx aped-method`). It turns your coding agent into a **user-driven, deterministic process**: each phase produces a verified artifact, asks for your validation, and enforces invariants through hooks and a bundled TypeScript/Zod runtime (`aped-rt.mjs`).
 
 **The flow**: `Analyze → PRD → UX → Arch → Epics → Story → Dev → Review`
 
-**44 skills** cover it all as of **v7.0.0** (`npx cadenz`, legacy alias `npx aped-method`): ideation, critique, adaptive facilitation, anti-slop UX, parallel orchestration, external ticket intake, retrospective, pre-mortem, design exploration, issue triage, and maintenance. Invoked via natural-language triggers or the Skill tool. Since v6.0.0, every skill is a directory with at least a `SKILL.md` (the entry the loader reads) — the 10 phase skills also carry `workflow.md` + `steps/step-NN-*.md` files so Claude only loads the slice relevant to the current operation.
+**44 skills** cover it all as of **v7.0.1** (`npx cadenz`, legacy alias `npx aped-method`): ideation, critique, adaptive facilitation (`aped-facilitate`), unified build/orchestration (`aped-build`, `aped-build-auto`, `aped-orchestrate`), deep recon (`aped-recon`), idea forging (`aped-forge`), transcript ingestion (`aped-ingest`), guided walkthroughs (`aped-walkthrough`), anti-slop UX, external ticket intake, retrospective, pre-mortem, design exploration, issue triage, and maintenance. Invoked via natural-language triggers or the Skill tool. Since v6.0.0, every skill is a directory with at least a `SKILL.md` (the entry the loader reads) — the 10 phase skills also carry `workflow.md` + `steps/step-NN-*.md` files so Claude only loads the slice relevant to the current operation.
 
 ---
 
-## 2. Install APED in a project
+## 2. Install `cadenz` in a project
 
-Prereqs: **Claude Code** + **Node 18+** + `git`.
+Prereqs: **Claude Code** (or **Codex**) + **Node 20+** + `git`.
 
 ```bash
 cd your-project
-npx aped-method
+npx cadenz
 ```
 
 Answer the interactive prompts (project name, author, languages, ticket system, git provider).
@@ -37,9 +37,15 @@ Answer the interactive prompts (project name, author, languages, ticket system, 
 Or non-interactive:
 
 ```bash
-npx aped-method --yes \
+npx cadenz --yes \
   --project=my-app --author=Jane \
   --lang=english --tickets=linear --git=github
+```
+
+On Windows or non-symlink filesystems, add `--copy`:
+
+```bash
+npx cadenz --yes --copy
 ```
 
 **Optional but recommended**:
@@ -64,7 +70,7 @@ aped-arch           # architecture (Council mode for high-stakes decisions)
 aped-epics          # break into epics + seed tickets
 aped-story          # one story at a time
 aped-dev            # TDD red-green-refactor
-aped-review         # adversarial, min 3 findings
+aped-review         # adversarial slim review (Spec / Code / Edge + Aria anti-slop UI lens)
 ```
 
 **On existing codebase** (since 3.10.2): run `aped-context` first to produce `project-context.md`, then `aped-analyze` (it auto-detects brownfield mode from the context file and reframes Discovery accordingly). They are no longer exclusive — both can run on the same project, and every downstream skill auto-consumes `project-context.md` when present.
@@ -87,7 +93,7 @@ Linear / Jira / GitHub / GitLab — whatever the provider, **the ticket wins** o
 The `upstream-lock` hook **denies** any edit on `prd.md` / `architecture.md` / `ux/` while a story is `in-progress`. To fix scope: `aped-course <description>` — it's the only way, and it notifies every active worktree.
 
 ### 👁️ Binary review outcomes
-`aped-review` has two outcomes: **`done`** (all resolved/dismissed) or stay in **`review`** (you fix and re-run). No `[AI-Review]` limbo. Minimum 3 findings — if the reviewer finds nothing, they're looking wrong.
+`aped-review` has two outcomes: **`done`** (all resolved/dismissed) or stay in **`review`** (you fix and re-run). No `[AI-Review]` limbo. Evidence-driven findings only (the legacy "minimum 3 findings" floor was retired in 6.2.0 to prevent padding) — custom project rules live in `docs/aped/REVIEW.md`.
 
 ### ⚡ One story at a time (nominal)
 `aped-epics` plans the big picture. `aped-story` creates **one** detailed story file, right before implementation. This prevents drift between plan and reality. For parallelization → switch to sprint mode.
@@ -128,20 +134,24 @@ review:
 
 ---
 
-## 6. Quick troubleshooting
+## 6. Quick troubleshooting & v7 CLI commands
 
 ```bash
-aped-method doctor          # verifies scaffold, hooks, state, commands, symlinks
-aped-method symlink         # repairs cross-tool symlinks if needed
-aped-method codex           # (6.14.0+) project the Codex surface (.agents/skills + .codex/config.toml + hooks.json + AGENTS.md)
-aped-method audit-harness   # (6.15.0+) audit CLAUDE.md/AGENTS.md budget, permissions hygiene, safe-bash, and custom TOML config
-aped-method rt <cmd>        # (6.15.0+) run deterministic TypeScript runtime engines (state, spec-lint, ui-lint, custom-config, ...)
-aped-method v7-hooks        # (6.16.0+) install 2026 lifecycle hooks (PreCompact, PostCompact, PostToolUse, TaskCompleted)
-aped-method eval            # (6.17.0+) run deterministic skill routing & regression eval suite
-aped-status                # sprint dashboard (inside Claude Code)
-aped-method status          # (6.2.0+) check whether APED routing is enabled
-aped-method disable         # (6.2.0+) suppress APED routing in this project
-aped-method enable          # (6.2.0+) restore APED routing
+cadenz doctor               # verifies scaffold, hooks, state, commands, symlinks
+cadenz audit-harness        # (7.0.0+) audit CLAUDE.md/AGENTS.md budget, permissions hygiene, safe-bash, and custom TOML config
+cadenz rt <cmd>             # (7.0.0+) run deterministic TypeScript/Zod runtime engines (state, spec-lint, ui-lint, custom-config, ...)
+cadenz eval                 # (7.0.0+) run deterministic skill routing & regression eval suite (pass@k & pass^k)
+cadenz add-design-skills    # (7.0.0+) compose external skills.sh design packs (unslop, ui-taste, frontend-design, ...)
+cadenz compact-hooks        # (7.0.0+) install PreCompact + PostCompact context recovery hooks
+cadenz task-completed       # (7.0.0+) install TaskCompleted exit-code-2 verification gate
+cadenz auto-format          # (7.0.0+) install PostToolUse Biome/Prettier/Ruff/gofmt hook
+cadenz ui-lint-hook         # (7.0.0+) install PostToolUse anti-slop UI/A11y linter hook
+cadenz symlink              # repairs cross-tool symlinks if needed
+cadenz codex                # (6.14.0+) project the Codex surface (.agents/skills + .codex/config.toml + hooks.json + AGENTS.md)
+aped-status                 # sprint dashboard (inside Claude Code)
+cadenz status               # (6.2.0+) check whether APED routing is enabled
+cadenz disable [--local]    # (6.2.0+) suppress APED routing in this project
+cadenz enable               # (6.2.0+) restore APED routing
 ```
 
 ### 6.1 Strict state.yaml schema (6.2.0+, WARN-only — ERROR in 7.0.0)
@@ -185,33 +195,33 @@ Exit `0` = conformant. Exit `1` = drift (stderr names file:line and class). Exit
 
 ### 6.3 `--update` orphan cleanup (6.3.0+)
 
-`aped-method --update` previously left engine files behind when templates were renamed/removed between releases (concretely: 6.1→6.2 left 12 stale `aped-review/steps/step-*.md` files). v6.3.0 surfaces these orphans during `--update`:
+`cadenz --update` (formerly `aped-method --update`) surfaces orphaned engine files when templates are renamed or removed between releases, while preserving your customized `.aped/config.yaml` (since 6.14.2) and `.aped/custom/` overrides (since 7.0.0):
 
 ```bash
-npx aped-method --update              # interactive: [D]elete all / [K]eep+allowlist / [C]ancel
-npx aped-method --update --yes        # non-interactive: auto-Delete
+npx cadenz --update              # interactive: [D]elete all / [K]eep+allowlist / [C]ancel
+npx cadenz --update --yes        # non-interactive: auto-Delete
 ```
 
-Per-project escape hatch: `.aped/.update-allowlist` (one path per line, `#` comments allowed). `[K]eep + allowlist` appends paths so future `--update` runs respect them. Engine paths only — `outputDir/` artefacts, `config.yaml`, `.disable-snapshot.json`, `.DISABLED`, `.archive/`, `checkins/`, `logs/`, `WORKTREE` are never in scope. Audit log at `.aped/.update-orphans-{ISO}.log`. See `docs/TROUBLESHOOTING.md` §32.
+Per-project escape hatch: `.aped/.update-allowlist` (one path per line, `#` comments allowed). `[K]eep + allowlist` appends paths so future `--update` runs respect them. Engine paths only — `outputDir/` artefacts, `config.yaml`, `custom/`, `render/`, `.disable-snapshot.json`, `.DISABLED`, `.archive/`, `checkins/`, `logs/`, `WORKTREE` are never in scope. Audit log at `.aped/.update-orphans-{ISO}.log`. See `docs/TROUBLESHOOTING.md` §32.
 
 ### 6.4 Disabling APED (6.2.0+)
 
 If you want Claude Code without APED auto-routing in a project:
 
 ```bash
-npx aped-method disable           # team-wide (commits the change)
-npx aped-method disable --local   # per-developer (gitignored, 6.3.2+)
+npx cadenz disable           # team-wide (commits the change)
+npx cadenz disable --local   # per-developer (gitignored, 6.3.2+)
 ```
 
-**Full mode (default).** Flips `disable-model-invocation: true` on every `.aped/aped-*/SKILL.md`, snapshots the originally-unflagged skill names to `.aped/.disable-snapshot.json`, writes a `.aped/.DISABLED` marker. ~37 files modified — committing propagates the disable to the team.
+**Full mode (default).** Flips `disable-model-invocation: true` on every `.aped/aped-*/SKILL.md`, snapshots the originally-unflagged skill names to `.aped/.disable-snapshot.json`, writes a `.aped/.DISABLED` marker. Committing propagates the disable to the team.
 
-**Local mode (`--local`, 6.3.2+; extended in 6.3.3).** Writes two **gitignored** artefacts: `.aped/.DISABLED` (marker, `mode: local`) AND `.aped/config.local.yaml` (override with `aped.enabled: false` + `skill_invocation_discipline.enabled: false`). Auto-appends both paths to the project root `.gitignore`. **No frontmatter changes on `SKILL.md`, no snapshot.** The activation guard `check-enabled.sh` reads `config.local.yaml` **with precedence over `config.yaml`**, so the team-shared config can stay `enabled: true` while the per-developer override flips the runtime check. Two gitignored files vs ~37 committed in full mode.
+**Local mode (`--local`, 6.3.2+; extended in 6.3.3).** Writes two **gitignored** artefacts: `.aped/.DISABLED` (marker, `mode: local`) AND `.aped/config.local.yaml` (override with `aped.enabled: false` + `skill_invocation_discipline.enabled: false`). Auto-appends both paths to the project root `.gitignore`. **No frontmatter changes on `SKILL.md`, no snapshot.** The activation guard `check-enabled.sh` reads `config.local.yaml` **with precedence over `config.yaml`**, so the team-shared config can stay `enabled: true` while the per-developer override flips the runtime check. Two gitignored files vs committing frontmatter flips in full mode.
 
-Both modes are reversible: `aped-method enable` reads the marker mode and either consumes the snapshot (full) or removes the marker (local). The `.gitignore` line is left in place so a future `disable --local` doesn't risk a commit. Even if you type `/aped-X` explicitly, the guard reads the marker / `aped.enabled` config knob and HALTs silently when disabled.
+Both modes are reversible: `cadenz enable` reads the marker mode and either consumes the snapshot (full) or removes the marker (local). The `.gitignore` line is left in place so a future `disable --local` doesn't risk a commit. Even if you type `/aped-X` explicitly, the guard reads the marker / `aped.enabled` config knob and HALTs silently when disabled.
 
-**Mode switching.** `--local` against a full-disabled install (or vice-versa) exits with a clear "run `aped-method enable` first" message. No hybrid states.
+**Mode switching.** `--local` against a full-disabled install (or vice-versa) exits with a clear "run `cadenz enable` first" message. No hybrid states.
 
-**`aped-method status`** reports `enabled` / `disabled` / `disabled-local` / `disabled-stale` (legacy marker without `mode:` line, recover with `aped-method enable`).
+**`cadenz status`** reports `enabled` / `disabled` / `disabled-local` / `disabled-stale` (legacy marker without `mode:` line, recover with `cadenz enable`).
 
 **Common symptoms**
 - *The hook blocks a phase I thought I'd completed* → check `docs/aped/state.yaml` (pipeline state source of truth)
@@ -224,9 +234,10 @@ Full resource: [`docs/TROUBLESHOOTING.md`](https://github.com/yabafre/cadenz/blo
 
 ## 7. Read next
 
-1. [APED — Workflow](.aped-workflow.md) — overview + Mermaid diagrams (pipeline + parallel sprint)
-2. [APED — Phases](.aped-phases.md) — phase-by-phase detail (command, persona, input, output, gate)
-3. [APED — Personas & Teams](.aped-personas.md) — who does what, and why some teams coordinate and others don't
+1. [Workflow](./aped-workflow.md) — overview + Mermaid diagrams (pipeline + parallel sprint)
+2. [Phases](./aped-phases.md) — phase-by-phase detail (command, persona, input, output, gate)
+3. [Personas & Native Agents](./aped-personas.md) — who does what, native `.claude/agents/`, and coordination models
+4. [MIGRATING.md](../MIGRATING.md) — upgrading from `aped-method` 6.x to `cadenz` 7.0+
 
 ---
 
@@ -235,6 +246,18 @@ Full resource: [`docs/TROUBLESHOOTING.md`](https://github.com/yabafre/cadenz/blo
 - 📦 [npm: cadenz](https://www.npmjs.com/package/cadenz) (legacy alias: `aped-method`)
 - 💻 [github.com/yabafre/cadenz](https://github.com/yabafre/cadenz)
 - 🧰 [workmux](https://github.com/raine/workmux) — recommended tmux orchestrator for sprints
+
+---
+
+## What changed in 7.0.0 (`cadenz` — Harness-First AI-Native SDLC)
+
+- **Rebrand to `cadenz`** (`npx cadenz`, repository `yabafre/cadenz`, backward-compatible `aped-method` CLI alias) with Concept A Terminal/Arcade brand kit (`assets/brand/`).
+- **Strict TypeScript + Zod bundled runtime (`.aped/scripts/aped-rt.mjs`)**: 11 deterministic engines (`state`, `custom-config`, `render-skill`, `progress`, `spec-lint`, `ui-lint`, `merge-findings`, `git-evidence`, `recon-citations`, `find-polluter`, `eval`) runnable via `cadenz rt <cmd>`.
+- **5-layer TOML customization (`.aped/custom/*.toml`)** + update-safe `config.yaml` merge (`--update` preserves user edits).
+- **Native `.claude/agents/aped-*.md` (6 subagents)**, **`.claude/rules/aped-*.md` (4 path-scoped rules)**, and **`docs/aped/REVIEW.md`** declarative review rubric.
+- **Security-first defaults**: scoped Bash allowlist + `safe-bash.js` promoted to core hooks, plus `cadenz audit-harness` and 4 new 2026 lifecycle hook subcommands (`compact-hooks`, `task-completed`, `auto-format`, `ui-lint-hook`).
+- **8 new v7 skills** (44 total): `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`, plus anti-slop UX craft (`aped-ux`, `aped-review`, `cadenz add-design-skills`) and `cadenz eval` (`pass@k` / `pass^k`).
+- **Windows / non-symlink `--copy` mode** (`npx cadenz --copy`).
 
 ---
 
