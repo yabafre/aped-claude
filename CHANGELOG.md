@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-19
+
 ### Added
 
 - **Declarative `aped-facilitate` templates (`.aped/templates/facilitate/{intent,prd,arch,adr,security,spec}.md`).** Six document-as-state templates with `not_for`, `forbid_id_prefixes`, and `<!-- open -->` markers tracked deterministically by `aped-rt.mjs progress`.
