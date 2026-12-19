@@ -8,6 +8,7 @@ Security patches are issued for the latest `7.x` and `6.17.x` minor releases.
 
 | Version  | Supported          |
 | -------- | ------------------ |
+| 7.3.x   | :white_check_mark: |
 | 7.2.x   | :white_check_mark: |
 | 7.1.x   | :white_check_mark: |
 | 7.0.x   | :white_check_mark: |

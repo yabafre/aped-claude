@@ -10,7 +10,7 @@
 
 [![npm version](https://img.shields.io/npm/v/cadenz.svg?style=flat-square)](https://www.npmjs.com/package/cadenz)
 [![Node](https://img.shields.io/node/v/cadenz.svg?style=flat-square)](https://nodejs.org)
-[![License](https://img.shields.io/npm/l/cadenz.svg?style=flat-square)](./LICENSE)
+[![License](https://img.shields.io/github/license/yabafre/cadenz?style=flat-square)](./LICENSE)
 
 **Harness-First AI-Native SDLC for Claude Code & Codex.** `cadenz` scaffolds 45 skills, a zero-dependency TypeScript/Zod runtime (`aped-rt.mjs`), native `.claude/agents/`, path-scoped `.claude/rules/`, core security/coherence hooks, anti-slop UX playbooks, and conflict-free multi-worktree orchestration into any [Claude Code](https://claude.ai/download) or Codex project.
 

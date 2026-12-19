@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **100% strict TypeScript CLI & test suite (`src/core/{index,subcommands}.ts` + `tests/*.ts`).** Completed the strict TypeScript migration of `src/index.js` and `src/subcommands.js` into `src/core/` (compiled via `tsup` to `dist/core/*.js` with 1-line ESM re-export shims), migrated all 89 Vitest test files from `tests/*.js` to `tests/*.ts`, added `.gitattributes` so GitHub Linguist excludes scaffolded template payloads (`src/templates/**`), and fixed the README license badge.
+
+### Fixed
+
+- **CLI boolean flags `--copy` and `--write` in `parseArgs`.** Wired `--copy` and `--write` boolean flag parsing in `src/core/index.ts` alongside their `VALID_ARG_KEYS` entries.
+
 ## [7.2.0] - 2026-12-19
 
 ### Changed

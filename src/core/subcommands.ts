@@ -1,0 +1,991 @@
+// Subcommand handlers for `cadenz <doctor|statusline|safe-bash|symlink|...>`.
+// Split out from index.ts to keep the main file focused on the primary scaffolding flow.
+//
+// Circular import note: this module imports shared helpers (DEFAULTS,
+// UserError, validateSafePath, mergeSettings, CLI_VERSION, detectExisting)
+// from './index.js'. Those imports are only consumed inside function bodies,
+// so the live bindings are resolved by the time any of the exported handlers
+// is actually called — no TDZ hazards.
+import * as p from '@clack/prompts';
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync as writeFS,
+  chmodSync,
+  lstatSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  mkdirSync,
+  statSync,
+  type Stats,
+} from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import color from 'picocolors';
+import { inspectInstallation, type DoctorReport } from './doctor.js';
+import { repairSkillSymlinks, summarizeSymlinkInspection } from './symlink-manager.js';
+import { projectCodexSurface } from './codex-manager.js';
+import { isCodexTargeted } from '../templates/codex.js';
+import { disableAped, enableAped, statusAped } from './disable.js';
+import {
+  statuslineTemplates,
+  safeBashTemplates,
+  typeScriptQualityTemplates,
+  verifyClaimsTemplates,
+  sessionStartTemplates,
+  visualCompanionTemplates,
+  worktreeScopeTemplates,
+  tddRedMarkerTemplates,
+  commitGateTemplates,
+  contextMonitorTemplates,
+  promptInjectionTemplates,
+  mcpStateTemplates,
+  compactHooksTemplates,
+  taskCompletedTemplates,
+  autoFormatTemplates,
+  uiLintHookTemplates,
+  stopVerifyTemplates,
+  subagentStopTemplates,
+} from '../templates/optional-features.js';
+import {
+  DEFAULTS,
+  UserError,
+  validateSafePath,
+  mergeSettings,
+  CLI_VERSION,
+  detectExisting,
+  type ApedConfig,
+  type ParsedArgs,
+  type MergeSettingsOptions,
+  type ScaffoldTemplateEntry,
+  type ScaffoldStats,
+} from './index.js';
+
+interface HarnessFinding {
+  status: 'pass' | 'warn' | 'fail';
+  label: string;
+  message: string;
+}
+
+interface UninstallHookSpec {
+  name: string;
+  event: string;
+  hookFragment: string;
+  scriptRelPath: string;
+}
+
+interface ApplyTemplatesOptions {
+  overwrite?: boolean;
+  mergeSettingsOptions?: MergeSettingsOptions;
+}
+
+interface SettingsHookItem {
+  command?: string;
+  [key: string]: unknown;
+}
+
+interface SettingsHookGroup {
+  hooks?: SettingsHookItem[];
+  [key: string]: unknown;
+}
+
+interface SettingsFile {
+  hooks?: Record<string, SettingsHookGroup[]>;
+  permissions?: { allow?: string[] };
+  statusLine?: { command?: string };
+  [key: string]: unknown;
+}
+
+function resolveBundledRtScript(): string {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const siblingDist = join(here, '..', 'runtime', 'aped-rt.mjs');
+  if (existsSync(siblingDist)) return siblingDist;
+  return join(here, '..', '..', 'dist', 'runtime', 'aped-rt.mjs');
+}
+
+export async function runSubcommand(command: string, args: ParsedArgs): Promise<void> {
+  if (args._unknown.length > 0) {
+    for (const flag of args._unknown) {
+      console.warn(`${color.yellow('warn')} unknown flag: ${flag}`);
+    }
+    console.warn(color.dim('Run `aped-method --help` for the full list.'));
+  }
+
+  const config = resolveCommandConfig(args);
+
+  if (command === 'doctor') {
+    printDoctorReport(inspectInstallation(config));
+    return;
+  }
+
+  if (command === 'rt') {
+    runRuntimeSubcommand(config);
+    return;
+  }
+
+  if (command === 'audit-harness') {
+    runAuditHarnessSubcommand(config);
+    return;
+  }
+
+  if (command === 'add-design-skills') {
+    runAddDesignSkillsSubcommand(args);
+    return;
+  }
+
+  if (command === 'eval') {
+    const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+    const bundledScript = resolveBundledRtScript();
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'eval', '--root', process.cwd(), '--aped-dir', config.apedDir, '--output-dir', config.outputDir],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
+  if (command === 'run') {
+    const runIdx = process.argv.indexOf('run');
+    const forwardArgs = runIdx !== -1 ? process.argv.slice(runIdx + 1) : [];
+    const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+    const bundledScript = resolveBundledRtScript();
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    if (!existsSync(scriptPath)) {
+      throw new UserError('aped-rt.mjs not found — run `npm run build` or `cadenz --update`.');
+    }
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'run', '--cwd', process.cwd(), '--output-dir', config.outputDir, ...forwardArgs],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
+  if (!existsSync(join(process.cwd(), config.apedDir, 'config.yaml'))) {
+    throw new UserError(`No APED installation found at ${config.apedDir}/config.yaml`);
+  }
+
+  if (command === 'statusline') {
+    const overwriteStatusLine = await confirmStatuslineOverwrite(args);
+    if (overwriteStatusLine === null) {
+      p.cancel('Statusline install cancelled.');
+      return;
+    }
+    await installFeature('statusline', statuslineTemplates(config) as ScaffoldTemplateEntry[], config, {
+      mergeSettingsOptions: { overwriteStatusLine },
+    });
+    return;
+  }
+
+  if (command === 'safe-bash') {
+    await installFeature('safe-bash', safeBashTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'post-edit-typescript') {
+    await installFeature('post-edit-typescript', typeScriptQualityTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'verify-claims') {
+    await installFeature('verify-claims', verifyClaimsTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'worktree-scope') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'worktree-scope',
+        event: 'PreToolUse',
+        hookFragment: `/${config.apedDir}/hooks/worktree-scope.js`,
+        scriptRelPath: 'hooks/worktree-scope.js',
+      });
+      return;
+    }
+    await installFeature('worktree-scope', worktreeScopeTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'tdd-red-marker') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'tdd-red-marker',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/tdd-red-marker.js`,
+        scriptRelPath: 'hooks/tdd-red-marker.js',
+      });
+      return;
+    }
+    await installFeature('tdd-red-marker', tddRedMarkerTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'commit-gate') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'commit-gate',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/commit-gate.js`,
+        scriptRelPath: 'hooks/commit-gate.js',
+      });
+      return;
+    }
+    await installFeature('commit-gate', commitGateTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'context-monitor') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'context-monitor',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/context-monitor.js`,
+        scriptRelPath: 'hooks/context-monitor.js',
+      });
+      return;
+    }
+    await installFeature('context-monitor', contextMonitorTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'prompt-injection') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'prompt-injection',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/prompt-injection.js`,
+        scriptRelPath: 'hooks/prompt-injection.js',
+      });
+      return;
+    }
+    await installFeature('prompt-injection', promptInjectionTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'compact-hooks') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'compact-hooks (PreCompact)',
+        event: 'PreCompact',
+        hookFragment: `/${config.apedDir}/hooks/pre-compact.js`,
+        scriptRelPath: 'hooks/pre-compact.js',
+      });
+      uninstallHookFeature(config, {
+        name: 'compact-hooks (PostCompact)',
+        event: 'PostCompact',
+        hookFragment: `/${config.apedDir}/hooks/post-compact.js`,
+        scriptRelPath: 'hooks/post-compact.js',
+      });
+      return;
+    }
+    await installFeature('compact-hooks', compactHooksTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'task-completed') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'task-completed',
+        event: 'TaskCompleted',
+        hookFragment: `/${config.apedDir}/hooks/post-task-completed.js`,
+        scriptRelPath: 'hooks/post-task-completed.js',
+      });
+      return;
+    }
+    await installFeature('task-completed', taskCompletedTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'auto-format') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'auto-format',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/post-edit-format.js`,
+        scriptRelPath: 'hooks/post-edit-format.js',
+      });
+      return;
+    }
+    await installFeature('auto-format', autoFormatTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'ui-lint-hook') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'ui-lint-hook',
+        event: 'PostToolUse',
+        hookFragment: `/${config.apedDir}/hooks/post-edit-ui-lint.js`,
+        scriptRelPath: 'hooks/post-edit-ui-lint.js',
+      });
+      return;
+    }
+    await installFeature('ui-lint-hook', uiLintHookTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'stop-verify') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'stop-verify',
+        event: 'Stop',
+        hookFragment: `/${config.apedDir}/hooks/stop-verify.js`,
+        scriptRelPath: 'hooks/stop-verify.js',
+      });
+      return;
+    }
+    await installFeature('stop-verify', stopVerifyTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'subagent-stop') {
+    if (args.uninstall) {
+      uninstallHookFeature(config, {
+        name: 'subagent-stop',
+        event: 'SubagentStop',
+        hookFragment: `/${config.apedDir}/hooks/subagent-stop.js`,
+        scriptRelPath: 'hooks/subagent-stop.js',
+      });
+      return;
+    }
+    await installFeature('subagent-stop', subagentStopTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'enable-mcp') {
+    await installFeature('enable-mcp', mcpStateTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'codex') {
+    runCodexSubcommand(config);
+    return;
+  }
+
+  if (command === 'session-start') {
+    if (args.uninstall) {
+      uninstallSessionStart(config);
+      return;
+    }
+    await installFeature('session-start', sessionStartTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'visual-companion') {
+    if (args.uninstall) {
+      uninstallVisualCompanion(config);
+      return;
+    }
+    await installFeature('visual-companion', visualCompanionTemplates(config) as ScaffoldTemplateEntry[], config);
+    return;
+  }
+
+  if (command === 'symlink') {
+    runSymlinkRepair(config);
+    return;
+  }
+
+  if (command === 'sync-logs') {
+    runSyncLogsSubcommand(config, args);
+    return;
+  }
+
+  if (command === 'disable') {
+    runDisableSubcommand(config, args);
+    return;
+  }
+
+  if (command === 'enable') {
+    runEnableSubcommand(config);
+    return;
+  }
+
+  if (command === 'status') {
+    runStatusSubcommand(config);
+    return;
+  }
+
+  if (command === 'state') {
+    runStateSubcommand(config, args);
+    return;
+  }
+}
+
+function runRuntimeSubcommand(config: ApedConfig): void {
+  const rtIdx = process.argv.indexOf('rt');
+  const forwardArgs = rtIdx !== -1 ? process.argv.slice(rtIdx + 1) : ['--help'];
+  const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+  const bundledScript = resolveBundledRtScript();
+  const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+  if (!existsSync(scriptPath)) {
+    throw new UserError('aped-rt.mjs not found — run `npm run build` or `aped-method --update`.');
+  }
+  const r = spawnSync(process.execPath, [scriptPath, ...forwardArgs], { stdio: 'inherit' });
+  if (r.status !== 0) {
+    process.exitCode = r.status ?? 1;
+  }
+}
+
+function runAuditHarnessSubcommand(config: ApedConfig): void {
+  p.intro(`${color.green(color.bold('APED Harness Audit'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const cwd = process.cwd();
+  const findings: HarnessFinding[] = [];
+
+  // 1. Check CLAUDE.md / AGENTS.md line budget (Hashimoto/Cherny <= 100-line map discipline)
+  for (const name of ['CLAUDE.md', 'AGENTS.md']) {
+    const fp = join(cwd, name);
+    if (!existsSync(fp)) continue;
+    const lines = readFileSync(fp, 'utf-8').split('\n').length;
+    if (lines > 120) {
+      findings.push({
+        status: 'warn',
+        label: `${name} bloat`,
+        message: `${lines} lines (target <= 100 lines; move domain rules into .claude/rules/*.md with paths: globs).`,
+      });
+    } else {
+      findings.push({
+        status: 'pass',
+        label: `${name} budget`,
+        message: `${lines} lines (lean).`,
+      });
+    }
+  }
+
+  // 2. Check .claude/settings.local.json for overly permissive blanket Bash(*) allowlists
+  const settingsPath = join(cwd, '.claude', 'settings.local.json');
+  if (existsSync(settingsPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(settingsPath, 'utf-8')) as SettingsFile;
+      const allow = Array.isArray(parsed?.permissions?.allow) ? parsed.permissions.allow : [];
+      const overlyBroad = allow.filter((rule) =>
+        ['Bash(bash:*)', 'Bash(sh:*)', 'Bash(node:*)', 'Bash(python3:*)'].includes(rule),
+      );
+      if (overlyBroad.length > 0) {
+        findings.push({
+          status: 'warn',
+          label: 'Permissions hygiene',
+          message: `Overly broad allowlist rules detected: ${overlyBroad.join(', ')}. Replace with scoped commands.`,
+        });
+      } else {
+        findings.push({
+          status: 'pass',
+          label: 'Permissions hygiene',
+          message: 'No blanket shell interpreter wildcards found.',
+        });
+      }
+      const preTool = JSON.stringify(parsed?.hooks?.PreToolUse || []);
+      findings.push({
+        status: preTool.includes('safe-bash') ? 'pass' : 'warn',
+        label: 'safe-bash guardrail',
+        message: preTool.includes('safe-bash')
+          ? 'Active on PreToolUse(Bash).'
+          : 'Not wired — run `aped-method safe-bash` or `aped-method --update`.',
+      });
+    } catch {
+      findings.push({ status: 'fail', label: 'settings.local.json', message: 'Invalid JSON.' });
+    }
+  }
+
+  // 3. Verify bundled TS/Zod runtime CLI presence & custom TOML validity
+  const rtPath = join(cwd, config.apedDir, 'scripts', 'aped-rt.mjs');
+  if (existsSync(rtPath)) {
+    const checkCustom = spawnSync(
+      process.execPath,
+      [rtPath, 'custom-config', '--skill', 'aped-dev', '--root', cwd, '--aped-dir', config.apedDir],
+      { encoding: 'utf-8' },
+    );
+    findings.push({
+      status: checkCustom.status === 0 ? 'pass' : 'fail',
+      label: 'Custom TOML schema',
+      message: checkCustom.status === 0
+        ? 'All .aped/custom/*.toml overrides pass strict Zod validation.'
+        : (checkCustom.stderr.trim() || 'Validation failed.'),
+    });
+  } else {
+    findings.push({
+      status: 'warn',
+      label: 'aped-rt.mjs runtime',
+      message: `Missing at ${config.apedDir}/scripts/aped-rt.mjs — run \`aped-method --update\`.`,
+    });
+  }
+
+  let hasFail = false;
+  for (const f of findings) {
+    const icon = f.status === 'pass' ? color.green('✓') : f.status === 'warn' ? color.yellow('!') : color.red('x');
+    if (f.status === 'fail') hasFail = true;
+    p.log.message(`${icon} ${color.bold(f.label)} — ${f.message}`);
+  }
+  if (hasFail) {
+    process.exitCode = 1;
+    p.outro(color.red('Harness audit found blocking issues.'));
+  } else {
+    p.outro(color.green('Harness audit complete.'));
+  }
+}
+
+const DESIGN_SKILL_CATALOG: Record<string, string> = {
+  'unslop': 'heydamir/unslop',
+  'ui-taste': 'uizze/ui-taste',
+  'frontend-design': 'anthropics/skills@frontend-design',
+  'web-design-guidelines': 'vercel-labs/agent-skills@web-design-guidelines',
+  'impeccable': 'pbakaus/impeccable',
+};
+
+function runAddDesignSkillsSubcommand(args: Partial<ParsedArgs> = {}): void {
+  p.intro(`${color.green(color.bold('APED Design Skills Bridge (skills.sh)'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const requested = typeof args.skills === 'string' && args.skills.trim()
+    ? args.skills.split(',').map((s) => s.trim()).filter(Boolean)
+    : Object.keys(DESIGN_SKILL_CATALOG);
+
+  const commands: Array<{ name: string; cmd: string[] }> = [];
+  for (const name of requested) {
+    const pkg = DESIGN_SKILL_CATALOG[name];
+    if (!pkg) {
+      p.log.warn(`Unknown design skill "${name}". Known: ${Object.keys(DESIGN_SKILL_CATALOG).join(', ')}`);
+      continue;
+    }
+    commands.push({ name, cmd: ['skills', 'add', pkg, '-y'] });
+  }
+
+  if (commands.length === 0) {
+    p.outro(color.yellow('No valid design skills selected.'));
+    return;
+  }
+
+  if (!args.apply) {
+    p.log.info('Dry-run (pass `--apply` to execute). External skills preserve their original licenses (CC-BY-4.0 / Apache-2.0 / MIT):');
+    for (const item of commands) {
+      p.log.message(`  npx ${item.cmd.join(' ')}`);
+    }
+    p.outro(color.dim('Run `aped-method add-design-skills --apply` to install into .agents/skills/.'));
+    return;
+  }
+
+  for (const item of commands) {
+    p.log.step(`Installing ${color.bold(item.name)} via skills.sh...`);
+    const r = spawnSync('npx', ['--yes', ...item.cmd], { cwd: process.cwd(), stdio: 'inherit' });
+    if (r.status !== 0) {
+      p.log.warn(`Failed to install ${item.name} (exit ${r.status}).`);
+    }
+  }
+  p.outro(color.green('Design skill composition finished.'));
+}
+
+function runStateSubcommand(config: ApedConfig, args: Partial<ParsedArgs> = {}): void {
+  const scriptPath = join(process.cwd(), config.apedDir, 'scripts', 'digest-state.sh');
+  if (!existsSync(scriptPath)) {
+    throw new UserError(
+      `digest-state.sh not found at ${scriptPath}. Run \`npx aped-method --update\` to install it.`,
+    );
+  }
+  const scriptArgs = args.write === true ? ['--write'] : [];
+  const r = spawnSync('bash', [scriptPath, ...scriptArgs], { stdio: 'inherit' });
+  if (r.status !== 0) {
+    process.exitCode = r.status ?? 1;
+  }
+}
+
+function runDisableSubcommand(config: ApedConfig, args: Partial<ParsedArgs> = {}): void {
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const local = args.local === true;
+  const result = disableAped(config, process.cwd(), { local });
+
+  if (result.action === 'mode-conflict') {
+    p.log.error(
+      `APED is already disabled (${result.currentMode}). ` +
+      `Run \`aped-method enable\` first to switch to ${result.requestedMode} mode.`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  if (result.action === 'noop') {
+    const modeLabel = result.mode === 'local' ? ' (local)' : '';
+    p.log.warn(`APED is already disabled${modeLabel}.`);
+    p.outro(color.dim(`${result.total} skills suppressed. Run \`aped-method enable\` to restore routing.`));
+    return;
+  }
+
+  if (result.mode === 'local') {
+    p.log.success(`Disabled APED locally — marker + gitignored config.local.yaml override, no team-wide changes.`);
+    if (typeof result.gitignore?.added === 'number' && result.gitignore.added > 0) {
+      p.log.message(color.dim(`Added ${result.gitignore.added} entrie(s) to ${result.gitignore.path}: \`${config.apedDir}/.DISABLED\`, \`${config.apedDir}/config.local.yaml\`.`));
+    } else if (result.gitignore?.skipped === 'no-git') {
+      p.log.message(color.dim(`Not a git repo — local artefacts won't be committed (no .git/).`));
+    } else if (result.gitignore?.skipped === 'already-present') {
+      p.log.message(color.dim('Gitignore already excludes the local artefacts.'));
+    }
+    p.outro(color.dim(`${result.total} skills total. Run \`aped-method enable\` to restore routing.`));
+    return;
+  }
+
+  p.log.success(`Disabled APED — ${result.newlySuppressed} newly suppressed, ${result.originallyFlagged} already opt-out.`);
+  p.outro(color.dim(`${result.total} skills total. Run \`aped-method enable\` to restore routing.`));
+}
+
+function runEnableSubcommand(config: ApedConfig): void {
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const result = enableAped(config);
+  if (result.action === 'noop') {
+    p.log.warn('APED is already enabled.');
+    p.outro(color.dim(`${result.total} skills routing normally.`));
+    return;
+  }
+  if (result.bestEffort) {
+    p.log.warn('Snapshot missing — best-effort restore stripped the flag from all skills.');
+  }
+  p.log.success(`Enabled APED — restored ${result.restored} skill${result.restored === 1 ? '' : 's'}, ${result.kept} kept opt-out.`);
+  p.outro(color.dim(`${result.total} skills total.`));
+}
+
+function runStatusSubcommand(config: ApedConfig): void {
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const result = statusAped(config);
+  if (result.state === 'no-install') {
+    p.log.error(`No APED installation at ${config.apedDir}.`);
+    p.outro(color.dim('Run `aped-method` to scaffold one.'));
+    process.exitCode = 1;
+    return;
+  }
+  if (result.state === 'enabled') {
+    p.log.success(`APED is ${color.green('enabled')} — ${result.total} skills routing normally.`);
+    p.outro(color.dim('Run `aped-method disable` to suppress natural-language routing.'));
+    return;
+  }
+  if (result.state === 'disabled-stale') {
+    p.log.warn(`APED is ${color.yellow('disabled')} (stale snapshot — enable to recover).`);
+    if (result.lastToggle) p.log.message(color.dim(`Last toggle: ${result.lastToggle}`));
+    p.outro(color.dim(`${result.total} skills suppressed. Run \`aped-method enable\` to restore.`));
+    return;
+  }
+  if (result.state === 'disabled-local') {
+    p.log.success(`APED is ${color.yellow('disabled')} (local) — marker only, ${result.total} skills unchanged.`);
+    if (result.lastToggle) p.log.message(color.dim(`Last toggle: ${result.lastToggle}`));
+    p.outro(color.dim('Run `aped-method enable` to restore routing.'));
+    return;
+  }
+  p.log.success(
+    `APED is ${color.yellow('disabled')} — ${result.total} skills (${result.newlySuppressed} newly suppressed, ${result.originallyFlagged} already opt-out).`,
+  );
+  if (result.lastToggle) p.log.message(color.dim(`Last toggle: ${result.lastToggle}`));
+  p.outro(color.dim('Run `aped-method enable` to restore routing.'));
+}
+
+function runSyncLogsSubcommand(config: ApedConfig, args: ParsedArgs): void {
+  const action = args.action;
+  if (action !== 'prune') {
+    console.error(
+      `${color.red('Error:')} sync-logs requires an action. Known actions: prune`
+    );
+    console.error(color.dim('Example: aped-method sync-logs prune --apply'));
+    throw new UserError(`Unknown sync-logs action: ${action || '(none)'}`);
+  }
+
+  const script = join(process.cwd(), config.apedDir, 'scripts/sync-log.sh');
+  if (!existsSync(script)) {
+    throw new UserError(
+      `sync-log.sh not found at ${config.apedDir}/scripts/sync-log.sh — re-run \`aped-method --update\` to install it.`
+    );
+  }
+
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    PRUNE_DRY_RUN: args.apply ? '0' : '1',
+  };
+  if (args.provider) env.PRUNE_PROVIDER_FILTER = String(args.provider);
+
+  const label = args.apply ? color.green('APPLY') : color.dim('dry-run');
+  const scope = args.provider ? ` provider=${args.provider}` : '';
+  p.log.message(`sync-logs prune (${label})${scope}`);
+
+  const result = spawnSync('bash', [script, 'prune'], {
+    cwd: process.cwd(),
+    env,
+    stdio: 'inherit',
+  });
+  if (result.status !== 0) {
+    throw new UserError(`sync-log.sh prune exited with code ${result.status}`);
+  }
+}
+
+function uninstallHookFeature(
+  config: ApedConfig,
+  { name, event, hookFragment, scriptRelPath }: UninstallHookSpec,
+): void {
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const settingsPath = join(process.cwd(), '.claude/settings.local.json');
+  if (!existsSync(settingsPath)) {
+    p.log.warn('No .claude/settings.local.json to uninstall from.');
+    p.outro(color.dim(`${name}: nothing to do.`));
+    return;
+  }
+
+  let parsed: SettingsFile;
+  try {
+    parsed = JSON.parse(readFileSync(settingsPath, 'utf-8')) as SettingsFile;
+  } catch {
+    p.log.error('settings.local.json is not valid JSON — refusing to edit.');
+    process.exitCode = 1;
+    return;
+  }
+
+  const entries = parsed?.hooks?.[event];
+  if (!Array.isArray(entries) || entries.length === 0) {
+    p.log.warn(`No ${event} hook entries found.`);
+    p.outro(color.dim(`${name}: nothing to do.`));
+    return;
+  }
+
+  let removed = 0;
+  const filteredOuter: SettingsHookGroup[] = [];
+  for (const handler of entries) {
+    const inner = Array.isArray(handler.hooks) ? handler.hooks : [];
+    const keptInner = inner.filter((hk) => {
+      const cmd = String(hk.command || '');
+      const isOurs = cmd.includes(hookFragment);
+      if (isOurs) removed++;
+      return !isOurs;
+    });
+    if (keptInner.length > 0) {
+      filteredOuter.push({ ...handler, hooks: keptInner });
+    }
+  }
+
+  if (parsed.hooks) {
+    if (filteredOuter.length === 0) {
+      delete parsed.hooks[event];
+      if (Object.keys(parsed.hooks).length === 0) {
+        delete parsed.hooks;
+      }
+    } else {
+      parsed.hooks[event] = filteredOuter;
+    }
+  }
+
+  writeFS(settingsPath, JSON.stringify(parsed, null, 2) + '\n', 'utf-8');
+  if (isCodexTargeted()) {
+    projectCodexSurface(config);
+  }
+  p.log.success(`Removed ${removed} APED ${event} hook entr${removed === 1 ? 'y' : 'ies'} from settings.local.json.`);
+  p.outro(color.dim(`${name} uninstalled. Hook script kept at ${scriptRelPath} — re-run install to re-enable.`));
+}
+
+function uninstallSessionStart(config: ApedConfig): void {
+  uninstallHookFeature(config, {
+    name: 'session-start',
+    event: 'SessionStart',
+    hookFragment: `/${config.apedDir}/hooks/session-start.sh`,
+    scriptRelPath: 'hooks/session-start.sh',
+  });
+}
+
+function uninstallVisualCompanion(config: ApedConfig): void {
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const dir = join(process.cwd(), config.apedDir, 'visual-companion');
+  if (!existsSync(dir)) {
+    p.log.warn(`No visual-companion directory at ${color.dim(dir)}.`);
+    p.outro(color.dim('visual-companion: nothing to do.'));
+    return;
+  }
+  let isDir = false;
+  try { isDir = statSync(dir).isDirectory(); } catch { /* missing */ }
+  if (!isDir) {
+    p.log.warn(`Skipping non-directory at ${color.dim(dir)}.`);
+    p.outro(color.dim('visual-companion: nothing to do.'));
+    return;
+  }
+  rmSync(dir, { recursive: true, force: true });
+  p.log.success(`Removed ${color.dim(dir)}.`);
+  p.outro(color.dim('visual-companion uninstalled.'));
+}
+
+async function confirmStatuslineOverwrite(args: ParsedArgs): Promise<boolean | null> {
+  const settingsPath = join(process.cwd(), '.claude/settings.local.json');
+  let existingStatusLine: { command?: string } | null = null;
+  if (existsSync(settingsPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(settingsPath, 'utf-8')) as SettingsFile;
+      existingStatusLine = parsed.statusLine || null;
+    } catch {
+      // Invalid JSON is not our problem here — mergeSettings will rewrite.
+    }
+  }
+
+  if (!existingStatusLine) return true;
+  const existingCmd = String(existingStatusLine.command || '');
+  if (existingCmd.includes('/scripts/statusline.')) return true;
+
+  if (args.yes) return true;
+
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  p.log.warn(`Existing statusLine detected: ${color.dim(existingCmd.slice(0, 80))}`);
+  const choice = await p.confirm({
+    message: 'Overwrite the existing statusLine with the APED statusline?',
+    initialValue: false,
+  });
+  if (p.isCancel(choice) || choice === false) return null;
+  return true;
+}
+
+function resolveCommandConfig(args: ParsedArgs): ApedConfig {
+  const apedDir = validateSafePath(args.aped || args.apedDir, '--aped') || DEFAULTS.apedDir;
+  const existing = detectExisting(apedDir);
+
+  return {
+    ...DEFAULTS,
+    ...(existing || {}),
+    apedDir,
+    outputDir: validateSafePath(args.output || args.outputDir, '--output') || existing?.outputDir || DEFAULTS.outputDir,
+    cliVersion: CLI_VERSION,
+  };
+}
+
+async function installFeature(
+  name: string,
+  templates: ScaffoldTemplateEntry[],
+  config: ApedConfig,
+  options: ApplyTemplatesOptions = {},
+): Promise<void> {
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  p.log.step(`Installing ${color.bold(name)}...`);
+  const stats = applyTemplates(templates, options);
+  p.log.success(`${name} installed  ${color.green(`+${stats.created}`)} created  ${color.yellow(`↑${stats.updated}`)} updated  ${color.dim(`=${stats.skipped}`)} kept`);
+
+  if (isCodexTargeted()) {
+    const codex = projectCodexSurface(config);
+    if (codex.written?.length) {
+      p.log.message(color.dim(`Codex surface synced (${codex.written.join(', ')}).`));
+    }
+  }
+
+  p.outro(color.dim(`Run \`aped-method doctor\` to verify the scaffold after installing ${name}.`));
+}
+
+function runCodexSubcommand(config: ApedConfig): void {
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  if (!isCodexTargeted()) {
+    p.log.warn('No Codex marker found — create a `.codex/` or `.agents/` directory first.');
+    p.outro(color.dim('mkdir .codex && aped-method codex  — projects skills, config.toml, hooks.json, AGENTS.md.'));
+    return;
+  }
+  const result = projectCodexSurface(config);
+  const written = result.written ?? [];
+  const mcpServers = result.mcpServers ?? [];
+  p.log.success(`Codex surface projected  ${color.dim('(' + (written.join(', ') || 'no changes') + ')')}`);
+  if (mcpServers.length) p.log.message(color.dim(`MCP servers: ${mcpServers.join(', ')}`));
+  p.log.message(color.dim(`Hooks: ${result.hooksEnabled ? 'enabled (codex_hooks)' : 'none wired'} · AGENTS.md: ${result.agentsAction} · skills repaired: ${result.symlinks?.repaired ?? 0}`));
+  p.outro(color.dim('Validate with: python3 ~/.codex/skills/migrate-to-codex/scripts/migrate-to-codex.py --validate-target ./.codex/'));
+}
+
+function runSymlinkRepair(config: ApedConfig): void {
+  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const result = repairSkillSymlinks(config);
+  const afterSummary = summarizeSymlinkInspection(inspectInstallation(config).symlinkResults);
+
+  for (const item of result.repaired.slice(0, 8)) {
+    p.log.success(`Repaired ${color.dim(item.path)} → ${color.dim(item.target)}`);
+  }
+  if (result.repaired.length > 8) {
+    p.log.message(color.dim(`...and ${result.repaired.length - 8} more symlinks`));
+  }
+  for (const item of result.skipped.slice(0, 5)) {
+    p.log.warn(`Skipped ${color.dim(item.path)} because a real file/directory already exists there`);
+  }
+
+  p.note(
+    [
+      `Before: ok=${result.summary.ok} missing=${result.summary.missing} broken=${result.summary.broken} blocked=${result.summary.blocked}`,
+      `After:  ok=${afterSummary.ok} missing=${afterSummary.missing} broken=${afterSummary.broken} blocked=${afterSummary.blocked}`,
+    ].join('\n'),
+    'Symlink repair'
+  );
+
+  p.outro(color.dim('APED symlink check complete'));
+}
+
+function printDoctorReport(report: DoctorReport): void {
+  p.intro(`${color.green(color.bold('APED Doctor'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  for (const check of report.checks) {
+    const icon = check.status === 'pass'
+      ? color.green('✓')
+      : check.status === 'warn'
+        ? color.yellow('!')
+        : color.red('x');
+    const importance = check.required ? '' : color.dim(' (optional)');
+    p.log.message(`${icon} ${color.bold(check.label)}${importance} — ${check.message}`);
+    if (check.fix) {
+      p.log.message(color.dim(`    fix: ${check.fix}`));
+    }
+  }
+  if (report.exitCode === 0) {
+    p.outro(color.green('Doctor passed — required APED scaffold pieces look healthy.'));
+  } else {
+    p.outro(color.red('Doctor found required APED issues.'));
+    process.exitCode = report.exitCode;
+  }
+}
+
+function applyTemplates(
+  templates: ScaffoldTemplateEntry[],
+  options: ApplyTemplatesOptions = {},
+): ScaffoldStats {
+  const overwrite = options.overwrite ?? true;
+  const mergeSettingsOptions = options.mergeSettingsOptions || {};
+  let created = 0;
+  let updated = 0;
+  let skipped = 0;
+
+  for (const tpl of templates) {
+    const fullPath = join(process.cwd(), tpl.path);
+    mkdirSync(dirname(fullPath), { recursive: true });
+
+    if (tpl.type === 'symlink') {
+      const target = tpl.target ?? '';
+      let existingLink: Stats | null = null;
+      try { existingLink = lstatSync(fullPath); } catch { /* absent */ }
+      if (existingLink && existingLink.isSymbolicLink() && readlinkSync(fullPath) === target) {
+        skipped++;
+      } else if (existingLink && existingLink.isSymbolicLink()) {
+        rmSync(fullPath, { force: true, recursive: true });
+        symlinkSync(target, fullPath, 'dir');
+        updated++;
+      } else if (existingLink) {
+        skipped++;
+      } else {
+        symlinkSync(target, fullPath, 'dir');
+        created++;
+      }
+      continue;
+    }
+
+    const content = tpl.content ?? '';
+    if (!existsSync(fullPath)) {
+      writeFS(fullPath, content, 'utf-8');
+      if (tpl.executable) chmodSync(fullPath, 0o755);
+      created++;
+      continue;
+    }
+
+    if (tpl.path.endsWith('settings.local.json')) {
+      mergeSettings(fullPath, content, mergeSettingsOptions);
+      updated++;
+      continue;
+    }
+
+    if (!overwrite) {
+      skipped++;
+      continue;
+    }
+
+    writeFS(fullPath, content, 'utf-8');
+    if (tpl.executable) chmodSync(fullPath, 0o755);
+    updated++;
+  }
+
+  return { created, updated, skipped };
+}
