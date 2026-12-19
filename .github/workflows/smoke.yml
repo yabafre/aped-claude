@@ -23,6 +23,7 @@ jobs:
 
       - name: Build tarball
         run: |
+          npm run build
           mkdir -p /tmp/pack
           npm pack --pack-destination /tmp/pack
 

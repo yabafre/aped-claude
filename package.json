@@ -1,6 +1,6 @@
 {
   "name": "cadenz",
-  "version": "7.4.0",
+  "version": "7.5.0",
   "type": "module",
   "description": "cadenz — Harness-First AI-Native SDLC orchestrator, 100% strict TypeScript/Zod runtime, conflict-free JSONL state, anti-slop UX engine, and multi-agent guardrails for Claude Code and Codex",
   "bin": {
@@ -28,6 +28,7 @@
     "src/templates/data/*.md",
     "src/templates/hooks/*.sh",
     "src/templates/skills/*.md",
+    "src/templates/skills/retired.toml",
     "src/templates/skills/cadenz-skills/*.md",
     "src/templates/skills/cadenz-*/SKILL.md",
     "src/templates/skills/cadenz-*/workflow.md",

@@ -22,8 +22,13 @@ fi
 # Detect that by checking whether any non-doc files changed since the last
 # tagged release. If yes, [Unreleased] must have at least one category.
 if [[ "$CATEGORY_COUNT" -eq 0 && "$BULLET_COUNT" -eq 0 ]]; then
+  PKG_VER=$(node -p "require('./package.json').version" 2>/dev/null || echo "")
+  HAS_CURRENT_ENTRY=0
+  if [[ -n "$PKG_VER" ]] && grep -qE "^## \[${PKG_VER}\]" CHANGELOG.md 2>/dev/null; then
+    HAS_CURRENT_ENTRY=1
+  fi
   LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-  if [[ -n "$LAST_TAG" ]]; then
+  if [[ "$HAS_CURRENT_ENTRY" -eq 0 && -n "$LAST_TAG" ]]; then
     SHIP_DIFF=$(git diff --name-only "${LAST_TAG}..HEAD" 2>/dev/null \
       | { grep -vE '^(docs/|CHANGELOG\.md|README\.md|SECURITY\.md|\.github/)' || true; } \
       | wc -l | tr -d ' ')

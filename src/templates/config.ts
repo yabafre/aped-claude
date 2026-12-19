@@ -22,6 +22,12 @@ cadenz_version: ${ver}
 ticket_system: ${ts}
 git_provider: ${gp}
 
+# Skill catalog mode (7.5.0).
+#   compat    — scaffolds all 45 skills (20 canonical + 25 non-auto-routed compat aliases)
+#   canonical — scaffolds ONLY the 20 canonical skills (switch via \`cadenz --update --prune-retired\`)
+skills:
+  mode: ${c.canonicalOnly ? 'canonical' : 'compat'}
+
 # Default base branch for ship/sprint mode. The sprint umbrella is cut from
 # this ref, and cadenz-ship opens its umbrella → base PR against it.
 # Override per-project if you trunk-deploy from \`develop\`, \`master\`,

@@ -10,8 +10,12 @@ license: MIT
 metadata:
   author: yabafre
   version: {{CLI_VERSION}}
+disable-model-invocation: true
+superseded-by: cadenz-build
 ---
 <!-- AUTO-GENERATED from SKILL.md.tmpl. Edits will be overwritten. Run: npm run gen:skill-docs -->
+
+> **Compatibility alias (v7.5):** Superseded by `cadenz-build`. Automatic model routing is disabled (`disable-model-invocation: true`); explicit `/cadenz-quick` invocation remains supported through v7.x and is scheduled for retirement in v8.0 (see `{{CADENZ_DIR}}/retired.toml`).
 
 **Activation guard (6.2.0):** Before any other action, run `bash {{CADENZ_DIR}}/scripts/check-enabled.sh`. If it exits non-zero, print "Cadenz disabled — run cadenz enable" and HALT.
 

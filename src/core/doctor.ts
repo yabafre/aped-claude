@@ -7,6 +7,10 @@ import {
   summarizeSymlinkInspection,
   type InspectedSymlink,
 } from './symlink-manager.js';
+import {
+  findRetiredCustomOverrides,
+  inspectInstalledSkillMode,
+} from './retired-skills.js';
 
 const STATE_LOCK_STALE_SECONDS = 300;
 const SPRINT_LOCK_STALE_SECONDS = 900;
@@ -111,6 +115,8 @@ export function inspectInstallation(
 
   const legacyCheck = checkLegacy4xResidue(cwd, config);
   if (legacyCheck) checks.push(legacyCheck);
+
+  checks.push(checkRetiredSkills(cwd, config));
 
   checks.push(checkStateLock(cwd, config));
   checks.push(checkSprintLocks(cwd, config));
@@ -406,6 +412,53 @@ function checkStateBackup(cwd: string, config: DoctorConfig): DoctorCheck {
     required: false,
     status: 'pass',
     message: `backup present (${backupAge}s old)`,
+    fix: null,
+  };
+}
+
+function checkRetiredSkills(cwd: string, config: DoctorConfig): DoctorCheck {
+  const mode = inspectInstalledSkillMode(cwd, config.cadenzDir);
+  const retiredOverrides = findRetiredCustomOverrides(cwd, config.cadenzDir);
+
+  if (mode.retiredModelInvocable.length > 0) {
+    return {
+      id: 'retired-skills',
+      label: 'Skill catalog lifecycle (retired.toml)',
+      required: false,
+      status: 'warn',
+      message: `${mode.retiredModelInvocable.length} superseded skill(s) are still auto-routable (${mode.retiredModelInvocable.slice(0, 3).join(', ')})`,
+      fix: 'Run `cadenz --update` to refresh `disable-model-invocation: true` or `cadenz --update --prune-retired` for canonical-only mode.',
+    };
+  }
+
+  if (retiredOverrides.length > 0) {
+    return {
+      id: 'retired-skills',
+      label: 'Skill catalog lifecycle (retired.toml)',
+      required: false,
+      status: 'warn',
+      message: `${retiredOverrides.length} custom override(s) target retired skill name(s): ${retiredOverrides.map((o) => `${o.fromSkill}→${o.toSkill}`).join(', ')}`,
+      fix: 'Run `cadenz --update` or `cadenz skills --prune-retired` to migrate overrides to their canonical skill names.',
+    };
+  }
+
+  if (mode.retiredInstalled.length === 0) {
+    return {
+      id: 'retired-skills',
+      label: 'Skill catalog lifecycle (retired.toml)',
+      required: false,
+      status: 'pass',
+      message: `${mode.canonicalInstalled.length} canonical skills installed (canonical-only mode)`,
+      fix: null,
+    };
+  }
+
+  return {
+    id: 'retired-skills',
+    label: 'Skill catalog lifecycle (retired.toml)',
+    required: false,
+    status: 'pass',
+    message: `${mode.canonicalInstalled.length} canonical + ${mode.retiredInstalled.length} compat alias(es) (all aliases disable-model-invocation: true)`,
     fix: null,
   };
 }

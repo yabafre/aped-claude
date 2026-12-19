@@ -25,6 +25,11 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import color from 'picocolors';
 import { inspectInstallation, type DoctorReport } from './doctor.js';
+import {
+  loadRetiredRegistry,
+  inspectInstalledSkillMode,
+  pruneRetiredSkills,
+} from './retired-skills.js';
 import { repairSkillSymlinks, summarizeSymlinkInspection } from './symlink-manager.js';
 import { projectCodexSurface } from './codex-manager.js';
 import { isCodexTargeted } from '../templates/codex.js';
@@ -117,6 +122,11 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
 
   if (command === 'doctor') {
     printDoctorReport(inspectInstallation(config));
+    return;
+  }
+
+  if (command === 'skills') {
+    runSkillsSubcommand(config, args);
     return;
   }
 
@@ -1119,4 +1129,72 @@ function applyTemplates(
   }
 
   return { created, updated, skipped };
+}
+
+function runSkillsSubcommand(config: CadenzConfig, args: ParsedArgs): void {
+  const cwd = process.cwd();
+  const reg = loadRetiredRegistry();
+  const dryRun = args.dryRun === 'true';
+
+  if (args.pruneRetired) {
+    const result = pruneRetiredSkills(cwd, config.cadenzDir, reg, { dryRun });
+    if (args.json) {
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
+    const prefix = dryRun ? color.yellow('[DRY-RUN] ') : '';
+    console.log(`${prefix}Cadenz retired-skill prune (${config.cadenzDir})`);
+    console.log(`  Overrides migrated: ${result.migratedOverrides.length}`);
+    for (const m of result.migratedOverrides) {
+      console.log(`    - ${m.fromPath} → ${m.toPath} (${m.status})`);
+    }
+    console.log(`  Retired skill dirs: ${result.removedSkillDirs.length}`);
+    console.log(`  Retired symlinks:   ${result.removedSymlinks.length}`);
+    if (dryRun) {
+      console.log(color.dim('Re-run without --dry-run to apply deletions.'));
+    }
+    return;
+  }
+
+  const installed = inspectInstalledSkillMode(cwd, config.cadenzDir, reg);
+  const showCanonical = args.canonical || !args.retired;
+  const showRetired = args.retired || !args.canonical;
+
+  if (args.json) {
+    console.log(
+      JSON.stringify(
+        {
+          canonicalSince: reg.canonicalSince,
+          compatRemovalTarget: reg.compatRemovalTarget,
+          canonical: showCanonical ? reg.canonical : undefined,
+          renamed: showRetired ? reg.renamed : undefined,
+          installed,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+
+  if (showCanonical) {
+    console.log(color.bold(`Canonical v${reg.canonicalSince} skills (${reg.canonical.length}):`));
+    for (const name of reg.canonical) {
+      const present = installed.canonicalInstalled.includes(name) ? color.green('✓') : color.dim('·');
+      console.log(`  ${present} ${name}`);
+    }
+  }
+
+  if (showRetired) {
+    if (showCanonical) console.log('');
+    console.log(
+      color.bold(
+        `Superseded compatibility aliases (${reg.renamed.length}, disable-model-invocation: true, target removal v${reg.compatRemovalTarget}):`,
+      ),
+    );
+    for (const r of reg.renamed) {
+      const present = installed.retiredInstalled.includes(r.from) ? color.yellow('alias') : color.dim('pruned');
+      console.log(`  [${present}] ${r.from.padEnd(22)} → ${color.cyan(r.to.padEnd(20))} ${color.dim(r.reason)}`);
+    }
+  }
 }

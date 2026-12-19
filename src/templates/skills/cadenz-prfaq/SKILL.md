@@ -13,6 +13,9 @@ license: MIT
 metadata:
   author: yabafre
   version: {{CLI_VERSION}}
+superseded-by: cadenz-facilitate
 ---
+
+> **Compatibility alias (v7.5):** Superseded by `cadenz-facilitate`. Automatic model routing is disabled (`disable-model-invocation: true`); explicit `/cadenz-prfaq` invocation remains supported through v7.x and is scheduled for retirement in v8.0 (see `{{CADENZ_DIR}}/retired.toml`).
 
 Follow the instructions in `{{CADENZ_DIR}}/cadenz-prfaq/workflow.md`.

@@ -43,6 +43,8 @@ export interface CadenzConfig {
   gitProvider: string;
   cliVersion?: string;
   copySkills?: boolean;
+  canonicalOnly?: boolean;
+  pruneRetired?: boolean;
   installedVersion?: string;
   [key: string]: unknown;
 }
@@ -67,6 +69,11 @@ export interface ParsedArgs {
   write?: boolean;
   migrate?: boolean;
   unhobble?: boolean;
+  canonicalOnly?: boolean;
+  pruneRetired?: boolean;
+  canonical?: boolean;
+  retired?: boolean;
+  json?: boolean;
   project?: string;
   projectName?: string;
   author?: string;
@@ -226,6 +233,7 @@ const SUBCOMMANDS = new Set<string>([
   'dream',
   'approvals',
   'verify-diff',
+  'skills',
 ]);
 
 // Subcommands that take a second positional action (e.g. `sync-logs prune`).
@@ -269,6 +277,11 @@ const VALID_ARG_KEYS = new Set<string>([
   'write',
   'migrate',
   'unhobble',
+  'canonicalOnly',
+  'pruneRetired',
+  'canonical',
+  'retired',
+  'json',
   'base',
   'files',
   'permissionMode',
@@ -307,6 +320,7 @@ V7 HARNESS SUBCOMMANDS
   dream                   4-tier offline memory consolidation, rule-promotion candidates & stale-path pruning
   approvals               Evaluate .claude/approvals.yml risk tiers (immutable base branch, observe|enforce)
   verify-diff             Audit git diff for anti-gaming test patterns and review/approval policy tampering
+  skills                  Inspect the 20 canonical skills vs 25 superseded aliases (--canonical, --retired, --prune-retired, --dry-run, --json)
   add-design-skills       Compose external skills.sh design packs (unslop, ui-taste,
                           frontend-design, web-design-guidelines, impeccable)
   compact-hooks           Install PreCompact + PostCompact recovery hooks (--uninstall)
@@ -394,6 +408,8 @@ OPTIONS
   --update, -u             Update engine files (preserve state + artifacts + config.yaml)
   --fresh, --force         Delete existing installation and reinstall from zero
   --copy                   Copy skill directories instead of symlinking (Windows / non-symlink FS)
+  --canonical-only         Scaffold only the 20 canonical skills (omit the 25 v7.x compat aliases)
+  --prune-retired          With --update: migrate custom overrides and remove superseded skills per retired.toml
   --version, -v            Print version
   --help, -h               Print this help
   --debug                  Print stack traces on error
@@ -474,8 +490,12 @@ function detectExisting(cadenzDir: string): DetectedConfig | null {
   if (!existsSync(configPath)) return null;
 
   const existing: Record<string, string> = {};
+  let canonicalMode = false;
   try {
     const content = readFileSync(configPath, 'utf-8');
+    if (/^skills:\s*\n(?:[ \t]+#.*\n)*[ \t]+mode:\s*canonical\b/m.test(content)) {
+      canonicalMode = true;
+    }
     for (const rawLine of content.split('\n')) {
       const line = rawLine.split('#')[0] ?? '';
       const match = line.match(/^([a-z][a-z0-9_]*)\s*:\s*(.+)$/i);
@@ -504,6 +524,7 @@ function detectExisting(cadenzDir: string): DetectedConfig | null {
     ticketSystem: VALID_TICKET_VALUES.has(ticketVal) ? ticketVal : DEFAULTS.ticketSystem,
     gitProvider: VALID_GIT_VALUES.has(gitVal) ? gitVal : DEFAULTS.gitProvider,
     installedVersion: existing.cadenz_version || '0.0.0',
+    ...(canonicalMode ? { canonicalOnly: true } : {}),
   };
 }
 
@@ -547,6 +568,13 @@ function parseArgs(argv: string[]): ParsedArgs {
     // v7.4 — boolean flags for `state --migrate` and `audit-harness --unhobble`.
     if (arg === '--migrate') { args.migrate = true; continue; }
     if (arg === '--unhobble') { args.unhobble = true; continue; }
+    // v7.5 — boolean flags for canonical-only installs, retired skill pruning, and `cadenz skills`.
+    if (arg === '--canonical-only') { args.canonicalOnly = true; continue; }
+    if (arg === '--prune-retired') { args.pruneRetired = true; continue; }
+    if (arg === '--canonical') { args.canonical = true; continue; }
+    if (arg === '--retired') { args.retired = true; continue; }
+    if (arg === '--json') { args.json = true; continue; }
+    if (arg === '--dry-run') { args.dryRun = 'true'; continue; }
     const match = arg.match(/^--([a-z][a-z0-9-]*)=(.*)$/i);
     if (match && match[1] !== undefined && match[2] !== undefined) {
       const key = match[1].replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase());
@@ -658,6 +686,8 @@ export async function run(): Promise<void> {
       gitProvider: args.git || args.gitProvider || defaults.gitProvider || DEFAULTS.gitProvider,
       cliVersion: CLI_VERSION,
       copySkills: args.copy === true,
+      canonicalOnly: args.canonicalOnly === true || args.pruneRetired === true || defaults.canonicalOnly === true,
+      pruneRetired: args.pruneRetired === true,
     };
 
     if (!VALID_TICKET_VALUES.has(config.ticketSystem)) {
@@ -774,6 +804,8 @@ export async function run(): Promise<void> {
     gitProvider: String(answers.gitProvider ?? DEFAULTS.gitProvider),
     cliVersion: CLI_VERSION,
     copySkills: args.copy === true,
+    canonicalOnly: args.canonicalOnly === true || args.pruneRetired === true || defaults.canonicalOnly === true,
+    pruneRetired: args.pruneRetired === true,
   };
 
   // ── Summary ──
@@ -898,8 +930,28 @@ async function runScaffold(
   // ── Phase 2: Scaffold ──
   const { created, updated, skipped } = await scaffoldWithProgress(config, mode);
 
-  // ── Phase 2.5: --update orphan cleanup (chantier U, 6.3.0) ──
+  // ── Phase 2.5: --update orphan cleanup (chantier U, 6.3.0) + v7.5 retired migration ──
   if (mode === 'update') {
+    const { migrateRetiredCustomOverrides, pruneRetiredSkills } = await import('./retired-skills.js');
+    if (config.pruneRetired === true || config.canonicalOnly === true) {
+      const pruned = pruneRetiredSkills(process.cwd(), config.cadenzDir);
+      if (pruned.migratedOverrides.length > 0) {
+        p.log.info(
+          `Migrated ${pruned.migratedOverrides.filter((m) => m.status === 'migrated').length} custom override(s) from retired skill names`,
+        );
+      }
+      if (pruned.removedSkillDirs.length > 0 || pruned.removedSymlinks.length > 0) {
+        p.log.success(
+          `Pruned ${pruned.removedSkillDirs.length} retired skill dir(s) and ${pruned.removedSymlinks.length} symlink(s) per retired.toml`,
+        );
+      }
+    } else {
+      const migrated = migrateRetiredCustomOverrides(process.cwd(), config.cadenzDir);
+      const count = migrated.filter((m) => m.status === 'migrated').length;
+      if (count > 0) {
+        p.log.info(`Migrated ${count} custom override(s) to canonical skill names per retired.toml`);
+      }
+    }
     await runUpdateOrphanCleanup(config, options);
   }
 

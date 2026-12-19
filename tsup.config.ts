@@ -66,6 +66,7 @@ export default defineConfig([
       'codex-manager': 'src/core/codex-manager.ts',
       doctor: 'src/core/doctor.ts',
       disable: 'src/core/disable.ts',
+      'retired-skills': 'src/core/retired-skills.ts',
     },
     outDir: 'dist/core',
     format: ['esm'],
