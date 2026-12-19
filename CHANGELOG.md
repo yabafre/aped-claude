@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`sync-log.sh` kernel `flock(2)` locking on Linux.** Uses `flock -w` on fd 9 when `flock` is available (all Linux hosts/CI runners), falling back to the hardened POSIX `mkdir` lock on macOS/BSD — eliminating the intermittent parallel-writer CI flake in `tests/sync-log.test.js`.
+
 ## [7.0.2] - 2026-12-19
 
 ### Changed
