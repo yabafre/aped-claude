@@ -4,7 +4,7 @@
 
 ## Supported Versions
 
-Security patches are issued for the latest `7.x` and `6.17.x` minor releases.
+Security patches are issued for the latest `7.x` minor releases. Legacy `aped-method` (`6.17.x`) is deprecated on npm in favour of `npx cadenz`.
 
 | Version  | Supported          |
 | -------- | ------------------ |
@@ -33,7 +33,7 @@ Security patches are issued for the latest `7.x` and `6.17.x` minor releases.
 | 5.5.x   | :white_check_mark: |
 | < 5.5   | :x:                |
 
-5.5.x receives critical security fixes during the v6.x transition window (through 2026-07-01). After that, only 6.x is supported. Users on 5.4 or earlier should upgrade before reporting an issue.
+`7.x` is the active supported release line. Users on `6.x` or earlier should upgrade via `npx cadenz --update` before reporting an issue.
 
 ## Reporting a Vulnerability
 
@@ -58,7 +58,7 @@ We aim to:
 ## Scope
 
 In scope:
-- the `aped-method` CLI binary and `src/` code published to npm
+- the `cadenz` CLI binary (and legacy `aped-method` alias), `src/core/*.ts`, `src/runtime/*.ts`, and compiled `dist/` code published to npm
 - the GitHub Actions release workflow (`.github/workflows/release.yml`)
 - the scaffolded `guardrail.sh` hook — it runs on every user prompt and must not be exploitable via crafted prompt content
 
@@ -90,7 +90,7 @@ APED ships an opt-in `safe-bash` hook (install via `aped-method safe-bash`) that
 - observe runtime state (env vars, earlier commands in the same shell)
 - replace OS-level isolation (containers, seccomp, user separation)
 
-Crafted commands bypass the regex matcher in one line. The rule set in `src/bash-safety.js` and the mirrored list inside `src/templates/hooks/safe-bash.js` are deliberately narrow to keep false positives low at the cost of false negatives. If you need an adversarial defense, use a container or a dedicated user account — do not treat the hook as one.
+Crafted commands bypass the regex matcher in one line. The rule set in `src/core/bash-safety.ts` and the mirrored list inside `src/templates/hooks/safe-bash.js` are deliberately narrow to keep false positives low at the cost of false negatives. If you need an adversarial defense, use a container or a dedicated user account — do not treat the hook as one.
 
 ## Supply chain
 

@@ -807,6 +807,22 @@ cadenz rt custom-config --skill aped-dev
 
 **Fix.** Prefer safer targeted commands (`rm -rf ./dist`, download-then-inspect scripts, `--force-with-lease` on feature branches). Never bypass `safe-bash.js` by weakening permissions; if a legitimate pattern is a false positive, open an issue with the exact command.
 
+## 47. `cadenz run <story>` stops early with circuit-breaker tripped (7.1.0+)
+
+**Symptom.** `cadenz run <story> --verify="npm test"` exits before `--max-iterations` with a 3-strike circuit-breaker message.
+
+**Cause.** Three consecutive headless iterations produced the exact same failure signature (same failing test/error). The loop runner aborts intentionally to avoid burning tokens in a stuck loop.
+
+**Fix.** Inspect the JSONL event log under `docs/aped/events/<story>.jsonl`, preview the exact prompt with `--dry-run`, fix the root cause or tighten the story ACs, and re-run.
+
+## 48. `stop-verify` hook keeps re-prompting at session end (7.1.0+)
+
+**Symptom.** After installing `cadenz stop-verify`, Claude cannot stop until the verification command exits 0.
+
+**Cause.** `stop-verify` uses Claude Code's `Stop` exit-code-2 verification loop. It checks `stop_hook_active` to avoid infinite loops and only blocks when the configured verification command fails.
+
+**Fix.** Fix the failing check so verification passes, or uninstall temporarily with `npx cadenz stop-verify --uninstall`.
+
 ## Still stuck?
 
 Run with `--debug` to get a stack trace on error:

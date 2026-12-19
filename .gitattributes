@@ -1,9 +1,10 @@
 # GitHub Linguist classification
 # Scaffolded template payloads under src/templates/ are copied verbatim into user
 # projects (plain JS/Shell/Markdown with {{...}} placeholders that Linguist
-# otherwise misclassifies as Go Template). Excluding them keeps the repository
-# language bar focused on the cadenz TypeScript CLI, runtime, and test suite.
-src/templates/** linguist-vendored
+# otherwise misclassifies as Go Template). Marking them non-detectable keeps the
+# repository language bar focused on cadenz's strict TypeScript CLI, runtime, and tests.
+src/templates/** linguist-detectable=false
 docs/** linguist-documentation
 dist/** linguist-generated=true
 assets/** linguist-generated=true
+tests/**/*.ts linguist-detectable=true

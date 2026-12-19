@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Full `v7.3` documentation & Linguist alignment.** Updated `README.md`, `SECURITY.md`, `MIGRATING.md`, `docs/aped-phases.md`, `docs/aped-workflow.md`, `docs/aped-quickstart.md`, `docs/GLOSSARY.md`, and `docs/TROUBLESHOOTING.md` to reflect all 45 skills (`aped-customize`), 12 `aped-rt.mjs` engines (`run`), `stop-verify` & `subagent-stop` hooks, Dumb Zone FIC mode, 100% strict TypeScript CLI & 93-suite test architecture, and removed the obsolete `allowed-paths-scope` CLI entry. Refined `.gitattributes` with `linguist-detectable=false` on `src/templates/**` and `linguist-detectable=true` on `tests/**/*.ts`.
+
 ## [7.3.0] - 2026-12-19
 
 ### Changed

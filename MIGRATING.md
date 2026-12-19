@@ -12,6 +12,12 @@ npx cadenz --update
 - **5-layer customization:** put team and personal overrides under `.aped/custom/rules.toml`, `<skill>.toml`, `*.user.toml` so future updates never overwrite your customizations.
 - **Security-first defaults:** blanket `Bash(bash:*)` / `Bash(node:*)` allowlists are replaced by scoped commands + `safe-bash.js` active by default. Run `cadenz audit-harness` after upgrading.
 
+## What's new in 7.1 – 7.3
+
+All `7.x` upgrades are additive and non-breaking (`npx cadenz --update`):
+- **v7.1.0:** 6 declarative `aped-facilitate` templates (`.aped/templates/facilitate/{intent,prd,arch,adr,security,spec}.md`), `aped-customize` (45th skill), fresh-context autonomous loop runner (`cadenz run <story>`), `stop-verify` & `subagent-stop` hooks, Dumb Zone FIC mode in `context-monitor.js` (`APED_DUMB_ZONE_MODE=1`), `context: fork` on `review`/`retro`/`qa`, and `aped-context` v7 governance.
+- **v7.2.0 – v7.3.0:** 100% strict TypeScript CLI (`src/core/*.ts` → `dist/core/*.js` with backwards-compatible ESM shims in `src/*.js`) and 100% TypeScript Vitest suite (`tests/**/*.ts`, 0 errors under `tsc --noEmit`).
+
 ---
 
 APED previously shipped two structural breaks:

@@ -465,9 +465,9 @@ Informed by BMAD, Superpowers, Pocock, and Anthropic engineering:
 - **commit-gate hook** — PostToolUse advisory after 5+ uncommitted changes. Structural enforcement: compliance detectable by artifact, not honor system.
 - **session-start CLAUDE.md check** — warns when `CLAUDE.md` is missing the `<!-- APED:START -->` block (catches worktree visibility issue with gitignored `CLAUDE.local.md`).
 
-### 44 skills (was 25 at 3.12)
+### 45 skills (was 25 at 3.12)
 
-New since 3.12: `aped-grill` (4.8.0, Pocock-style alignment), `aped-write-skill` (4.6.0, meta), `aped-triage` (4.19.0, issue triage state machine), `aped-pre-mortem` (5.4.0), `aped-design-twice` (5.4.0), `aped-arch-audit` (4.5.0), `aped-iterate` (4.4.0), `aped-zoom-out` (4.6.0), `aped-discuss-epic` (6.9.0, SPIDR-led per-epic decisions). v6.0.0 keeps the count at 33 — the change is structural (BMAD layout), not additive.
+New since 3.12: `aped-grill` (4.8.0), `aped-write-skill` (4.6.0, meta), `aped-triage` (4.19.0), `aped-pre-mortem` (5.4.0), `aped-design-twice` (5.4.0), `aped-arch-audit` (4.5.0), `aped-iterate` (4.4.0), `aped-zoom-out` (4.6.0), `aped-glossary` (6.0.0), `aped-discuss-epic` (6.9.0, SPIDR-led per-epic decisions), plus **9 v7 skills**: `aped-facilitate`, `aped-customize`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, and `aped-walkthrough`.
 
 ### Pipeline hardening (4.14.0)
 
@@ -477,13 +477,13 @@ New since 3.12: `aped-grill` (4.8.0, Pocock-style alignment), `aped-write-skill`
 - `.github/workflows/smoke.yml` — full tarball scaffold on every PR + daily cron
 - `.github/workflows/nightly-npm.yml` — daily npm@latest probe
 
-### v5.0.0 MAJOR — allowed-paths
+### v5.0.0+ — `allowed-paths` frontmatter
 
-All 44 skills now declare `allowed-paths` frontmatter with `write` and `read-only` scopes. v5.1.0 added the advisory PreToolUse hook (`aped-method allowed-paths-scope`).
+All 45 skills declare `allowed-paths` frontmatter with `write` and `read-only` scopes, verified by automated frontmatter lint tests.
 
-### 813 tests (was ~100 at 4.0)
+### 2,260+ tests in strict TypeScript (was ~100 at 4.0)
 
-51 test files covering: skill frontmatter lint, routing rubric, bash discipline, oracle scripts, MCP protocol, review output schema, allowed-paths, FR-ID format, error-swallow discipline, and more.
+93 TypeScript test suites (`tests/**/*.ts`, 0 errors under strict `tsc --noEmit`) covering: strict Zod runtime engines, CLI subcommands, skill frontmatter lint, routing rubric, bash discipline, oracle scripts, MCP protocol, review output schema, allowed-paths, FR-ID format, error-swallow discipline, and end-to-end scaffold idempotency.
 
 ### Read next
 

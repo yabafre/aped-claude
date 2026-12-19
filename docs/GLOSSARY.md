@@ -2,7 +2,7 @@
 
 Single source for the terms `cadenz` (formerly APED Method) uses across skills, hooks, runtime engines, scripts, and docs. Each entry: one-line definition + a pointer to the canonical doc when one exists. Cross-links favoured over duplication.
 
-Last updated: v7.0.1.
+Last updated: v7.3.0.
 
 ## Pipeline structure
 
@@ -86,7 +86,7 @@ Last updated: v7.0.1.
 
 **`cadenz`** — the v7.0+ brand and npm package (`npx cadenz`, repository `yabafre/cadenz`) superseding `aped-method` (retained as a backward-compatible CLI alias). On-disk directories remain `.aped/` and `docs/aped/` so existing projects upgrade in place with zero disruption.
 
-**`aped-rt.mjs`** — zero-dependency bundled TypeScript + Zod runtime CLI scaffolded at `.aped/scripts/aped-rt.mjs` (invoked via `cadenz rt <cmd>` or `node .aped/scripts/aped-rt.mjs <cmd>`). Ships 11 deterministic engines: `state`, `custom-config`, `render-skill`, `progress`, `spec-lint`, `ui-lint`, `merge-findings`, `git-evidence`, `recon-citations`, `find-polluter`, and `eval`.
+**`aped-rt.mjs`** — zero-dependency bundled TypeScript + Zod runtime CLI scaffolded at `.aped/scripts/aped-rt.mjs` (invoked via `cadenz rt <cmd>` or `node .aped/scripts/aped-rt.mjs <cmd>`). Ships 12 deterministic engines: `state`, `custom-config`, `render-skill`, `progress`, `spec-lint`, `ui-lint`, `merge-findings`, `git-evidence`, `recon-citations`, `find-polluter`, `eval`, and `run`.
 
 **5-layer customization (`.aped/custom/*.toml`)** — update-safe TOML override stack merged in order: built-in defaults → team global (`rules.toml`) → team per-skill (`<skill>.toml`) → personal global (`rules.user.toml`, gitignored) → personal per-skill (`<skill>.user.toml`, gitignored). Works inside git worktrees via main-repo fallback.
 
@@ -103,3 +103,9 @@ Last updated: v7.0.1.
 **JSONL event log (`state` engine)** — conflict-free per-story `.jsonl` event store under `docs/aped/events/` with deterministic DAG readiness resolution, preventing merge conflicts across parallel worktrees.
 
 **`pass@k` & `pass^k` (`cadenz eval`)** — reliability metrics emitted by the deterministic eval runner (`cadenz eval`): `pass@k` measures whether at least one of *k* attempts succeeds (capability), while `pass^k` measures whether all *k* attempts succeed (consistency).
+
+**Fresh-context autonomous loop (`cadenz run <story>`)** — Ralph-style bounded iteration driver (`src/runtime/loop-runner.ts`, v7.1+) invoking `claude -p` or `codex exec` with fresh context per iteration, `--verify` shell gates, a 3-strike identical-failure circuit breaker, `--dry-run`, and JSONL event logging.
+
+**Dumb Zone FIC mode (`APED_DUMB_ZONE_MODE=1`)** — opt-in Frequent Intentional Compaction mode in `context-monitor.js` (v7.1+) raising remaining-context thresholds from 35%/25% to 55%/40% so compaction happens before reasoning degrades in the >40% context "dumb zone".
+
+**`stop-verify` & `subagent-stop`** — opt-in 2026 lifecycle hooks (v7.1+): `cadenz stop-verify` blocks stopping (`Stop` exit code 2, guarded by `stop_hook_active`) until verification succeeds; `cadenz subagent-stop` advises review/audit subagents (`SubagentStop`) to include concrete evidence citations.
