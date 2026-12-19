@@ -48,6 +48,8 @@ export default defineConfig([
   // via 1-line ESM shims in `src/*.js` for 100% backwards compatibility.
   {
     entry: {
+      index: 'src/core/index.ts',
+      subcommands: 'src/core/subcommands.ts',
       'bash-safety': 'src/core/bash-safety.ts',
       'symlink-manager': 'src/core/symlink-manager.ts',
       'codex-manager': 'src/core/codex-manager.ts',
