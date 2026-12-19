@@ -217,6 +217,36 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
     return;
   }
 
+  if (command === 'migrate') {
+    const idx = process.argv.indexOf('migrate');
+    const forwardArgs = idx !== -1 ? process.argv.slice(idx + 1) : [];
+    const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
+    const bundledScript = resolveBundledRtScript();
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'migrate-aped', '--root', process.cwd(), '--output-dir', config.outputDir, ...forwardArgs],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
+  if (command === 'shard') {
+    const idx = process.argv.indexOf('shard');
+    const forwardArgs = idx !== -1 ? process.argv.slice(idx + 1) : [];
+    const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
+    const bundledScript = resolveBundledRtScript();
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'shard-pro', ...forwardArgs],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
   if (command === 'eval') {
     const idx = process.argv.indexOf('eval');
     const forwardArgs = idx !== -1 ? process.argv.slice(idx + 1) : [];
@@ -730,11 +760,19 @@ function runStateSubcommand(config: CadenzConfig, args: Partial<ParsedArgs> = {}
     if (!existsSync(rtPath)) {
       throw new UserError('cadenz-rt.mjs not found — run `npm run build` or `cadenz --update`.');
     }
-    const r = spawnSync(
-      process.execPath,
-      [rtPath, 'state', 'migrate', '--root', cwd, '--cadenz-dir', config.cadenzDir, '--output-dir', config.outputDir],
-      { stdio: 'inherit' },
-    );
+    const migrateArgs = [
+      rtPath,
+      'state',
+      'migrate',
+      '--root',
+      cwd,
+      '--cadenz-dir',
+      config.cadenzDir,
+      '--output-dir',
+      config.outputDir,
+      ...(args.cleanState === true ? ['--clean-state'] : []),
+    ];
+    const r = spawnSync(process.execPath, migrateArgs, { stdio: 'inherit' });
     if (r.status !== 0) process.exitCode = r.status ?? 1;
     return;
   }

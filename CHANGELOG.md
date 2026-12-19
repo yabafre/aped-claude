@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.6.2] - 2026-12-19
+
+### Added
+
+- **Deterministic APED → Cadenz migrator (`cadenz migrate`, `cadenz-rt migrate-aped`).** Word-boundary-safe renamer (`aped`/`Aped`/`APED`/`.aped`/`aped-`/`APED_`) with zero false positives on words like `escaped`/`shaped`/`taped`/`scraped`, excluding `sync-logs/` and `ux-preview/`. Supports dry-run by default and `--apply --clean-state --migrate-jsonl` for single-shot project migration.
+- **Lossless Markdown document sharder (`cadenz shard`, `cadenz-rt shard-pro`).** Splits long specs at level-2 headings (code-fence aware) into ordered shards + `index.md` with byte-exact round-trip verification (`verify`).
+- **Legacy `state.yaml` out-of-schema cleaner (`cleanLegacyStateYaml`, `cadenz state --migrate --clean-state`).** Strips legacy `reviewed_at` and `source` fields from both block-style and inline `{ ... }` story mappings before migration so `validate-state.sh` passes cleanly.
+- **Simplified, clearer `README.md` & refreshed docs.** Rewrote `README.md` (~160 lines, scannable quickstart, 20 canonical skills table, CLI reference, JSONL layout) and updated `MIGRATING.md`, `docs/cadenz-quickstart.md`, `docs/cadenz-workflow.md`, `docs/skills-classification.md`, and `cadenz-purge`.
+
+### Fixed
+
+- **Inline YAML flow-mapping parsing in `cadenz state --migrate` (`migrateYamlToJsonl`).** Fixed the parser so inline `{ status: done, ... }` mappings, multi-line flow maps, quoted story keys (`"11-7-sync"`), scalar status shorthands, block `depends_on` lists, and legacy status aliases (`ready`, `in_progress`, `review-done`) all migrate cleanly into `docs/cadenz/events/*.jsonl`.
+
 ## [7.6.1] - 2026-12-19
 
 ### Changed

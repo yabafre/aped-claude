@@ -246,6 +246,8 @@ const SUBCOMMANDS = new Set<string>([
   'skills',
   'semantic-review-hook',
   'sandbox-setup',
+  'migrate',
+  'shard',
 ]);
 
 // Subcommands that take a second positional action (e.g. `sync-logs prune`).
@@ -297,6 +299,10 @@ const VALID_ARG_KEYS = new Set<string>([
   'ledger',
   'triggers',
   'ab',
+  'cleanState',
+  'migrateJsonl',
+  'outDir',
+  'shardDir',
   'base',
   'files',
   'permissionMode',
@@ -338,6 +344,8 @@ V7 HARNESS SUBCOMMANDS
   skills                  Inspect the 20 canonical skills vs 25 superseded aliases (--canonical, --retired, --prune-retired, --dry-run, --json)
   semantic-review-hook    Install native Claude Code type:"prompt" + type:"agent" semantic guard hooks (--uninstall)
   sandbox-setup           Configure OS Sandbox + hard permissions.deny rules for Auto Mode safety (--uninstall)
+  migrate                 Word-boundary-safe APED → Cadenz renamer + state.yaml cleaner + JSONL migrator (--apply, --clean-state, --migrate-jsonl)
+  shard <file.md>         Lossless Markdown sharder with byte-exact round-trip verification (--out-dir, --apply, verify)
   add-design-skills       Compose external skills.sh design packs (unslop, ui-taste,
                           frontend-design, web-design-guidelines, impeccable)
   compact-hooks           Install PreCompact + PostCompact recovery hooks (--uninstall)
@@ -596,6 +604,9 @@ function parseArgs(argv: string[]): ParsedArgs {
     if (arg === '--ledger') { args.ledger = true; continue; }
     if (arg === '--triggers') { args.triggers = true; continue; }
     if (arg === '--ab') { args.ab = true; continue; }
+    // v7.6.2 — boolean flags for `cadenz migrate` / `cadenz state --migrate --clean-state`.
+    if (arg === '--clean-state') { args.cleanState = true; continue; }
+    if (arg === '--migrate-jsonl') { args.migrateJsonl = true; continue; }
     const match = arg.match(/^--([a-z][a-z0-9-]*)=(.*)$/i);
     if (match && match[1] !== undefined && match[2] !== undefined) {
       const key = match[1].replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase());

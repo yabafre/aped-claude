@@ -21,12 +21,15 @@ import {
   appendHarnessIssue,
   appendPipelineEvent,
   appendStoryEvent,
+  cleanLegacyStateYaml,
   computeState,
   migrateYamlToJsonl,
   nextReadyStories,
   renderStateMarkdown,
   withStateLock,
 } from './state.js';
+import { migrateApedProject } from './migrate-aped.js';
+import { shardMarkdownLossless, verifyShardsAgainstSource, writeShardedDocument } from './shard-pro.js';
 import { renderSkill } from './render-skill.js';
 import { analyzeProgress } from './progress.js';
 import { lintSpecMarkdown } from './spec-lint.js';
@@ -78,6 +81,8 @@ export const RUNTIME_COMMANDS = [
   'lens-plan',
   'review-rules',
   'ticket-tree',
+  'migrate-aped',
+  'shard-pro',
 ] as const;
 
 export function runRuntimeCli(argv: string[]): number {
@@ -140,10 +145,21 @@ export function runRuntimeCli(argv: string[]): number {
           process.stdout.write(JSON.stringify({ ok: true, event }, null, 2) + '\n');
           return 0;
         }
+        if (action === 'clean-yaml') {
+          const yamlPath = join(projectRoot, outputDir, 'state.yaml');
+          const dryRun = args.includes('--dry-run');
+          const report = cleanLegacyStateYaml(yamlPath, { dryRun });
+          process.stdout.write(JSON.stringify({ ok: true, ...report }, null, 2) + '\n');
+          return 0;
+        }
         if (action === 'migrate') {
           const yamlPath = join(projectRoot, outputDir, 'state.yaml');
+          const cleanFirst = args.includes('--clean-state');
+          const cleaned = cleanFirst ? cleanLegacyStateYaml(yamlPath, { dryRun: false }) : undefined;
           const report = withStateLock(projectRoot, cadenzDir, () => migrateYamlToJsonl(yamlPath, eventsDir));
-          process.stdout.write(JSON.stringify({ ok: true, ...report }, null, 2) + '\n');
+          process.stdout.write(
+            JSON.stringify({ ok: true, ...report, ...(cleaned ? { stateCleaned: cleaned } : {}) }, null, 2) + '\n',
+          );
           return 0;
         }
         const state = computeState(eventsDir);
@@ -599,6 +615,84 @@ export function runRuntimeCli(argv: string[]): number {
         const tree = computeTicketTree(eventsDir);
         process.stdout.write(JSON.stringify({ ok: true, ...tree }, null, 2) + '\n');
         return 0;
+      }
+
+      case 'migrate-aped': {
+        let projectRoot = process.cwd();
+        let outputDir = 'docs/cadenz';
+        let apply = false;
+        let cleanState = false;
+        let migrateJsonl = false;
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--root' && args[i + 1]) projectRoot = args[++i]!;
+          else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+          else if (a === '--apply') apply = true;
+          else if (a === '--clean-state') cleanState = true;
+          else if (a === '--migrate-jsonl') migrateJsonl = true;
+        }
+        const report = migrateApedProject({ projectRoot, outputDir, apply, cleanState, migrateJsonl });
+        process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+        return 0;
+      }
+
+      case 'shard-pro': {
+        const subAction = args[0] === 'verify' ? 'verify' : 'shard';
+        let file = '';
+        let outDir = '';
+        let apply = false;
+        const startIdx = args[0] === 'verify' || args[0] === 'shard' ? 1 : 0;
+        for (let i = startIdx; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--file' && args[i + 1]) file = args[++i]!;
+          else if ((a === '--out-dir' || a === '--shard-dir') && args[i + 1]) outDir = args[++i]!;
+          else if (a === '--apply') apply = true;
+          else if (!a.startsWith('-') && !file) file = a;
+        }
+        if (!file) throw new Error('shard-pro requires a markdown file path (e.g. cadenz-rt shard-pro docs/cadenz/prd.md)');
+        if (subAction === 'verify') {
+          if (!outDir) throw new Error('shard-pro verify requires --shard-dir <dir>');
+          const res = verifyShardsAgainstSource(file, outDir);
+          process.stdout.write(JSON.stringify(res, null, 2) + '\n');
+          return res.ok ? 0 : 1;
+        }
+        if (apply) {
+          const targetDir = outDir || file.replace(/\.md$/i, '');
+          const plan = writeShardedDocument(file, targetDir);
+          process.stdout.write(
+            JSON.stringify(
+              {
+                ok: plan.ok,
+                writtenTo: targetDir,
+                sourceFile: plan.sourceFile,
+                totalLines: plan.totalLines,
+                shardCount: plan.shardCount,
+                losslessVerified: plan.losslessVerified,
+                files: plan.shards.map((s) => s.fileName),
+              },
+              null,
+              2,
+            ) + '\n',
+          );
+          return plan.ok ? 0 : 1;
+        }
+        const plan = shardMarkdownLossless(file, readFileSync(file, 'utf-8'));
+        process.stdout.write(
+          JSON.stringify(
+            {
+              ok: plan.ok,
+              dryRun: true,
+              sourceFile: plan.sourceFile,
+              totalLines: plan.totalLines,
+              shardCount: plan.shardCount,
+              losslessVerified: plan.losslessVerified,
+              files: plan.shards.map((s) => ({ fileName: s.fileName, heading: s.heading, lineCount: s.lineCount })),
+            },
+            null,
+            2,
+          ) + '\n',
+        );
+        return plan.ok ? 0 : 1;
       }
 
       default:

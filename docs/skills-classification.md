@@ -2,7 +2,7 @@
 
 This matrix classifies every shipped `cadenz` / Cadenz skill by its dependence on `.cadenz/config.yaml` keys and `docs/cadenz/state.yaml` machinery. The distinction tells the agent (and the human reader) which skills run anywhere vs which need pipeline state to be initialized first.
 
-**v7.1.0+:** every skill is a directory (`cadenz-X/SKILL.md` ± `workflow.md` ± `steps/`). The count is **45 skills** (36 in v6.9.0 + 9 v7 skills: `cadenz-facilitate`, `cadenz-customize`, `cadenz-build`, `cadenz-build-auto`, `cadenz-orchestrate`, `cadenz-recon`, `cadenz-forge`, `cadenz-ingest`, `cadenz-walkthrough`). The hard-dep "setup pointer" line lives in each skill's `SKILL.md`. Since v6.6.0, skill bodies that share boilerplate are generated from `.tmpl` sources via `scripts/gen-skill-docs.mjs`.
+**v7.5.0+:** every skill is a directory (`cadenz-X/SKILL.md` ± `workflow.md` ± `steps/`). The total catalog is **45 skills**, cleanly partitioned in `.cadenz/retired.toml` into **20 canonical skills** (auto-routed by the model) and **25 superseded compatibility aliases** (marked `disable-model-invocation: true`, prunable via `cadenz --update --prune-retired` or `cadenz --canonical-only`). Run `cadenz skills` to inspect the live mapping. Since v6.6.0, skill bodies sharing boilerplate are generated from `.tmpl` sources via `scripts/gen-skill-docs.ts`.
 
 > Inspired by [Matt Pocock's ADR 0001](https://github.com/mattpocock/skills/blob/main/docs/adr/0001-explicit-setup-pointer-only-for-hard-dependencies.md): hard-deps carry an explicit setup pointer; soft-deps stay token-light and reference config in vague prose only.
 
