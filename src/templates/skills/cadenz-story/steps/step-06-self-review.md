@@ -9,11 +9,11 @@ mutates_state: false
 
 # Step 6: Self-Review (run before user gate)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 Each `[ ]` must flip to `[x]` or HALT — no item silently passes
 - 🛑 If lint exits 1, present its output verbatim and ask the user `[F]ix` / `[O]verride`
-- 🚫 NEVER present a story to the user with unchecked items
+- 🚫 Never present a story to the user with unchecked items
 
 ## CONTEXT BOUNDARIES
 

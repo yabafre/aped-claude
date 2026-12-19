@@ -11,7 +11,7 @@ mutates_state: true
 
 # Step 6: Write Output, State Update, Stop Conditions, Completion Gate
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 BEFORE declaring complete, Read `{{CADENZ_DIR}}/skills/cadenz-skills/checklist-prd.md` fresh
 - 🚫 Do NOT auto-chain `cadenz-ux` / `cadenz-arch` / `cadenz-epics` — user decides

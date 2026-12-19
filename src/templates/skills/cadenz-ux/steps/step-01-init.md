@@ -10,7 +10,7 @@ mutates_state: false
 
 # Step 1: Initialization & State Check
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 If `pipeline.phases.ux.status: done`, ask user: redo or skip?
 

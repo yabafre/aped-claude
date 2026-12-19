@@ -11,7 +11,7 @@ mutates_state: false
 
 # Step 3: Phase 1 — Build the Feedback Loop
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 THIS IS THE SKILL — spend disproportionate effort here
 - 🛑 No loop = no debug. If you can't build one, HALT and surface

@@ -58,7 +58,7 @@ if [[ -f "$CLAUDE_MD" ]]; then
 fi
 CADENZ_BLOCK_WARNING=""
 if [[ "$CADENZ_BLOCK_PRESENT" -eq 0 ]]; then
-  CADENZ_BLOCK_WARNING=" ⚠ CLAUDE.md missing Cadenz block — run cadenz-claude to inject it"
+  CADENZ_BLOCK_WARNING=" ⚠ CLAUDE.md missing Cadenz block — run cadenz-customize to inject it"
 fi
 
 # Build the user-visible banner.

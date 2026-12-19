@@ -17,12 +17,12 @@ mutates_state: true
 
 # Step 8: Ticket System Setup (with sync-log auditability)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 If `ticket_system: none`, skip this step entirely (record `ticket_sync: skipped` under `phases.epics`)
 - 🛑 Wrap every provider call with sync-log calls (start / phase / record / end)
 - 🛑 GATE: user confirms before any ticket is created
-- 🚫 NEVER overwrite ticket bodies on re-sync — append to `modified_tickets`
+- 🚫 Never overwrite ticket bodies on re-sync — append to `modified_tickets`
 
 ## CONTEXT BOUNDARIES
 

@@ -25,7 +25,8 @@ Implements a bounded story, feature, or bug fix end to end: clarify → plan con
    ```bash
    node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs custom-config --skill cadenz-build
    ```
-2. Load relevant project context when present:
+2. Load relevant project context & upstream epic continuity when present:
+   - Run `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs ticket-tree continuity --output-dir {{OUTPUT_DIR}}` to inherit `Code Map`, `Design Notes`, and `Plan Change Log` from completed sibling stories (avoids rediscovering the codebase).
    - `{{OUTPUT_DIR}}/epics-context/epic-{N}-context.md` (locked per-epic decisions)
    - `{{OUTPUT_DIR}}/lessons.md` (scoped pitfalls)
    - `DESIGN.md` / `{{OUTPUT_DIR}}/ux/design-spec.md` (if UI surface is touched)

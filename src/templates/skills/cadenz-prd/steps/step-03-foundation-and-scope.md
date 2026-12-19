@@ -13,10 +13,10 @@ mutates_state: false
 
 # Step 3: Section 1 (Foundation) + Section 2 (Scope & Journeys)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - ✋ HALT for the A/P/C menu after each section in interactive mode
-- 🛑 NEVER auto-pick `[C]`
+- 🛑 Never auto-pick `[C]`
 - 🚫 No placeholders — Iron Law applies
 
 ## YOUR TASK

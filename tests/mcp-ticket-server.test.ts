@@ -61,15 +61,65 @@ describe('cadenz-ticket MCP server — provider routing (4.17.0)', () => {
     expect(payload.error).toBe('UNKNOWN_PROVIDER');
   });
 
-  it('returns PROVIDER_ERROR for unimplemented providers (linear/jira/gitlab)', async () => {
-    for (const provider of ['linear', 'jira', 'gitlab']) {
-      writeFileSync(join(sandbox, '.cadenz', 'config.yaml'), `ticket_system: ${provider}\n`);
-      const dispatch = await loadDispatch();
-      const res: any = dispatch({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_ticket.create_issue', arguments: { title: 'test' } } });
-      expect(res!.result.isError).toBe(true);
-      const payload = JSON.parse(res!.result.content[0].text);
-      expect(payload.error).toBe('PROVIDER_ERROR');
-      expect(payload.message).toMatch(/not yet implemented/);
+  it('supports offline local JSONL ticket provider end-to-end (v7.6.1)', async () => {
+    writeFileSync(join(sandbox, '.cadenz', 'config.yaml'), 'ticket_system: local\noutput_path: docs/cadenz\n');
+    const dispatch = await loadDispatch();
+
+    const created: any = dispatch({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'cadenz_ticket.create_issue', arguments: { title: 'Add JSONL adapter', body: 'Works offline' } },
+    });
+    expect(created.result.isError).toBeUndefined();
+    const createdData = JSON.parse(created.result.content[0].text);
+    expect(createdData.provider).toBe('local');
+    expect(createdData.id).toBe('local-1');
+
+    const status: any = dispatch({
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'cadenz_ticket.get_status', arguments: { ticket_id: 'local-1' } },
+    });
+    expect(JSON.parse(status.result.content[0].text).title).toBe('Add JSONL adapter');
+
+    const listed: any = dispatch({
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'cadenz_ticket.list_open', arguments: {} },
+    });
+    expect(JSON.parse(listed.result.content[0].text).issues).toHaveLength(1);
+
+    const linked: any = dispatch({
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'cadenz_ticket.link_pr', arguments: { ticket_id: 'local-1', pr_url: 'https://github.com/org/repo/pull/1' } },
+    });
+    expect(JSON.parse(linked.result.content[0].text).ok).toBe(true);
+  });
+
+  it('requires real credentials instead of v4.18 stubs for linear and jira providers', async () => {
+    const prevLinear = process.env.LINEAR_API_KEY;
+    const prevJira = process.env.JIRA_BASE_URL;
+    delete process.env.LINEAR_API_KEY;
+    delete process.env.JIRA_BASE_URL;
+    try {
+      for (const [provider, envVar] of [['linear', 'LINEAR_API_KEY'], ['jira', 'JIRA_BASE_URL']] as const) {
+        writeFileSync(join(sandbox, '.cadenz', 'config.yaml'), `ticket_system: ${provider}\n`);
+        const dispatch = await loadDispatch();
+        const res: any = dispatch({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_ticket.create_issue', arguments: { title: 'test' } } });
+        expect(res!.result.isError).toBe(true);
+        const payload = JSON.parse(res!.result.content[0].text);
+        expect(payload.error).toBe('MISSING_AUTH');
+        expect(payload.message).toContain(envVar);
+        expect(payload.message).not.toMatch(/not yet implemented|v4\.18/);
+      }
+    } finally {
+      if (prevLinear !== undefined) process.env.LINEAR_API_KEY = prevLinear;
+      if (prevJira !== undefined) process.env.JIRA_BASE_URL = prevJira;
     }
   });
 

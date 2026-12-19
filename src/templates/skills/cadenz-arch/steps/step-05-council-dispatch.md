@@ -15,7 +15,7 @@ mutates_state: false
 
 # Step 5: Phase 2b — Architecture Council (major decisions only)
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 Council only for major decisions (DB, auth, API paradigm, FE framework, infra)
 - 🛑 Specialists dispatched in PARALLEL via single Agent message — no convergence pressure

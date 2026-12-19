@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.6.1] - 2026-12-19
+
+### Changed
+
+- **Canonical skill ALL-CAPS booster dehobbling (-96.4%).** Replaced 107 redundant ALL-CAPS imperative boosters (`MANDATORY EXECUTION RULES`, `NEVER`, `ALWAYS`, `MUST`) across the 20 canonical skills with calm prose explaining intent, leaving <= 4 remaining non-language-directive occurrences across the entire canonical catalog (locked by a Vitest regression guard).
+- **Real MCP ticket server providers & offline JSONL backend (`src/templates/mcp/cadenz-ticket-server.ts`).** Replaced the legacy `Coming in v4.18.0` stubs for `linear`, `jira`, and `gitlab` with real adapters (Linear GraphQL API, Jira REST API v3, GitLab `glab` CLI) plus a zero-credential offline `local` provider backed by `docs/cadenz/events/_tickets.jsonl`.
+- **Upstream continuity & dreaming hooks in canonical skills.** Wired `cadenz-rt ticket-tree continuity` into `cadenz-build` and `cadenz-rt dream` into `cadenz-retro`; updated `doctor.ts` `yq` hint to clarify `yq` is legacy-only under JSONL state; updated `session-start.sh` missing-block hint from retired `cadenz-claude` to canonical `cadenz-customize`.
+
 ## [7.6.0] - 2026-12-19
 
 ### Added

@@ -11,10 +11,10 @@ mutates_state: false
 
 # Step 6: F4 Pre-Delivery Checklist + F5 User Review
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - ✋ HALT for the user's `[C]` on the A/C menu — do NOT proceed without it
-- 🚫 NEVER write the UX spec before user `[C]`
+- 🚫 Never write the UX spec before user `[C]`
 
 ## YOUR TASK
 

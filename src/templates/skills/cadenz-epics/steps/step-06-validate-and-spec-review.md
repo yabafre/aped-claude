@@ -13,11 +13,11 @@ mutates_state: false
 
 # Step 6: Coverage Validation, Self-Review, Spec-Reviewer Dispatch
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 If `cadenz_validate.phase` returns violations or oracle exits non-zero, HALT and surface ERRORs verbatim
 - 🛑 The spec-reviewer is dispatched after self-review passes; HALT on persistent NACK
-- 🚫 NEVER mask validation failures — E020 / E021 block downstream skills
+- 🚫 Never mask validation failures — E020 / E021 block downstream skills
 
 ## CONTEXT BOUNDARIES
 

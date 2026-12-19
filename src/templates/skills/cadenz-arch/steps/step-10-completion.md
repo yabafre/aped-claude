@@ -9,7 +9,7 @@ mutates_state: true
 
 # Step 10: Completion Gate
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 BEFORE declaring complete, Read `{{CADENZ_DIR}}/skills/cadenz-skills/checklist-arch.md` fresh and verify every item
 - 🚫 Do NOT auto-chain `cadenz-epics` — the user decides

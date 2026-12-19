@@ -13,10 +13,10 @@ mutates_state: false
 
 # Step 8: Phase 6 — Cleanup + Post-Mortem
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
 - 🛑 Each item below flips to `[x]` or HALT
-- 🚫 NEVER ship `[DEBUG-...]` tags — `grep -r "\[DEBUG-" .` returns nothing in the diff
+- 🚫 Never ship `[DEBUG-...]` tags — `grep -r "\[DEBUG-" .` returns nothing in the diff
 
 ## YOUR TASK
 

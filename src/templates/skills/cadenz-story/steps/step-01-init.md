@@ -10,10 +10,10 @@ mutates_state: false
 
 # Step 1: Initialization, Mode Detection, Branch Gate
 
-## MANDATORY EXECUTION RULES (READ FIRST):
+## Execution Rules
 
-- 🛑 NEVER write a story file before this step completes
-- 📖 ALWAYS read the complete step file before acting
+- 🛑 Never write a story file before this step completes
+- 📖 Always read the complete step file before acting
 - ❌ FORBIDDEN to start a story on `main` / `master` / `prod` / `production` / `develop` / `release/*` — branch-per-story is inviolable
 - 🔄 Branch creation happens HERE, before any input discovery
 - 🚪 DETECT existing workflow state and handle continuation properly

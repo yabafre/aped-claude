@@ -214,4 +214,31 @@ effort = "high"
     expect(runRuntimeCli(['ticket-tree', 'status', '--root', dir, '--output-dir', 'docs/cadenz'])).toBe(0);
     expect(runRuntimeCli(['eval', '--ab', baseJson, candJson, 'cadenz-build'])).toBe(0);
   });
+
+  it('keeps non-language-directive ALL-CAPS boosters <= 10 across all 20 canonical skills (v7.6.1)', async () => {
+    const { readdirSync } = await import('node:fs');
+    const { loadRetiredRegistry } = await import('../src/core/retired-skills.js');
+    const reg = loadRetiredRegistry();
+    const boosterRe = /\b(IMPORTANT|MUST|CRITICAL|NEVER|ALWAYS|MANDATORY|IRON LAW|STRICTLY FORBIDDEN|NON-NEGOTIABLE)\b/g;
+    let total = 0;
+
+    function walk(d: string): void {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const p = join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.name.endsWith('.md')) {
+          const lines = readFileSync(p, 'utf-8')
+            .split('\n')
+            .filter((l) => !l.includes('YOU MUST'));
+          const m = lines.join('\n').match(boosterRe);
+          if (m) total += m.length;
+        }
+      }
+    }
+
+    for (const name of reg.canonical) {
+      walk(join(SKILLS_SRC_DIR, name));
+    }
+    expect(total).toBeLessThanOrEqual(10);
+  });
 });
