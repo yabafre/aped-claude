@@ -269,3 +269,92 @@ export function runHarnessEvals(opts: {
     checks,
   };
 }
+
+export interface TriggerCase {
+  phrase: string;
+  expectedSkill: string;
+  forbiddenSkill?: string;
+}
+
+export interface TriggerEvalReport {
+  ok: boolean;
+  total: number;
+  matched: number;
+  precision: number;
+  targetPrecision: number;
+  results: Array<{
+    phrase: string;
+    expectedSkill: string;
+    matched: boolean;
+    forbiddenHit?: boolean;
+  }>;
+}
+
+export const DEFAULT_CANONICAL_TRIGGER_CASES: TriggerCase[] = [
+  { phrase: 'build this', expectedSkill: 'cadenz-build' },
+  { phrase: 'build auto', expectedSkill: 'cadenz-build-auto' },
+  { phrase: 'orchestrate epic', expectedSkill: 'cadenz-orchestrate' },
+  { phrase: 'deep recon', expectedSkill: 'cadenz-recon' },
+  { phrase: 'forge idea', expectedSkill: 'cadenz-forge' },
+  { phrase: 'ingest this', expectedSkill: 'cadenz-ingest' },
+  { phrase: 'facilitate', expectedSkill: 'cadenz-facilitate' },
+  { phrase: 'create prd', expectedSkill: 'cadenz-prd', forbiddenSkill: 'cadenz-story' },
+  { phrase: 'design ux', expectedSkill: 'cadenz-ux' },
+  { phrase: 'create architecture', expectedSkill: 'cadenz-arch' },
+  { phrase: 'create epics', expectedSkill: 'cadenz-epics' },
+  { phrase: 'create story', expectedSkill: 'cadenz-story', forbiddenSkill: 'cadenz-review' },
+  { phrase: 'from ticket', expectedSkill: 'cadenz-from-ticket', forbiddenSkill: 'cadenz-prd' },
+  { phrase: 'debug', expectedSkill: 'cadenz-debug' },
+  { phrase: 'review code', expectedSkill: 'cadenz-review' },
+  { phrase: 'e2e tests', expectedSkill: 'cadenz-qa' },
+  { phrase: 'walkthrough', expectedSkill: 'cadenz-walkthrough' },
+  { phrase: 'retrospective', expectedSkill: 'cadenz-retro' },
+  { phrase: 'sprint status', expectedSkill: 'cadenz-status' },
+  { phrase: 'customize cadenz', expectedSkill: 'cadenz-customize' },
+];
+
+export function evaluateSkillTriggers(
+  skillsRoot: string,
+  cases: TriggerCase[] = DEFAULT_CANONICAL_TRIGGER_CASES,
+  targetPrecision = 0.9,
+): TriggerEvalReport {
+  const descriptions = new Map<string, string>();
+  if (existsSync(skillsRoot)) {
+    for (const entry of readdirSync(skillsRoot)) {
+      if (!entry.startsWith('cadenz-') || entry === 'cadenz-skills') continue;
+      const mdPath = join(skillsRoot, entry, 'SKILL.md');
+      if (!existsSync(mdPath)) continue;
+      const content = readFileSync(mdPath, 'utf-8');
+      const desc = content.match(/^description:\s*(.+)$/m)?.[1]?.toLowerCase() ?? '';
+      descriptions.set(entry, desc);
+    }
+  }
+
+  const results = cases.map((tc) => {
+    const phrase = tc.phrase.toLowerCase();
+    const expectedDesc = descriptions.get(tc.expectedSkill) ?? '';
+    const matched = expectedDesc.includes(phrase);
+    const forbiddenHit = tc.forbiddenSkill
+      ? (descriptions.get(tc.forbiddenSkill) ?? '').includes(phrase)
+      : false;
+    return {
+      phrase: tc.phrase,
+      expectedSkill: tc.expectedSkill,
+      matched: matched && !forbiddenHit,
+      ...(tc.forbiddenSkill ? { forbiddenHit } : {}),
+    };
+  });
+
+  const total = results.length;
+  const matched = results.filter((r) => r.matched).length;
+  const precision = total === 0 ? 1 : Number((matched / total).toFixed(4));
+
+  return {
+    ok: precision >= targetPrecision,
+    total,
+    matched,
+    precision,
+    targetPrecision,
+    results,
+  };
+}

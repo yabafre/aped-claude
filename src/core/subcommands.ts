@@ -53,6 +53,9 @@ import {
   uiLintHookTemplates,
   stopVerifyTemplates,
   subagentStopTemplates,
+  semanticReviewHookTemplates,
+  sandboxSetupTemplates,
+  DEFAULT_HARD_DENY_RULES,
 } from '../templates/optional-features.js';
 import {
   DEFAULTS,
@@ -188,13 +191,41 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
     return;
   }
 
+  if (command === 'semantic-review-hook') {
+    if (args.uninstall) {
+      uninstallPromptHooks(config, '[cadenz:semantic-review-hook]');
+      return;
+    }
+    await installFeature(
+      'semantic-review-hook',
+      semanticReviewHookTemplates(config) as ScaffoldTemplateEntry[],
+      config,
+    );
+    return;
+  }
+
+  if (command === 'sandbox-setup') {
+    if (args.uninstall) {
+      uninstallSandboxSetup();
+      return;
+    }
+    await installFeature(
+      'sandbox-setup',
+      sandboxSetupTemplates(config) as ScaffoldTemplateEntry[],
+      config,
+    );
+    return;
+  }
+
   if (command === 'eval') {
+    const idx = process.argv.indexOf('eval');
+    const forwardArgs = idx !== -1 ? process.argv.slice(idx + 1) : [];
     const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
     const bundledScript = resolveBundledRtScript();
     const scriptPath = existsSync(localScript) ? localScript : bundledScript;
     const r = spawnSync(
       process.execPath,
-      [scriptPath, 'eval', '--root', process.cwd(), '--cadenz-dir', config.cadenzDir, '--output-dir', config.outputDir],
+      [scriptPath, 'eval', '--root', process.cwd(), '--cadenz-dir', config.cadenzDir, '--output-dir', config.outputDir, ...forwardArgs],
       { stdio: 'inherit' },
     );
     if (r.status !== 0) process.exitCode = r.status ?? 1;
@@ -549,7 +580,7 @@ function runAuditHarnessSubcommand(config: CadenzConfig, args: Partial<ParsedArg
   if (existsSync(rtPath)) {
     const checkCustom = spawnSync(
       process.execPath,
-      [rtPath, 'custom-config', '--skill', 'cadenz-dev', '--root', cwd, '--cadenz-dir', config.cadenzDir],
+      [rtPath, 'custom-config', '--skill', 'cadenz-build', '--root', cwd, '--cadenz-dir', config.cadenzDir],
       { encoding: 'utf-8' },
     );
     findings.push({
@@ -567,14 +598,12 @@ function runAuditHarnessSubcommand(config: CadenzConfig, args: Partial<ParsedArg
     });
   }
 
-  // 4. Unhobble prompt & harness anti-pattern audit (v7.4)
+  // 4. Unhobble prompt & harness anti-pattern audit (v7.4 + v7.6 Instruction Ledger)
   const auditRt = existsSync(rtPath) ? rtPath : resolveBundledRtScript();
   if (existsSync(auditRt)) {
-    const unhobbleRes = spawnSync(
-      process.execPath,
-      [auditRt, 'unhobble-audit', '--root', cwd, '--cadenz-dir', config.cadenzDir, '--output-dir', config.outputDir],
-      { encoding: 'utf-8' },
-    );
+    const auditArgs = [auditRt, 'unhobble-audit', '--root', cwd, '--cadenz-dir', config.cadenzDir, '--output-dir', config.outputDir];
+    if (args.ledger) auditArgs.push('--ledger');
+    const unhobbleRes = spawnSync(process.execPath, auditArgs, { encoding: 'utf-8' });
     if (unhobbleRes.stdout) {
       try {
         const rep = JSON.parse(unhobbleRes.stdout) as {
@@ -583,7 +612,19 @@ function runAuditHarnessSubcommand(config: CadenzConfig, args: Partial<ParsedArg
           boosterDensityPer1k: number;
           findings: Array<{ severity: string; category: string; file: string; message: string; suggestion: string }>;
           hardRules: Array<{ file: string; line: number; recommendedLayer: string }>;
+          instructionLedger?: Array<{ file: string; line: number; disposition: string; reason: string }>;
         };
+        if (rep.instructionLedger && rep.instructionLedger.length > 0) {
+          const counts = rep.instructionLedger.reduce<Record<string, number>>((acc, item) => {
+            acc[item.disposition] = (acc[item.disposition] ?? 0) + 1;
+            return acc;
+          }, {});
+          findings.push({
+            status: (counts.delete ?? 0) > 0 ? 'warn' : 'pass',
+            label: 'Instruction Ledger (CLAUDE.md / AGENTS.md)',
+            message: `retain=${counts.retain ?? 0} rewrite=${counts.rewrite ?? 0} relocate=${counts.relocate ?? 0} automate=${counts.automate ?? 0} delete=${counts.delete ?? 0}`,
+          });
+        }
         if (rep.findings.length === 0) {
           findings.push({
             status: 'pass',
@@ -1129,6 +1170,52 @@ function applyTemplates(
   }
 
   return { created, updated, skipped };
+}
+
+function uninstallPromptHooks(_config: CadenzConfig, marker: string): void {
+  const settingsPath = join(process.cwd(), '.claude', 'settings.local.json');
+  if (!existsSync(settingsPath)) {
+    p.log.info('No .claude/settings.local.json found — nothing to uninstall.');
+    return;
+  }
+  const settings = JSON.parse(readFileSync(settingsPath, 'utf-8')) as {
+    hooks?: Record<string, Array<{ hooks?: Array<{ prompt?: string; command?: string }> }>>;
+  };
+  let removed = 0;
+  if (settings.hooks) {
+    for (const [event, groups] of Object.entries(settings.hooks)) {
+      const next = groups.filter((group) => {
+        const hasMarker = (group.hooks || []).some((h) => String(h.prompt || '').includes(marker));
+        if (hasMarker) removed++;
+        return !hasMarker;
+      });
+      if (next.length === 0) delete settings.hooks[event];
+      else settings.hooks[event] = next;
+    }
+  }
+  writeFS(settingsPath, JSON.stringify(settings, null, 2) + '\n', 'utf-8');
+  p.log.success(`Removed ${removed} semantic hook group(s) from .claude/settings.local.json.`);
+}
+
+function uninstallSandboxSetup(): void {
+  const settingsPath = join(process.cwd(), '.claude', 'settings.local.json');
+  if (!existsSync(settingsPath)) {
+    p.log.info('No .claude/settings.local.json found — nothing to uninstall.');
+    return;
+  }
+  const settings = JSON.parse(readFileSync(settingsPath, 'utf-8')) as {
+    sandbox?: unknown;
+    permissions?: { deny?: string[]; [key: string]: unknown };
+  };
+  delete settings.sandbox;
+  if (settings.permissions?.deny) {
+    const denySet = new Set<string>(DEFAULT_HARD_DENY_RULES);
+    const remaining = settings.permissions.deny.filter((d) => !denySet.has(d));
+    if (remaining.length === 0) delete settings.permissions.deny;
+    else settings.permissions.deny = remaining;
+  }
+  writeFS(settingsPath, JSON.stringify(settings, null, 2) + '\n', 'utf-8');
+  p.log.success('Removed Cadenz sandbox & default deny rules from .claude/settings.local.json.');
 }
 
 function runSkillsSubcommand(config: CadenzConfig, args: ParsedArgs): void {

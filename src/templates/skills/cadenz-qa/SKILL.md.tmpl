@@ -151,6 +151,15 @@ Read project config to auto-detect:
 
 Use `bash {{CADENZ_DIR}}/cadenz-dev/scripts/run-tests.sh` to verify tests pass. After the run, **read `.cadenz/.last-test-exit`** — exit `0` means pass, anything else fails the QA gate. Do NOT report "QA complete" based on a "looks like it passed" reading of stdout; the canonical evidence is `.cadenz/.last-test-exit`.
 
+## High-ROI Verification Modes (v7.6)
+
+Select the verification mode that gives the strongest signal for the changed surface:
+1. **E2E Feature Map**: run the real app/CLI against a concrete map of routes, selectors, and user journeys rather than mocked component stubs.
+2. **Property-Based Testing**: for parsers, serializers, state machines, and pure transformations, write invariant/round-trip/idempotence properties (e.g. `fast-check`, `Hypothesis`, `proptest`).
+3. **Differential Testing**: for migrations, refactors, or rewrites, compare the legacy implementation and the new implementation across generated inputs to catch subtle behavioral drift.
+
+Before closing QA, run `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs verify-diff` to confirm no skipped/focused tests, sleeps, or weakened assertions were introduced.
+
 ## Test Coverage Report
 
 After generation:

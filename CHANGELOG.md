@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.6.0] - 2026-12-19
+
+### Added
+
+- **Composable 2-Wave Review Lens Pipeline (`cadenz-rt lens-plan`, `cadenz-rt review-rules`).** Added `src/runtime/lens-pipeline.ts` supporting `[[workflow.lenses]]` TOML configs with `after:` DAG topological wave scheduling, cycle detection, conditional `when: "ui-files" | "security-files"` triggers, and base-branch immutable `REVIEW.md` loading (`git show <base>:REVIEW.md`) with PR tampering detection.
+- **Fractal JSONL Ticket Tree & Upstream Plan Continuity (`cadenz-rt ticket-tree`).** Added `src/runtime/ticket-tree.ts` (`Program → Initiative → Epic → Story | Spike | Bug` on append-only `events/_tickets.jsonl`) with dependency-gated `readyLeaves`, orphan detection, and `extractUpstreamContinuity()` (`Code Map`, `Design Notes`, `Plan Change Log`).
+- **Native Semantic Prompt/Agent Hooks & OS Sandbox Setup (`cadenz semantic-review-hook`, `cadenz sandbox-setup`).** Added native Claude Code `type: "prompt"` and `type: "agent"` semantic hooks plus Anthropic-recommended OS Sandbox (`sandbox.enabled`, `autoAllowBashIfSandboxed`) and hard `permissions.deny` rules in `src/templates/optional-features.ts`, with full `mergeSettings` deduplication and `--uninstall` support.
+- **Trigger Precision Evals, A/B CLI & Instruction Ledger (`cadenz eval --triggers`, `cadenz eval --ab`, `cadenz audit-harness --ledger`).** Added `evaluateSkillTriggers()` (≥ 90% precision check across all 20 canonical skills), CLI wiring for `eval --ab <baseline.json> <candidate.json>`, and `buildInstructionLedger()` (`retain | rewrite | relocate | automate | delete` + dead backticked path detection in `CLAUDE.md`/`AGENTS.md`).
+- **High-ROI QA Verification Modes.** Updated `cadenz-qa`, `cadenz-review`, and `cadenz-customize` templates with E2E Feature Map, Property-Based, and Differential testing modes, 2-wave `after:` review pipeline guidance, and `@AGENTS.md` Instruction Ledger hygiene.
+
+### Fixed
+
+- Fixed `mergeSettings` hook deduplication for `type: "prompt"` / `type: "agent"` hooks (which use `prompt` instead of `command`), added `permissions.deny` and `sandbox` merge support, and fixed remaining `"an Cadenz"` phrasing typos.
+
 ## [7.5.0] - 2026-12-19
 
 ### Added

@@ -837,7 +837,7 @@ exit "$ECODE"
 # Side effect: writes the exit code to ${a}/.last-test-exit (relative to
 # cwd) so /cadenz-lead's check-auto-approve.sh dev-done can verify the most
 # recent run passed without re-executing the suite. Skipped silently if
-# ${a}/ doesn't exist (running outside an Cadenz project).
+# ${a}/ doesn't exist (running outside a Cadenz project).
 
 # Note: -e intentionally OMITTED so a failing test runner doesn't bypass
 # the cache write below. -u and pipefail still apply.
@@ -2601,7 +2601,7 @@ fi
 
 if [[ ! -f "\$STATE_FILE" ]]; then
   echo "ERROR: state.yaml not found at \$STATE_FILE" >&2
-  echo "HINT: not an Cadenz project, or pipeline never started. Run \\\`npx cadenz\\\` first." >&2
+  echo "HINT: not a Cadenz project, or pipeline never started. Run \\\`npx cadenz\\\` first." >&2
   exit 1
 fi
 

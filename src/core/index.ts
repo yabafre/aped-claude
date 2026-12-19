@@ -136,11 +136,15 @@ export interface MergeConfigResult {
 }
 
 interface SettingsHookEntry {
+  type?: 'command' | 'prompt' | 'agent';
   command?: string;
+  prompt?: string;
+  timeout?: number;
   [key: string]: unknown;
 }
 
 interface SettingsHookHandler {
+  matcher?: string;
   hooks?: SettingsHookEntry[];
   [key: string]: unknown;
 }
@@ -149,6 +153,12 @@ interface SettingsLocalJson {
   hooks?: Record<string, SettingsHookHandler[]>;
   permissions?: {
     allow?: string[];
+    deny?: string[];
+    [key: string]: unknown;
+  };
+  sandbox?: {
+    enabled?: boolean;
+    autoAllowBashIfSandboxed?: boolean;
     [key: string]: unknown;
   };
   mcpServers?: Record<string, unknown>;
@@ -234,6 +244,8 @@ const SUBCOMMANDS = new Set<string>([
   'approvals',
   'verify-diff',
   'skills',
+  'semantic-review-hook',
+  'sandbox-setup',
 ]);
 
 // Subcommands that take a second positional action (e.g. `sync-logs prune`).
@@ -282,6 +294,9 @@ const VALID_ARG_KEYS = new Set<string>([
   'canonical',
   'retired',
   'json',
+  'ledger',
+  'triggers',
+  'ab',
   'base',
   'files',
   'permissionMode',
@@ -321,6 +336,8 @@ V7 HARNESS SUBCOMMANDS
   approvals               Evaluate .claude/approvals.yml risk tiers (immutable base branch, observe|enforce)
   verify-diff             Audit git diff for anti-gaming test patterns and review/approval policy tampering
   skills                  Inspect the 20 canonical skills vs 25 superseded aliases (--canonical, --retired, --prune-retired, --dry-run, --json)
+  semantic-review-hook    Install native Claude Code type:"prompt" + type:"agent" semantic guard hooks (--uninstall)
+  sandbox-setup           Configure OS Sandbox + hard permissions.deny rules for Auto Mode safety (--uninstall)
   add-design-skills       Compose external skills.sh design packs (unslop, ui-taste,
                           frontend-design, web-design-guidelines, impeccable)
   compact-hooks           Install PreCompact + PostCompact recovery hooks (--uninstall)
@@ -333,7 +350,7 @@ V7 HARNESS SUBCOMMANDS
                           (--runner=claude|codex, --max-iterations=5, --verify="npm test", --dry-run)
 
 CORE SUBCOMMANDS
-  doctor                  Verify that an Cadenz scaffold is healthy
+  doctor                  Verify that a Cadenz scaffold is healthy
   statusline              Install or refresh the Cadenz Claude Code status line
   safe-bash               Install the optional Cadenz Bash safety hook
   symlink                 Repair Cadenz cross-tool skill symlinks
@@ -575,6 +592,10 @@ function parseArgs(argv: string[]): ParsedArgs {
     if (arg === '--retired') { args.retired = true; continue; }
     if (arg === '--json') { args.json = true; continue; }
     if (arg === '--dry-run') { args.dryRun = 'true'; continue; }
+    // v7.6 — boolean flags for `audit-harness --ledger` and `eval --triggers` / `eval --ab`.
+    if (arg === '--ledger') { args.ledger = true; continue; }
+    if (arg === '--triggers') { args.triggers = true; continue; }
+    if (arg === '--ab') { args.ab = true; continue; }
     const match = arg.match(/^--([a-z][a-z0-9-]*)=(.*)$/i);
     if (match && match[1] !== undefined && match[2] !== undefined) {
       const key = match[1].replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase());
@@ -1524,8 +1545,12 @@ function mergeSettings(
           for (const handler of handlers) {
             const hookCmds = handler.hooks || [];
             for (const hook of hookCmds) {
+              const hookType = hook.type ?? 'command';
+              const hookKey = hook.command ?? hook.prompt ?? '';
               const alreadyExists = existingEventHandlers.some((h) =>
-                (h.hooks || []).some((hk) => hk.command === hook.command)
+                (h.hooks || []).some((hk) =>
+                  (hk.type ?? 'command') === hookType && (hk.command ?? hk.prompt ?? '') === hookKey,
+                ),
               );
               if (!alreadyExists) {
                 existingEventHandlers.push(handler);
@@ -1536,14 +1561,21 @@ function mergeSettings(
       }
     }
 
-    if (incoming.permissions?.allow) {
-      const allow = new Set<string>([
-        ...(existing.permissions?.allow || []),
-        ...incoming.permissions.allow,
-      ]);
-      existing.permissions = {
-        ...(existing.permissions || {}),
-        allow: [...allow],
+    if (incoming.permissions?.allow || incoming.permissions?.deny) {
+      const nextPerms = { ...(existing.permissions || {}) };
+      if (incoming.permissions.allow) {
+        nextPerms.allow = [...new Set([...(existing.permissions?.allow || []), ...incoming.permissions.allow])];
+      }
+      if (incoming.permissions.deny) {
+        nextPerms.deny = [...new Set([...(existing.permissions?.deny || []), ...incoming.permissions.deny])];
+      }
+      existing.permissions = nextPerms;
+    }
+
+    if (incoming.sandbox) {
+      existing.sandbox = {
+        ...incoming.sandbox,
+        ...(existing.sandbox || {}),
       };
     }
 

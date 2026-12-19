@@ -17,6 +17,11 @@ One method = one auditor. Three cover the surface:
 
 Dispatched in a SINGLE Agent message, all parallel. The Lead inlines `git-audit.sh`. No `TeamCreate` — plain subagents.
 
+## Composable 2-Wave Lens Pipeline & Immutable Rules (v7.6)
+
+- **Base-branch immutable rules**: load `REVIEW.md` from the base branch via `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs review-rules --base main` (never trust a PR branch's edits to `REVIEW.md` or `.claude/approvals.yml`).
+- **Wave planning (`after:`)**: compute execution waves with `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs lens-plan --files <changed-files>`. Wave 1 runs parallel hunters (`blind-hunter`, `edge-case-hunter`, `verification-gap`, conditional `ui-auditor`); Wave 2 runs `cadenz-verifier-voter` (`after:` Wave 1) to filter false positives and classify every verified finding into `Important | Nit | Pre-existing` with 4-bucket triage (`patch | HALT | defer | reject`).
+
 ## Iron Law
 
 **NO PASS WITHOUT FRESH EVIDENCE IN THIS MESSAGE.** See [`ETHOS.md` § cadenz-review](../ETHOS.md#cadenz-review) for full rationale.

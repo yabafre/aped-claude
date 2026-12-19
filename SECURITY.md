@@ -8,6 +8,7 @@ Security patches are issued for the latest `7.x` minor releases. Legacy `cadenz`
 
 | Version  | Supported          |
 | -------- | ------------------ |
+| 7.6.x   | :white_check_mark: |
 | 7.5.x   | :white_check_mark: |
 | 7.4.x   | :white_check_mark: |
 | 7.3.x   | :white_check_mark: |
