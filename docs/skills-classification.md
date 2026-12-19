@@ -1,8 +1,8 @@
 # Skills classification — hard-dep vs soft-dep
 
-This matrix classifies every shipped APED skill by its dependence on `aped/config.yaml` keys and `aped/state.yaml` machinery. The distinction tells the agent (and the human reader) which skills run anywhere vs which need APED's pipeline state to be initialized first.
+This matrix classifies every shipped `cadenz` / APED skill by its dependence on `.aped/config.yaml` keys and `docs/aped/state.yaml` machinery. The distinction tells the agent (and the human reader) which skills run anywhere vs which need pipeline state to be initialized first.
 
-**v6.0.0+:** every skill is a directory (`aped-X/SKILL.md` ± `workflow.md` ± `steps/`). The classification below is structural — the count is **36** (35 since 6.2.0's `aped-purge`; +1 in 6.9.0 with `aped-discuss-epic`) and the dep tier doesn't change between v5.x and v6.x. The hard-dep "setup pointer" line lives in each skill's `SKILL.md`. Since v6.6.0, skill bodies that share boilerplate are generated from `.tmpl` sources via `scripts/gen-skill-docs.mjs` — the classification is unchanged, only the source layout.
+**v7.0.0+:** every skill is a directory (`aped-X/SKILL.md` ± `workflow.md` ± `steps/`). The count is **44 skills** (36 in v6.9.0 + 8 new v7 skills: `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`). The hard-dep "setup pointer" line lives in each skill's `SKILL.md`. Since v6.6.0, skill bodies that share boilerplate are generated from `.tmpl` sources via `scripts/gen-skill-docs.mjs`.
 
 > Inspired by [Matt Pocock's ADR 0001](https://github.com/mattpocock/skills/blob/main/docs/adr/0001-explicit-setup-pointer-only-for-hard-dependencies.md): hard-deps carry an explicit setup pointer; soft-deps stay token-light and reference config in vague prose only.
 
@@ -35,7 +35,7 @@ A skill is **soft-dep** if it works on any project with default config and no up
 | `aped-sprint` | Reads `sprint.stories` from `state.yaml`, dispatches each into a `git worktree`. Without an epics phase output, there's nothing to dispatch. |
 | `aped-lead` | Coordinates across the worktrees produced by `aped-sprint`. Standalone invocation has no worktrees to lead. |
 
-### Soft-dep (26)
+### Soft-dep (36)
 
 | Skill | Notes |
 |-------|-------|
@@ -65,6 +65,16 @@ A skill is **soft-dep** if it works on any project with default config and no up
 | `aped-write-skill` | Meta-skill for writing APED-style skills. Reads `config.yaml` (`user_name`, `communication_language`, `document_output_language`, `ticket_system`, `git_provider`) but only for context — no ticket I/O, no state mutation. HALTs if config missing. |
 | `aped-zoom-out` | Horizontal re-orientation. Reads `state.yaml` and `lessons.md` if present but treats missing artefacts as signal, not error. Produces no artefact — only a 4-bullet re-orientation message. |
 | `aped-glossary` | Project-wide domain dictionary maintenance. Reads upstream artefacts (PRD, architecture, stories) and writes `{{OUTPUT_DIR}}/glossary.md`. Pocock-style CONTEXT.md analog. No config or state.yaml dependency beyond `user_name` / language settings. |
+| `aped-purge` | Doc hygiene + `INDEX.md` regeneration (6.2.0+). Scans `{{OUTPUT_DIR}}/` for stale/orphaned artefacts; no ticket or sprint dependency. |
+| `aped-discuss-epic` | SPIDR-led per-epic decision lock between Epics and Story (6.9.0+). Writes `epic-{N}-decisions.md`; runs even without ticket sync. |
+| `aped-facilitate` | Adaptive coaching engine (v7.0+). Turns rough goals into structured deliverables using document-as-state `<!-- open -->` gates via `aped-rt.mjs progress`. |
+| `aped-build` | Unified end-to-end single-story/feature loop (v7.0+): plan → implement → review → verify with fresh evidence. |
+| `aped-build-auto` | Headless/unattended variant of `aped-build` (v7.0+) designed for orchestrators and CI pipelines. |
+| `aped-orchestrate` | Multi-story DAG coordinator (v7.0+) using `aped-rt.mjs state` JSONL event logs to dispatch independent stories in parallel without state conflicts. |
+| `aped-recon` | Evidence-backed codebase/technical recon (v7.0+) with `path:line (symbol) @ sha` citations verified by `aped-rt.mjs recon-citations`. |
+| `aped-forge` | Multi-persona adversarial idea pressure-tester (v7.0+) that hardens or kills half-formed concepts before planning. |
+| `aped-ingest` | Cited note synthesizer (v7.0+) that converts transcripts, threads, and voice memos into structured actionable notes. |
+| `aped-walkthrough` | Guided human review (v7.0+) of commits, PRs, files, or directories with risk-first ordering. |
 
 ## Reading hard-dep setup pointers
 
@@ -78,8 +88,8 @@ Orthogonal to the hard/soft classification: every skill ships in directory form.
 
 | Layout | Skills | When |
 |---|---|---|
-| `SKILL.md` only | 17 small skills (`aped-checkpoint`, `aped-status`, `aped-quick`, `aped-claude`, `aped-context`, `aped-course`, `aped-elicit`, `aped-qa`, `aped-write-skill`, `aped-grill`, `aped-triage`, `aped-pre-mortem`, `aped-design-twice`, `aped-zoom-out`, `aped-glossary`, `aped-purge`, `aped-discuss-epic`) | Skill body fits in one file (<250 lines) — no split needed. |
+| `SKILL.md` only | 25 small skills (`aped-checkpoint`, `aped-status`, `aped-quick`, `aped-claude`, `aped-context`, `aped-course`, `aped-elicit`, `aped-qa`, `aped-write-skill`, `aped-grill`, `aped-triage`, `aped-pre-mortem`, `aped-design-twice`, `aped-zoom-out`, `aped-glossary`, `aped-purge`, `aped-discuss-epic`, `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`) | Skill body fits in one file (<250 lines) — no split needed. |
 | `SKILL.md` + `workflow.md` | 9 medium skills (`aped-arch-audit`, `aped-from-ticket`, `aped-sprint`, `aped-retro`, `aped-ship`, `aped-prfaq`, `aped-receive-review`, `aped-lead`, `aped-iterate`) | Skill has structured phases but no per-step micro-files. |
 | `SKILL.md` + `workflow.md` + `steps/step-NN-*.md` | 10 phase skills — `aped-story` (8 steps), `aped-dev` (8), `aped-review` (5 since 6.2.0 slim redesign), `aped-epics` (9), `aped-arch` (10), `aped-ux` (7), `aped-prd` (6), `aped-debug` (9), `aped-brainstorm` (7), `aped-analyze` (6) | Long workflows that benefit from progressive disclosure — Claude only loads the slice relevant to the current step. |
 
-Total: 25 + 9 + 10 = **44 skills**. The phase-skill `aped-review` was 12 steps in 6.1.x; the slim redesign in 6.2.0 brought it down to 5 steps (Spec / Code / Edge auditors merged the 11-persona Stage 1 / 1.5 / 2 split). Layout choice is purely about file size, not capability — a `SKILL.md`-only skill is no less capable than a fully-decomposed one.
+Total: 25 + 9 + 10 = **44 skills** (6 ticket hard-dep + 2 sprint hard-dep + 36 soft-dep). The phase-skill `aped-review` was 12 steps in 6.1.x; the slim redesign in 6.2.0 brought it down to 5 steps (Spec / Code / Edge auditors merged the 11-persona Stage 1 / 1.5 / 2 split). Layout choice is purely about file size, not capability — a `SKILL.md`-only skill is no less capable than a fully-decomposed one.

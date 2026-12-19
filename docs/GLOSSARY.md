@@ -1,8 +1,8 @@
-# APED Glossary
+# cadenz / APED Glossary
 
-Single source for the terms APED uses across skills, hooks, scripts, and docs. Each entry: one-line definition + a pointer to the canonical doc when one exists. Cross-links favoured over duplication.
+Single source for the terms `cadenz` (formerly APED Method) uses across skills, hooks, runtime engines, scripts, and docs. Each entry: one-line definition + a pointer to the canonical doc when one exists. Cross-links favoured over duplication.
 
-Last updated: v6.11.0.
+Last updated: v7.0.1.
 
 ## Pipeline structure
 
@@ -80,4 +80,26 @@ Last updated: v6.11.0.
 
 **`allowed-paths` frontmatter** — declared on every skill, lists which paths the skill may `write:` and `read-only:`. The opt-in `allowed-paths-scope.sh` PreToolUse hook enforces them.
 
-**Hook** — a Claude Code lifecycle script invoked at well-defined points (PreToolUse, PostToolUse, SessionStart, Stop, etc.). APED ships two core (`guardrail.sh`, `upstream-lock.sh`) and 10+ opt-in (`commit-gate`, `prompt-injection`, `context-monitor`, etc.). See README "Optional hooks" table.
+**Hook** — a Claude Code lifecycle script invoked at well-defined points (`UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `SessionStart`, `PreCompact`, `PostCompact`, `TaskCompleted`, `Stop`, etc.). `cadenz` ships **three core hooks** (`guardrail.sh`, `upstream-lock.sh`, `safe-bash.js`) and 14+ opt-in hooks (`compact-hooks`, `task-completed`, `auto-format`, `ui-lint-hook`, `commit-gate`, `prompt-injection`, `context-monitor`, etc.). See README "Hooks" section.
+
+## v7 Harness & Runtime
+
+**`cadenz`** — the v7.0+ brand and npm package (`npx cadenz`, repository `yabafre/cadenz`) superseding `aped-method` (retained as a backward-compatible CLI alias). On-disk directories remain `.aped/` and `docs/aped/` so existing projects upgrade in place with zero disruption.
+
+**`aped-rt.mjs`** — zero-dependency bundled TypeScript + Zod runtime CLI scaffolded at `.aped/scripts/aped-rt.mjs` (invoked via `cadenz rt <cmd>` or `node .aped/scripts/aped-rt.mjs <cmd>`). Ships 11 deterministic engines: `state`, `custom-config`, `render-skill`, `progress`, `spec-lint`, `ui-lint`, `merge-findings`, `git-evidence`, `recon-citations`, `find-polluter`, and `eval`.
+
+**5-layer customization (`.aped/custom/*.toml`)** — update-safe TOML override stack merged in order: built-in defaults → team global (`rules.toml`) → team per-skill (`<skill>.toml`) → personal global (`rules.user.toml`, gitignored) → personal per-skill (`<skill>.user.toml`, gitignored). Works inside git worktrees via main-repo fallback.
+
+**Native subagent (`.claude/agents/aped-*.md`)** — Claude Code native agent definition with explicit model tier (`haiku` / `sonnet`), tool allowlist, and role boundary (`aped-locator`, `aped-code-simplifier`, `aped-verify-app`, `aped-blind-hunter`, `aped-edge-case-hunter`, `aped-ui-auditor`).
+
+**Path-scoped rule (`.claude/rules/aped-*.md`)** — modular Claude Code rule loaded only when the agent touches matching file globs (`tdd-and-tests`, `ui-craft`, `security`, `writing-discipline`), keeping root `CLAUDE.md` lean.
+
+**`REVIEW.md`** — declarative, user-owned review policy at `docs/aped/REVIEW.md` (`Always check`, `Style`, `Skip`) preserved across `--update` and read by `aped-review` and automated PR reviewers.
+
+**Anti-slop craft & `ui-lint`** — deterministic CSS/JSX/Tailwind/A11y linter (`cadenz rt ui-lint`) paired with the 5-line Direction + 9 ordered visual polish passes in `aped-ux` and optional `skills.sh` design pack composition (`cadenz add-design-skills` for `unslop`, `ui-taste`, `frontend-design`, `web-design-guidelines`, `impeccable`).
+
+**`spec-lint` / EARS** — deterministic requirements linter (`cadenz rt spec-lint`) checking EARS syntax (`When/While/If ... the <system> shall ...`), ASD-STE100 clarity, and unresolved placeholders.
+
+**JSONL event log (`state` engine)** — conflict-free per-story `.jsonl` event store under `docs/aped/events/` with deterministic DAG readiness resolution, preventing merge conflicts across parallel worktrees.
+
+**`pass@k` & `pass^k` (`cadenz eval`)** — reliability metrics emitted by the deterministic eval runner (`cadenz eval`): `pass@k` measures whether at least one of *k* attempts succeeds (capability), while `pass^k` measures whether all *k* attempts succeed (consistency).

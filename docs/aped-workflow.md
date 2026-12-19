@@ -3,11 +3,11 @@
 tags: [aped, workflow, process]
 ---
 
-# APED — Workflow
-**APED** (Analyze → PRD → UX → Arch → Epics → Story → Dev → Review) is a disciplined dev pipeline for [Claude Code](https://claude.ai/download). Every phase produces an **artifact**, requires **explicit user validation**, and hands off via a **coherence hook** that warns on skipped steps.
+# cadenz (APED) — Workflow
+**`cadenz`** (formerly APED Method: Analyze → PRD → UX → Arch → Epics → Story → Dev → Review) is a harness-first, AI-native SDLC pipeline for [Claude Code](https://claude.ai/download) & Codex. Every phase produces a verified **artifact**, requires **explicit user validation**, and enforces invariants through **core hooks** and the bundled TypeScript/Zod runtime (**`aped-rt.mjs`**).
 
-> 📦 Product: `npx aped-method` — scaffolds **36 skills** + hooks into any Claude Code project. Latest stable: **v6.11.0** (2026-05-15) — ships **cohort-3b architecture schema** (5/5 artefact-contract coverage closed; markdown-schema DSL grows `top_level_patterns` for `## ADR-N` at L2 and `sub_sections_heading_pattern` for `### Component:` at L3 under Phase 4; WARN-only producer-side gate in `aped-arch/step-08`) and **fixes the Phase 6/7/8 skeleton drift** (step-09 has been counting Watch Items / Residual Gaps / Epic Zero against sections the skeleton never emitted — now it does). Builds on v6.10.0 (cohort-3 PRD schema + README ludique rewrite). Builds on v6.9.0 (artefact-side bundle: `aped-discuss-epic` + cohort-2 schemas for Review Record / Dev Agent Record sub-sections). Builds on v6.8.0 (B4 `prompt-injection` L1 advisory hook + sequential-mode residuals), v6.7.5 (sprint mode v2 + sequential via git-spice), v6.7.0 (`context-monitor` advisory hook), v6.6.0 (skill template generator), v6.5.0 (`ETHOS.md` hoist), v6.4.x cycle (ClickUp ticket option + MCP-first cleanup), v6.3.x cycle (cohort-1 artefact contracts, `--update` orphan cleanup, `disable --local`), and v6.2.0 (review slim model + `aped-purge`).
-> 🔗 See also: [APED — Phases](.aped-phases.md), [APED — Personas & Teams](.aped-personas.md), [APED — Team Quickstart](.aped-quickstart.md)
+> 📦 Product: `npx cadenz` (legacy alias: `npx aped-method`) — scaffolds **44 skills**, `aped-rt.mjs`, native `.claude/agents/`, path-scoped `.claude/rules/`, `REVIEW.md`, `.aped/custom/*.toml`, and security-first hooks into any Claude Code or Codex project. Latest stable: **v7.0.1** — ships the **Strict TypeScript + Zod runtime (`aped-rt.mjs`)**, 5-layer TOML customization, 6 native subagents + 4 path-scoped rules, 2026 lifecycle hooks (`compact-hooks`, `task-completed`, `auto-format`, `ui-lint-hook`), 8 new v7 skills (`aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`), anti-slop UX craft (`ui-lint` + `add-design-skills`), deterministic `cadenz eval` (`pass@k` / `pass^k`), and Windows `--copy` deployment. Builds on the 6.x foundation (Codex projection in 6.14.0, 5/5 artefact-contract coverage in 6.11.0, `aped-discuss-epic` in 6.9.0, `prompt-injection` in 6.8.0, sequential git-spice sprint mode in 6.7.5, `context-monitor` in 6.7.0, BMAD skill decomposition in 6.0.0).
+> 🔗 See also: [Phases](./aped-phases.md), [Personas & Native Agents](./aped-personas.md), [Team Quickstart](./aped-quickstart.md), [MIGRATING.md](../MIGRATING.md)
 
 > ℹ️ **Slash commands removed in 4.0.0** — the 3.x `/aped-X` shells (scaffolded as `.claude/commands/aped-*.md`) were retired. Skills are the only invocation surface — use the **Skill tool** directly or rely on **natural-language triggers** that match each skill's `description:` (say *"create the prd"*, *"run an architecture review"*, etc.).
 
@@ -186,31 +186,39 @@ flowchart TB
 
 ## What gets scaffolded
 
-A `npx aped-method` run drops:
+A `npx cadenz` run drops:
 
-- **`.aped/`** — update-safe engine: `config.yaml`, hooks (`guardrail.sh`, `upstream-lock.sh`, `commit-gate.sh`, `allowed-paths-scope.sh`), scripts (sync-state, sync-log, validate-state, validate-story, validate-epics, validate-epic-context, migrate-state, check-auto-approve, check-active-worktrees, log, find-polluter, lint-placeholders), shared markdown structural-schema walker `scripts/lib/markdown-schema-walk.mjs` (since 6.3.0), **6 oracle scripts** (deterministic pre-checks invoked by hooks and skills), **3 release scripts** (`cut-release.sh`, `check-pre-merge.sh`, `lint-bash-discipline.sh`), templates, **16 completion-gate checklists** (separate files per BMAD pattern, one per phase/gate), **35 sub-skills** including `aped-debug/`, `aped-receive-review/`, `aped-purge/` (since 6.2.0).
-- **`.aped/aped-skills/`** (since 3.11.0) — reference docs callable on demand: `anthropic-best-practices.md` (CSO description principle, gerund naming, no-placeholders), `persuasion-principles.md` (7-principle table, Meincke 2025 attribution), `testing-skills-with-subagents.md` (RED-GREEN-REFACTOR runner methodology — wakes up the skill-triggering harness).
-- **`.aped/data/`** — shipped data files: `state.yaml.schema.v3.json` + `state.yaml.schema.v4.json` (since 6.2.0 / 6.7.5; `validate-state.sh` selects the file matching the state's `schema_version` and runs it via `npx -y ajv-cli`), `markdown-schema.dsl.md` + `story.schema.json` + `epics.schema.json` + `epic-context.schema.json` (since 6.3.0), `prd.schema.json` (since 6.10.0), `architecture.schema.json` (since 6.11.0 — closes 5/5 cohort-3 coverage); all consumed by the shared `validate-{artefact}.sh` launchers via the Node walker. All schemas WARN-only; ERROR escalation in 7.0.0.
-- **MCP servers** (since 5.0.0) — `aped-state` (typed state ops: read/write/transition on `state.yaml` with schema validation, replacing raw file edits), `aped-ticket` (provider-routed ticket management: create/update/transition tickets across Linear/Jira/GitHub/GitLab through a single tool surface).
-- **`.claude/skills/aped-*`** — symlinks back to `.aped/aped-*/` so Claude Code's standard skill discovery picks every APED skill up. The 3.x slash-command shells under `.claude/commands/` were removed in 4.0.0.
-- **`.claude/settings.local.json`** — UserPromptSubmit + PreToolUse hooks + pre-approved Bash permissions.
-- **`docs/aped/`** — evolving output: `state.yaml` (since 4.1.0 / schema v2: `schema_version: 2` + top-level slots `ticket_sync` / `backlog_future_scope` / `corrections_pointer` + `corrections_count`; richer per-phase records under `pipeline.phases.<phase>`), `state-corrections.yaml` (split out of state.yaml in 4.1.0; appended via `sync-state.sh append-correction`), `product-brief.md`, `prd.md`, `ux/`, `architecture.md`, `adr/000N-{slug}.md` (since 6.0.0; ADR sharding), `epics.md`, `stories/`, `retros/`, `glossary.md` (since 6.0.0; canonical domain terms), `lessons.md`, `epics-context/epic-{N}-context.md` (since 6.2.0; cache compiled by `aped-story`, consumed by `aped-dev` / `aped-review`).
-- **`docs/sync-logs/`** (since 3.12.0) — structured JSON audit logs `<provider>-sync-<ISO>.json` emitted by `aped-epics`, `aped-from-ticket`, `aped-ship`, `aped-course`. Configurable: `sync_logs.{enabled, dir, retention}` in `config.yaml`. Retention (since 4.1.0, opt-in): `mode: keep_last_n` + `keep_last_n: N` prunes the oldest provider-scoped logs after every successful sync; `aped-method sync-logs prune [--apply]` runs a one-shot manual sweep.
-- **Cross-tool symlinks** (auto-detected): `.claude/skills/`, `.opencode/skills/`, `.agents/skills/` → `.aped/aped-*`. A `.codex/` marker maps to `.agents/skills/` (Codex reads skills there, not from `.codex/skills/`).
-- **Codex config surface** (since 6.14.0; generated when a `.codex/` or `.agents/` marker exists): `.codex/config.toml` (`personality` + `[mcp_servers.aped-*]` + `[features].codex_hooks`), `.codex/hooks.json` (APED hooks projected, commands cwd-relative), and a root `AGENTS.md` (standalone block, or a symlink → `CLAUDE.md`). Projected from the wired Claude config by `aped-method codex` (and automatically on install / `--update` / opt-in feature install); merge-safe, mirrors OpenAI's `migrate-to-codex` conventions.
+- **`.aped/`** — update-safe engine: `config.yaml` (preserved across `--update`), `.aped/custom/` (5-layer TOML customization: `rules.toml`, `<skill>.toml`, `*.user.toml`), **3 core hooks** (`guardrail.sh`, `upstream-lock.sh`, `safe-bash.js`), the zero-dependency bundled TypeScript/Zod runtime **`scripts/aped-rt.mjs`** (11 engines), scripts (`sync-state`, `sync-log`, `validate-*`, `migrate-state`, `check-auto-approve`, `check-active-worktrees`, `log`, `find-polluter`, `lint-placeholders`, `aped-review/merge-findings.mjs`), shared markdown structural-schema walker `scripts/lib/markdown-schema-walk.mjs`, **6 oracle scripts**, templates, **16 completion-gate checklists**, and **44 skills** (10 phase-decomposed + 9 medium + 25 inline).
+- **`.aped/aped-skills/`** — reference docs callable on demand (`anthropic-best-practices.md`, `persuasion-principles.md`, `testing-skills-with-subagents.md`, `writing-discipline.md`).
+- **`.aped/data/`** — shipped schema & DSL files: `state.yaml.schema.v3.json` + `state.yaml.schema.v4.json`, `markdown-schema.dsl.md`, `story.schema.json`, `epics.schema.json`, `epic-context.schema.json`, `prd.schema.json`, `architecture.schema.json` (5/5 cohort-3 coverage).
+- **`.claude/agents/aped-*.md` & `.claude/rules/aped-*.md`** (v7.0+) — 6 native Claude Code subagents (`aped-locator`, `aped-code-simplifier`, `aped-verify-app`, `aped-blind-hunter`, `aped-edge-case-hunter`, `aped-ui-auditor`) and 4 path-scoped modular rules (`tdd-and-tests`, `ui-craft`, `security`, `writing-discipline`).
+- **`.claude/skills/aped-*`** — symlinks back to `.aped/aped-*/` (or copies via `--copy` on Windows/non-symlink filesystems).
+- **`.claude/settings.local.json`** — `UserPromptSubmit` + `PreToolUse` core hooks + scoped Bash allowlist (security-first defaults, no blanket shell wildcards).
+- **`docs/aped/`** — evolving output: `REVIEW.md` (user-owned review policy, preserved across `--update`), `state.yaml`, `state-corrections.yaml`, `product-brief.md`, `prd.md`, `ux/`, `architecture.md`, `adr/000N-{slug}.md`, `epics.md`, `stories/`, `retros/`, `glossary.md`, `lessons.md`, `epics-context/epic-{N}-context.md`.
+- **`docs/sync-logs/`** — structured JSON audit logs `<provider>-sync-<ISO>.json` emitted by `aped-epics`, `aped-from-ticket`, `aped-ship`, `aped-course`. Configurable via `sync_logs.{enabled, dir, retention}` in `config.yaml`; `cadenz sync-logs prune [--apply]` runs a manual retention sweep.
+- **Cross-tool distribution** (auto-detected): `.claude/skills/`, `.opencode/skills/`, `.agents/skills/` → `.aped/aped-*` (symlinked on POSIX, copied with `--copy` on Windows). A `.codex/` marker maps to `.agents/skills/`.
+- **Codex config surface** (since 6.14.0; generated when a `.codex/` or `.agents/` marker exists): `.codex/config.toml`, `.codex/hooks.json`, and root `AGENTS.md`. Projected from the wired Claude config by `cadenz codex`.
 
-### Optional opt-in add-ons
+### Harness & optional add-ons
 
 ```bash
-aped-method doctor                # verify scaffold, hooks, state, skills, symlinks
-aped-method statusline            # APED-aware status line
-aped-method safe-bash             # Bash safety hook
-aped-method symlink               # repair APED skill symlinks
-aped-method codex                 # project the Codex surface (.agents/skills + .codex/config.toml + hooks.json + AGENTS.md) — since 6.14.0
-aped-method post-edit-typescript  # TS post-edit quality hook
-aped-method verify-claims         # PostToolUse advisory hook (since 3.11.0) — scans Bash output for forbidden completion phrases without evidence
-aped-method session-start         # SessionStart skill-index hook (since 3.11.0) — injects aped/skills/SKILL-INDEX.md as additionalContext at session boot
-aped-method visual-companion      # bash + python3 HTTP server (since 3.11.0) for aped-brainstorm browser-based mockup/diagram rendering (default port 3737)
+cadenz doctor                # verify scaffold, hooks, state, skills, symlinks
+cadenz audit-harness         # audit CLAUDE.md/AGENTS.md budget, permissions, safe-bash & TOML (7.0+)
+cadenz rt <cmd>              # run bundled TypeScript/Zod runtime engines (7.0+)
+cadenz eval                  # run deterministic skill/harness evals with pass@k & pass^k (7.0+)
+cadenz add-design-skills     # compose skills.sh design packs (unslop, ui-taste, ...) (7.0+)
+cadenz compact-hooks         # PreCompact + PostCompact context recovery hooks (7.0+)
+cadenz task-completed        # TaskCompleted exit-code-2 verification gate (7.0+)
+cadenz auto-format           # PostToolUse Biome/Prettier/Ruff/gofmt hook (7.0+)
+cadenz ui-lint-hook          # PostToolUse anti-slop UI/A11y linter hook (7.0+)
+cadenz statusline            # status line showing phase, epic, story, worktrees & context
+cadenz symlink               # repair cross-tool skill symlinks
+cadenz codex                 # project the Codex surface (.agents/skills + .codex/ + AGENTS.md)
+cadenz post-edit-typescript  # TS post-edit quality hook
+cadenz verify-claims         # PostToolUse advisory hook scanning Bash output for unverified claims
+cadenz session-start         # SessionStart skill-index hook
+cadenz visual-companion      # browser-based mockup/diagram companion for aped-brainstorm
+cadenz enable-mcp            # install aped-state & aped-ticket MCP companion servers
 ```
 
 Each opt-in subcommand also accepts `--uninstall`.
@@ -240,12 +248,12 @@ Two MCP servers ship with the scaffold and are auto-registered in `.claude/setti
 
 - 📚 Skill source: `src/templates/skills/aped-*/SKILL.md` in [the source repo](https://github.com/yabafre/cadenz/tree/main/src/templates/skills) — every skill is a BMAD-style directory carrying its own `description:`, triggers, and (for the 10 phase skills) micro-step files under `steps/`.
 - 🆘 Troubleshooting: [`docs/TROUBLESHOOTING.md`](https://github.com/yabafre/cadenz/blob/main/docs/TROUBLESHOOTING.md)
-- 📦 npm: [`cadenz`](https://www.npmjs.com/package/cadenz) — latest **7.0.0** with provenance attestation.
+- 📦 npm: [`cadenz`](https://www.npmjs.com/package/cadenz) — latest **7.0.1** with provenance attestation.
 - 💻 Source: [github.com/yabafre/cadenz](https://github.com/yabafre/cadenz)
 
 ---
 
-## What changed in 4.7 → 6.0
+## What changed in 4.7 → 7.0
 
 Key evolution milestones since the 4.0 skill-only invocation model:
 
@@ -255,7 +263,8 @@ Key evolution milestones since the 4.0 skill-only invocation model:
 | **5.0** | MCP integration layer: `aped-state` server for typed state ops (replaces raw `state.yaml` edits), `aped-ticket` server for provider-routed ticket management. Single tool surface across Linear/Jira/GitHub/GitLab. |
 | **5.1–5.3** | Release tooling: `cut-release.sh`, `check-pre-merge.sh`, `lint-bash-discipline.sh`. 16 completion-gate checklists covering all phases. |
 | **5.4–5.5** | Skill count reaches 33. Scaffold includes MCP servers, oracle scripts, release scripts, and gate checklists as first-class artifacts. |
-| **6.0** | **BMAD-style skill decomposition**: every skill is a directory (`aped-X/SKILL.md` + optional `workflow.md` + `steps/step-NN-*.md`). The 10 phase skills are fully decomposed into 6–12 micro-steps; the other 23 ship as `SKILL.md`-only or `SKILL.md` + `workflow.md`. Branch creation moved from `aped-dev` to `aped-story` (refuses `main`/`master`/`prod`/`develop`/`release/*`/detached HEAD). `aped-review` no longer writes a separate review file — Review Record is appended inline to the story file. |
+| **6.0–6.14** | **BMAD-style skill decomposition** (`SKILL.md` + `workflow.md` + `steps/`), 5/5 artefact schema contracts, slim `aped-review`, `aped-discuss-epic`, `context-monitor` & `prompt-injection` hooks, sequential `git-spice` sprint mode, OpenAI Codex config projection (`cadenz codex`), and `--update` `config.yaml` preservation. |
+| **7.0 (`cadenz`)** | **Harness-First AI-Native SDLC & rebrand to `cadenz`**: bundled TypeScript + Zod runtime (`aped-rt.mjs`, 11 engines), 5-layer `.aped/custom/*.toml` overrides, 6 native `.claude/agents/` + 4 path-scoped `.claude/rules/` + `REVIEW.md`, security-first default permissions + core `safe-bash.js`, 2026 lifecycle hooks (`compact-hooks`, `task-completed`, `auto-format`, `ui-lint-hook`), 8 new v7 skills (44 total), anti-slop UX craft + `skills.sh` bridge (`add-design-skills`), deterministic `cadenz eval` (`pass@k` / `pass^k`), and Windows `--copy` deployment. |
 
 **Theme**: the 4.7 → 5.5 arc moved enforcement from prose instructions (that the LLM can rationalize away) to structural code (hooks, oracles, MCP-typed ops, file-per-gate checklists). v6.0.0 extends the same logic to skill structure itself: small files Claude can fully load > monoliths it has to skim. Validates Anthropic's [code-execution-with-MCP](https://www.anthropic.com/engineering/code-execution-with-mcp) (progressive disclosure of typed tools) and [building a C compiler](https://www.anthropic.com/engineering/building-c-compiler) (decomposition for the model, not the human).
 

@@ -222,8 +222,9 @@ CORE SUBCOMMANDS
 
 OPTIONS
   --yes, -y                Non-interactive mode (use defaults or existing config)
-  --update, -u             Update engine files (preserve state + artifacts)
+  --update, -u             Update engine files (preserve state + artifacts + config.yaml)
   --fresh, --force         Delete existing installation and reinstall from zero
+  --copy                   Copy skill directories instead of symlinking (Windows / non-symlink FS)
   --version, -v            Print version
   --help, -h               Print this help
   --debug                  Print stack traces on error
@@ -244,10 +245,12 @@ ENVIRONMENT
   DEBUG                    Print stack traces on error
 
 EXAMPLES
-  aped-method                            Interactive install
-  aped-method --yes --project=my-app     Non-interactive install
-  aped-method --update                   Upgrade engine, preserve state
-  aped-method --fresh                    Wipe & reinstall (creates backup)
+  cadenz                                 Interactive install
+  cadenz --yes --project=my-app          Non-interactive install
+  cadenz --update                        Upgrade engine, preserve state & config.yaml
+  cadenz --fresh                         Wipe & reinstall (creates backup)
+  cadenz audit-harness                   Audit CLAUDE.md, permissions, safe-bash & TOML overrides
+  cadenz eval                            Run deterministic harness & skill regression evals
 
 DOCS
   https://github.com/yabafre/cadenz

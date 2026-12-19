@@ -3,11 +3,11 @@
 tags: [aped, personas, agents, teams]
 ---
 
-# APED — Personas & Teams
+# cadenz / APED — Personas & Native Agents
 
-APED runs work through **named personas** (BMAD-inspired) so each agent stays in character and focuses its scope. The type of coordination depends on whether specialists need to talk to each other.
+`cadenz` (formerly APED Method) runs work through **named personas** and **6 native Claude Code subagents** (`.claude/agents/aped-*.md`) so each agent stays in character, runs on the right model tier, and enforces strict scope boundaries across **44 skills**.
 
-> 🔗 See: [APED — Workflow](.aped-workflow.md) · [APED — Phases](.aped-phases.md)
+> 🔗 See: [Workflow](./aped-workflow.md) · [Phases](./aped-phases.md) · [Quickstart](./aped-quickstart.md)
 
 ---
 
@@ -33,6 +33,21 @@ APED runs work through **named personas** (BMAD-inspired) so each agent stays in
 | **Mia** | Struggle Analyzer | `aped-retro` | Independent parallel |
 | **Leo** (retro) | Velocity & Quality | `aped-retro` | Independent parallel |
 | **Ava** | Previous-Retro Auditor | `aped-retro` | Independent parallel |
+
+---
+
+## Native `.claude/agents/aped-*.md` subagents (v7.0+)
+
+Alongside the named skill personas above, `cadenz` v7.0+ scaffolds **6 native Claude Code agent definitions** under `.claude/agents/` with pinned model tiers and minimal tool allowlists:
+
+| Agent file | Model | Role & boundary |
+|---|---|---|
+| `aped-locator.md` | `haiku` | Fast read-only codebase locator & file/symbol finder (`Read`/`Glob`/`Grep` only). |
+| `aped-code-simplifier.md` | `sonnet` | Post-GREEN refactoring pass that removes unnecessary complexity without changing behavior. |
+| `aped-verify-app.md` | `sonnet` | Independent verification runner that checks build, test suites, and fresh command evidence. |
+| `aped-blind-hunter.md` | `sonnet` | Zero-context adversarial reviewer that inspects diffs without author bias. |
+| `aped-edge-case-hunter.md` | `sonnet` | Boundary-condition, null/empty, concurrency, and failure-path auditor. |
+| `aped-ui-auditor.md` | `sonnet` | Anti-slop visual & A11y reviewer paired with `aped-rt.mjs ui-lint` and `REVIEW.md`. |
 
 ---
 
@@ -227,7 +242,7 @@ A provider-agnostic ticket abstraction. Skills call `aped-ticket` methods (`crea
 
 #### Skill count
 
-APED ships **44 skills** as of v7.0-rc.
+`cadenz` ships **44 skills** as of v7.0.1.
 
 ### 6.0.0 — BMAD-style skill decomposition
 

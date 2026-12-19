@@ -1,11 +1,11 @@
-# Discovery Pattern — APED skill input loading
+# Discovery Pattern — cadenz / APED skill input loading
 
-**Audience:** APED skill authors editing files under `packages/create-aped/src/templates/skills/`.
-**Status:** Canonical pattern. Copy-paste when creating or refactoring any pipeline-phase skill.
+**Audience:** `cadenz` (APED) skill authors editing files under `src/templates/skills/`.
+**Status:** Canonical pattern across all **44 skills**. Copy-paste when creating or refactoring any pipeline-phase skill.
 **Related decisions:** `project_aped_doc_consumption` memory (2026-04-25 — drop inter-phase gates, adopt BMAD-style consume-everything-found).
-**Last updated:** v6.11.0.
+**Last updated:** v7.0.1.
 
-> **Layout (v6.0.0+).** Every skill is a directory (`aped-X/SKILL.md` + optional `workflow.md` + `steps/step-NN-*.md`). For phase skills with full BMAD decomposition, the discovery pattern lives in `aped-X/steps/step-NN-input-discovery.md` (typically step 02). For skills that ship `SKILL.md` only, it remains the first runtime section of `SKILL.md` as documented below. Either way, the pattern is identical — only the file location differs.
+> **Layout (v6.0.0+ / v7.0.0+).** Every skill is a directory (`aped-X/SKILL.md` + optional `workflow.md` + `steps/step-NN-*.md`). For phase skills with full BMAD decomposition, the discovery pattern lives in `aped-X/steps/step-NN-input-discovery.md` (typically step 02). For skills that ship `SKILL.md` only, it remains the first runtime section of `SKILL.md` as documented below. In v7.0.0+, `.aped/scripts/aped-rt.mjs render-skill` also supports JIT dead-branch elimination and 5-layer `.aped/custom/*.toml` overlay injection on top of any skill body.
 
 ## Step I/O contract frontmatter (v6.0.0+)
 

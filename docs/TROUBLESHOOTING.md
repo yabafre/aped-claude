@@ -1,12 +1,12 @@
 # Troubleshooting
 
-Common issues, how to diagnose them, and how to fix them. If something isn't covered here, open an issue with the output of `aped-method --version` and `aped-method --debug` on the reproducing command.
+Common issues, how to diagnose them, and how to fix them. If something isn't covered here, open an issue with the output of `cadenz --version` and `cadenz --debug` on the reproducing command (legacy alias: `aped-method`).
 
 ---
 
-## 1. `npx aped-method` installs an old version
+## 1. `npx cadenz` installs an old version
 
-**Symptom.** You just released a new version but `npx aped-method --version` still prints the previous one.
+**Symptom.** You just released a new version but `npx cadenz --version` still prints the previous one.
 
 **Cause.** `npx` caches packages under `~/.npm/_npx/`.
 
@@ -14,13 +14,13 @@ Common issues, how to diagnose them, and how to fix them. If something isn't cov
 
 ```bash
 # Force a fresh download for this run
-npx -y aped-method@latest
+npx -y cadenz@latest
 
 # Or clear the cache once
 npm cache clean --force
 ```
 
-You can also pin the exact version: `npx aped-method@3.7.1`.
+You can also pin the exact version: `npx cadenz@7.0.1`.
 
 ---
 
@@ -33,7 +33,7 @@ You can also pin the exact version: `npx aped-method@3.7.1`.
 - A non-symlink directory already exists at the target path (scaffolder refuses to overwrite real directories).
 - The filesystem doesn't support symlinks (some SMB / NTFS-via-FUSE setups).
 
-**Codex note (6.14.0+).** Codex reads project skills from `.agents/skills/`, **not** `.codex/skills/`. A `.codex/` marker therefore links skills into `.agents/skills/` and holds only Codex *config* (`config.toml`, `hooks.json`). If you scaffolded before 6.14.0 you may have orphan `.codex/skills/aped-*` links Codex ignored — `aped-method symlink` or `--fresh` sweeps them. Run `aped-method codex` to (re)project the `.codex/` config surface + `AGENTS.md`.
+**Codex note (6.14.0+).** Codex reads project skills from `.agents/skills/`, **not** `.codex/skills/`. A `.codex/` marker therefore links skills into `.agents/skills/` and holds only Codex *config* (`config.toml`, `hooks.json`). If you scaffolded before 6.14.0 you may have orphan `.codex/skills/aped-*` links Codex ignored — `cadenz symlink` or `--fresh` sweeps them. Run `cadenz codex` to (re)project the `.codex/` config surface + `AGENTS.md`.
 
 **Diagnose.**
 
@@ -48,10 +48,10 @@ file .claude/skills/aped-analyze
 **Fix.**
 
 ```bash
-# Remove the stale copies and re-run --update (safe: preserves artifacts).
+# Remove the stale copies and re-run --update (safe: preserves artifacts & config.yaml).
 # .codex/skills/aped-* only exists on pre-6.14.0 scaffolds (Codex ignored it).
 rm -rf .claude/skills/aped-* .opencode/skills/aped-* .agents/skills/aped-* .codex/skills/aped-*
-npx aped-method --update
+npx cadenz --update
 ```
 
 If you run `--fresh`, the scaffolder cleans these targets for you before reinstalling.
@@ -60,20 +60,21 @@ If you run `--fresh`, the scaffolder cleans these targets for you before reinsta
 
 ## 3. Windows: symlinks are skipped
 
-**Symptom.** On Windows, the scaffolder prints zero symlinks. Skills are not auto-discovered.
+**Symptom.** On Windows, the scaffolder prints zero symlinks and skills are not auto-discovered.
 
-**Cause.** `fs.symlinkSync` requires either Developer Mode or administrator privileges, plus `git config --global core.symlinks true`. Rather than fail silently, the scaffolder skips symlink creation on `win32`.
+**Cause.** `fs.symlinkSync` requires either Developer Mode or administrator privileges, plus `git config --global core.symlinks true`. Rather than fail silently, the scaffolder skips symlink creation on `win32` unless `--copy` is passed.
 
-**Workaround.** Two options:
+**Fix (v7.0.0+).** Three options:
 
-1. **Enable Developer Mode + `core.symlinks`**, then manually run:
+1. **Use `--copy` mode (recommended on native Windows):**
    ```powershell
-   New-Item -ItemType SymbolicLink -Path ".claude\skills\aped-analyze" -Target "..\..\.aped\aped-analyze"
+   npx cadenz --yes --copy
+   # Later upgrades:
+   npx cadenz --update --copy
    ```
-   Repeat for each skill (a one-liner loop over `.aped\aped-*`).
+   Copies each `.aped/aped-*` skill directory cleanly into `.claude/skills/`, `.opencode/skills/`, and `.agents/skills/` without requiring symlinks or Developer Mode.
 2. **Use WSL2** — symlinks work natively in the Linux filesystem.
-
-Tracking: we do not currently produce a Windows-compatible fallback (e.g., `.lnk` shortcuts) because Claude Code's discovery logic expects real directories.
+3. **Enable Developer Mode + `core.symlinks`** and re-run `npx cadenz symlink`.
 
 ---
 
@@ -776,16 +777,46 @@ docs/aped/architecture.md:LN — invented top-level heading 'Tech Stack' not in 
 
 **Fix.** Rename the section to the canonical name. If you legitimately need an additional L2 section that isn't an ADR, run `aped-arch` again to regenerate the canonical skeleton — divergent project conventions belong in a downstream phase (e.g. `## Phase 4 — Structure & Mapping` sub-sections) rather than as new L2 headings. If you have a real recurring need for a new section type, raise it as a schema-DSL extension; ad-hoc renaming defeats the structural contract.
 
+## 43. `cadenz audit-harness` warns about blanket Bash permissions or `CLAUDE.md` length (7.0.0+)
+
+**Symptom.** After upgrading from 6.x, `cadenz audit-harness` flags legacy `Bash(bash:*)` / `Bash(node:*)` allowlist entries in `.claude/settings.local.json` or reports that `CLAUDE.md` exceeds the recommended line budget.
+
+**Cause.** v7.0.0 switched to security-first defaults (scoped allowlist + core `safe-bash.js`) and modular `.claude/rules/aped-*.md` files so the root `CLAUDE.md` stays short and high-signal. Because `--update` intentionally preserves user permissions in `.claude/settings.local.json`, pre-v7 wildcards remain until you prune them.
+
+**Fix.** Remove blanket wildcards (`Bash(bash:*)`, `Bash(node:*)`, `Bash(python3:*)`) from `.claude/settings.local.json`, move domain-specific rules into `.claude/rules/*.md` or `.aped/custom/rules.toml`, and re-run `cadenz audit-harness`.
+
+## 44. `.aped/custom/*.toml` overrides don't apply inside a git worktree (7.0.0+)
+
+**Symptom.** Your personal `.aped/custom/rules.user.toml` works on `main`, and you wonder whether parallel sprint worktrees see it.
+
+**How it works.** `aped-rt.mjs custom-config` automatically falls back to the main git worktree's `.aped/custom/` directory when a personal `*.user.toml` file is gitignored and absent in a secondary worktree. Verify the resolved merged config from inside any worktree with:
+
+```bash
+cadenz rt custom-config --skill aped-dev
+```
+
+## 45. `ui-lint` flags an intentional color, gradient, or utility class (7.0.0+)
+
+**Symptom.** `cadenz rt ui-lint` or the optional `cadenz ui-lint-hook` flags an anti-slop pattern (e.g., a deliberate brand accent or marketing gradient).
+
+**Fix.** `ui-lint-hook` is advisory and never blocks edits. Document intentional design exceptions in `docs/aped/REVIEW.md` under `## Skip` (or `## Style`) so `aped-review` and `aped-ui-auditor` respect your design system.
+
+## 46. `safe-bash.js` blocks a command I need to run (7.0.0+)
+
+**Symptom.** In v7.0.0+, `safe-bash.js` is installed as a core `PreToolUse` hook on `Bash` and intercepts destructive patterns (`rm -rf /`, `curl | bash`, `chmod -R 777`, `git push --force` to protected branches).
+
+**Fix.** Prefer safer targeted commands (`rm -rf ./dist`, download-then-inspect scripts, `--force-with-lease` on feature branches). Never bypass `safe-bash.js` by weakening permissions; if a legitimate pattern is a false positive, open an issue with the exact command.
+
 ## Still stuck?
 
 Run with `--debug` to get a stack trace on error:
 
 ```bash
-npx aped-method --debug
+npx cadenz --debug
 ```
 
 Then open an issue at <https://github.com/yabafre/cadenz/issues> with:
-- `aped-method --version`
+- `cadenz --version`
 - `node --version`
 - platform (`uname -a` or `ver`)
 - the stack trace from `--debug`
