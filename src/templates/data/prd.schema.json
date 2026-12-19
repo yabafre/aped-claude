@@ -1,6 +1,6 @@
 {
   "artefact_name": "prd",
-  "description": "APED prd.md — produced by aped-prd (step-03 + step-04 + step-06), consumed by aped-ux/aped-arch/aped-epics. Cohort-3 (6.10.0). WARN-only producer-side; ERROR escalation locked for 7.0.0.",
+  "description": "Cadenz prd.md — produced by cadenz-prd (step-03 + step-04 + step-06), consumed by cadenz-ux/cadenz-arch/cadenz-epics. Cohort-3 (6.10.0). WARN-only producer-side; ERROR escalation locked for 7.0.0.",
   "version": 1,
   "top_level": [
     "Executive Summary",

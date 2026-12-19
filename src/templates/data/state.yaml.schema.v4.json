@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2019-09/schema",
-  "$id": "https://aped-method.dev/schema/state.yaml.v4.json",
-  "title": "APED state.yaml — schema v4",
+  "$id": "https://cadenz.dev/schema/state.yaml.v4.json",
+  "title": "Cadenz state.yaml — schema v4",
   "description": "Schema v4 extends v3 with sprint.mode (parallel | sequential) and sprint.stack_order (ordered list of story keys for sequential mode). WARN-only in 6.7.5 (rollout grace window); escalates to ERROR in 7.0.0 alongside v3. Existing v3 state files continue to validate against v3 — the migrate-state.sh v3→v4 hop is idempotent and adds the defaults (mode: parallel, stack_order: []).",
 
   "type": "object",
@@ -134,7 +134,7 @@
     },
 
     "story": {
-      "description": "Per-story runtime state. Strict shape: invented fields (review_requested_at, note, verdict, …) error here — those are not written by any APED script and signal a hand-edited state.yaml. The runtime-written transient fields are explicitly allow-listed: completed_at (mark-story-done), ticket_sync_status + ticket_sync_error (aped-sprint deferred-sync bookkeeping, cleared by aped-lead on retry).",
+      "description": "Per-story runtime state. Strict shape: invented fields (review_requested_at, note, verdict, …) error here — those are not written by any Cadenz script and signal a hand-edited state.yaml. The runtime-written transient fields are explicitly allow-listed: completed_at (mark-story-done), ticket_sync_status + ticket_sync_error (cadenz-sprint deferred-sync bookkeeping, cleared by cadenz-lead on retry).",
       "type": "object",
       "additionalProperties": false,
       "required": ["status"],

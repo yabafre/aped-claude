@@ -8,13 +8,13 @@ import { deriveSkillNames } from '../src/templates/symlinks.js';
 let dir: any;
 
 const config = {
-  apedDir: '.aped',
-  outputDir: 'docs/aped',
+  cadenzDir: '.cadenz',
+  outputDir: 'docs/cadenz',
   skillSymlinks: ['.claude/skills'],
 };
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'aped-doctor-'));
+  dir = mkdtempSync(join(tmpdir(), 'cadenz-doctor-'));
 });
 
 afterEach(() => {
@@ -22,17 +22,17 @@ afterEach(() => {
 });
 
 function scaffoldHealthyInstall() {
-  mkdirSync(join(dir, '.aped', 'hooks'), { recursive: true });
-  mkdirSync(join(dir, 'docs', 'aped'), { recursive: true });
+  mkdirSync(join(dir, '.cadenz', 'hooks'), { recursive: true });
+  mkdirSync(join(dir, 'docs', 'cadenz'), { recursive: true });
   mkdirSync(join(dir, '.claude', 'skills'), { recursive: true });
-  writeFileSync(join(dir, '.aped', 'config.yaml'), 'project_name: demo\n', 'utf-8');
-  writeFileSync(join(dir, 'docs', 'aped', 'state.yaml'), 'pipeline:\n  current_phase: "none"\n', 'utf-8');
-  writeFileSync(join(dir, '.aped', 'hooks', 'guardrail.sh'), '#!/usr/bin/env bash\n', 'utf-8');
+  writeFileSync(join(dir, '.cadenz', 'config.yaml'), 'project_name: demo\n', 'utf-8');
+  writeFileSync(join(dir, 'docs', 'cadenz', 'state.yaml'), 'pipeline:\n  current_phase: "none"\n', 'utf-8');
+  writeFileSync(join(dir, '.cadenz', 'hooks', 'guardrail.sh'), '#!/usr/bin/env bash\n', 'utf-8');
   writeFileSync(join(dir, '.claude', 'settings.local.json'), '{"hooks":{}}\n', 'utf-8');
   for (const skillName of deriveSkillNames(config) as string[]) {
-    mkdirSync(join(dir, '.aped', skillName), { recursive: true });
-    writeFileSync(join(dir, '.aped', skillName, 'SKILL.md'), '# skill\n', 'utf-8');
-    symlinkSync(`../../.aped/${skillName}`, join(dir, '.claude', 'skills', skillName), 'dir');
+    mkdirSync(join(dir, '.cadenz', skillName), { recursive: true });
+    writeFileSync(join(dir, '.cadenz', skillName, 'SKILL.md'), '# skill\n', 'utf-8');
+    symlinkSync(`../../.cadenz/${skillName}`, join(dir, '.claude', 'skills', skillName), 'dir');
   }
 }
 
@@ -81,9 +81,9 @@ describe('inspectInstallation', () => {
     scaffoldHealthyInstall();
     // Pre-seed the leftovers a 3.12 → 4.0 upgrade would carry.
     mkdirSync(join(dir, '.claude', 'commands'), { recursive: true });
-    writeFileSync(join(dir, '.claude', 'commands', 'aped-analyze.md'), 'legacy stub\n', 'utf-8');
+    writeFileSync(join(dir, '.claude', 'commands', 'cadenz-analyze.md'), 'legacy stub\n', 'utf-8');
     writeFileSync(
-      join(dir, '.aped', 'config.yaml'),
+      join(dir, '.cadenz', 'config.yaml'),
       'project_name: demo\ncommands_path: .claude/commands\n',
       'utf-8',
     );
@@ -93,6 +93,6 @@ describe('inspectInstallation', () => {
     expect(legacy?.status).toBe('warn');
     expect(legacy?.message).toContain('1 legacy slash-command stub');
     expect(legacy?.message).toContain('commands_path');
-    expect(legacy?.fix).toContain('rm -rf .claude/commands/aped-*.md');
+    expect(legacy?.fix).toContain('rm -rf .claude/commands/cadenz-*.md');
   });
 });

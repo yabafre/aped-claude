@@ -22,7 +22,7 @@ if (payload && payload.stop_hook_active === true) {
 }
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const overrideCmd = process.env.APED_VERIFY_CMD || '';
+const overrideCmd = process.env.CADENZ_VERIFY_CMD || '';
 
 function detectVerifyCommand(dir) {
   if (overrideCmd) return overrideCmd;

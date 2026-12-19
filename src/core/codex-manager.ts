@@ -1,5 +1,5 @@
 // Codex surface projector — single fs entry point materializing the
-// conventional Codex project surface from APED's already-wired Claude config.
+// conventional Codex project surface from Cadenz's already-wired Claude config.
 
 import {
   existsSync,
@@ -49,7 +49,7 @@ function readJsonSafe(filePath: string): Record<string, unknown> | null {
   }
 }
 
-function collectApedMcpServers(
+function collectCadenzMcpServers(
   config: Record<string, unknown>,
   cwd: string,
 ): Record<string, ProjectedMcpServer> {
@@ -59,16 +59,16 @@ function collectApedMcpServers(
     (readJsonSafe(join(cwd, '.claude/settings.local.json'))?.mcpServers as Record<string, unknown> | undefined) ?? {};
   const union: Record<string, unknown> = { ...fromMcpJson, ...fromSettings };
 
-  const apedDir = String(config.apedDir ?? '.aped');
-  const apedMarker = `${apedDir}/mcp/`;
+  const cadenzDir = String(config.cadenzDir ?? '.cadenz');
+  const cadenzMarker = `${cadenzDir}/mcp/`;
   const out: Record<string, ProjectedMcpServer> = {};
 
   for (const [name, raw] of Object.entries(union)) {
     if (!raw || typeof raw !== 'object') continue;
     const entry = raw as Record<string, unknown>;
     const args = Array.isArray(entry.args) ? entry.args : [];
-    const isAped = name.startsWith('aped-') || args.some((a) => String(a).includes(apedMarker));
-    if (!isAped) continue;
+    const isCadenz = name.startsWith('cadenz-') || args.some((a) => String(a).includes(cadenzMarker));
+    if (!isCadenz) continue;
     const projected: ProjectedMcpServer = {
       command: rewriteCommandForCodex(String(entry.command ?? '')),
     };
@@ -88,9 +88,9 @@ function readHooks(cwd: string): Record<string, unknown> {
     : {};
 }
 
-const APED_MARKER = '<!-- APED:START -->';
+const CADENZ_MARKER = '<!-- CADENZ:START -->';
 
-function classifyAgentsMd(agentsPath: string): 'absent' | 'symlink' | 'aped-generated' | 'user' {
+function classifyAgentsMd(agentsPath: string): 'absent' | 'symlink' | 'cadenz-generated' | 'user' {
   let stat;
   try {
     stat = lstatSync(agentsPath);
@@ -99,7 +99,7 @@ function classifyAgentsMd(agentsPath: string): 'absent' | 'symlink' | 'aped-gene
   }
   if (stat.isSymbolicLink()) return 'symlink';
   try {
-    return readFileSync(agentsPath, 'utf-8').includes(APED_MARKER) ? 'aped-generated' : 'user';
+    return readFileSync(agentsPath, 'utf-8').includes(CADENZ_MARKER) ? 'cadenz-generated' : 'user';
   } catch {
     return 'user';
   }
@@ -125,7 +125,7 @@ function ensureAgentsMd(config: Record<string, unknown>, cwd: string): string {
 
   if (kind === 'user' || kind === 'symlink') return `kept-${kind}`;
   writeFileSync(agentsPath, buildAgentsMd(config), 'utf-8');
-  return kind === 'aped-generated' ? 'refreshed' : 'written';
+  return kind === 'cadenz-generated' ? 'refreshed' : 'written';
 }
 
 export function projectCodexSurface(
@@ -137,7 +137,7 @@ export function projectCodexSurface(
   const written: string[] = [];
   const symlinkResult = repairSkillSymlinks(config, cwd);
 
-  const mcpServers = collectApedMcpServers(config, cwd);
+  const mcpServers = collectCadenzMcpServers(config, cwd);
   const hooksJson = buildCodexHooksJson(readHooks(cwd));
   const hooksEnabled = hooksJson !== null;
 

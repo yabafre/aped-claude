@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// APED allowed-paths-scope hook (opt-in via `aped-method allowed-paths-scope`).
+// Cadenz allowed-paths-scope hook (opt-in via `cadenz allowed-paths-scope`).
 //
 // PreToolUse advisory hook. Reads the active skill's `allowed-paths` frontmatter
 // and emits an advisory when Write/Edit/MultiEdit targets a file outside scope.
 //
-// Active-skill detection: reads the last `aped-*.md` skill invocation from the
-// session marker at `<apedDir>/.active-skill`. The session-start hook or skill
+// Active-skill detection: reads the last `cadenz-*.md` skill invocation from the
+// session marker at `<cadenzDir>/.active-skill`. The session-start hook or skill
 // invocation writes this marker. If missing, the hook silently exits (no skill
 // context = no scope to enforce).
 //
@@ -16,9 +16,9 @@ import { join, resolve } from 'node:path';
 import { minimatch } from 'node:path';
 
 const PROJECT_ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const APED_DIR = process.env.APED_DIR || '.aped';
-const SKILLS_DIR = join(PROJECT_ROOT, APED_DIR, 'skills');
-const MARKER_FILE = join(PROJECT_ROOT, APED_DIR, '.active-skill');
+const CADENZ_DIR = process.env.CADENZ_DIR || '.cadenz';
+const SKILLS_DIR = join(PROJECT_ROOT, CADENZ_DIR, 'skills');
+const MARKER_FILE = join(PROJECT_ROOT, CADENZ_DIR, '.active-skill');
 
 function getActiveSkill() {
   if (!existsSync(MARKER_FILE)) return null;
@@ -47,8 +47,8 @@ function parseAllowedPaths(skillFile) {
 
 function resolveGlob(pattern) {
   return pattern
-    .replace(/\{\{OUTPUT_DIR\}\}/g, process.env.APED_OUTPUT_DIR || 'docs/aped')
-    .replace(/\{\{APED_DIR\}\}/g, APED_DIR);
+    .replace(/\{\{OUTPUT_DIR\}\}/g, process.env.CADENZ_OUTPUT_DIR || 'docs/cadenz')
+    .replace(/\{\{CADENZ_DIR\}\}/g, CADENZ_DIR);
 }
 
 function isInScope(filePath, patterns) {

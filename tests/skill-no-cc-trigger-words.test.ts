@@ -4,7 +4,7 @@
 // phrases that Claude Code's runtime treats specially (extending reasoning
 // depth, switching to continuation mode, etc.).
 //
-// 6.0.0: skills moved from flat aped-X.md to aped-X/{SKILL.md, workflow.md, steps/...}.
+// 6.0.0: skills moved from flat cadenz-X.md to cadenz-X/{SKILL.md, workflow.md, steps/...}.
 // We scan every .md inside each skill directory.
 import { describe, it, expect } from 'vitest';
 import { join, dirname } from 'node:path';

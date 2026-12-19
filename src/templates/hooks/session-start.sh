@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# APED SessionStart hook (opt-in via `aped-method session-start`).
+# Cadenz SessionStart hook (opt-in via `cadenz session-start`).
 #
 # Two outputs per fire:
 #   1. `additionalContext` — the SKILL-INDEX.md content, injected into
-#      Claude's context window so the agent sees an APED skill inventory
+#      Claude's context window so the agent sees an Cadenz skill inventory
 #      at the start of every session/clear/compact event.
-#   2. `systemMessage` — a one-line user-visible banner ("✓ APED v4.X.Y
+#   2. `systemMessage` — a one-line user-visible banner ("✓ Cadenz v4.X.Y
 #      loaded · N skills · tickets: <provider> · git: <provider>") so the
 #      user gets a confirmation that the hook actually fired.
 #
@@ -31,12 +31,12 @@ if [[ -z "$PROJECT_ROOT" ]]; then
   PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 fi
 
-# Discover the APED dir. Default is .aped (matches DEFAULTS.apedDir) but
-# honour {{APED_DIR}} substitution at scaffold time so non-default dirs
+# Discover the Cadenz dir. Default is .cadenz (matches DEFAULTS.cadenzDir) but
+# honour {{CADENZ_DIR}} substitution at scaffold time so non-default dirs
 # also work without re-editing the script.
-APED_DIR="{{APED_DIR}}"
-INDEX_FILE="${PROJECT_ROOT}/${APED_DIR}/skills/SKILL-INDEX.md"
-CONFIG_FILE="${PROJECT_ROOT}/${APED_DIR}/config.yaml"
+CADENZ_DIR="{{CADENZ_DIR}}"
+INDEX_FILE="${PROJECT_ROOT}/${CADENZ_DIR}/skills/SKILL-INDEX.md"
+CONFIG_FILE="${PROJECT_ROOT}/${CADENZ_DIR}/config.yaml"
 
 if [[ ! -f "$INDEX_FILE" ]]; then
   # Index not generated (e.g. partial install) — emit nothing, exit clean.
@@ -49,25 +49,25 @@ if [[ -z "$CONTENT" ]]; then
   exit 0
 fi
 
-# Check if CLAUDE.md has the APED block (5.5.0). Worktrees with gitignored
+# Check if CLAUDE.md has the Cadenz block (5.5.0). Worktrees with gitignored
 # CLAUDE.local.md lose the discipline instructions entirely. Warn loudly.
 CLAUDE_MD="${PROJECT_ROOT}/CLAUDE.md"
-APED_BLOCK_PRESENT=0
+CADENZ_BLOCK_PRESENT=0
 if [[ -f "$CLAUDE_MD" ]]; then
-  APED_BLOCK_PRESENT=$({ grep 'APED:START' "$CLAUDE_MD" 2>/dev/null || true; } | wc -l | tr -d ' ')
+  CADENZ_BLOCK_PRESENT=$({ grep 'CADENZ:START' "$CLAUDE_MD" 2>/dev/null || true; } | wc -l | tr -d ' ')
 fi
-APED_BLOCK_WARNING=""
-if [[ "$APED_BLOCK_PRESENT" -eq 0 ]]; then
-  APED_BLOCK_WARNING=" ⚠ CLAUDE.md missing APED block — run aped-claude to inject it"
+CADENZ_BLOCK_WARNING=""
+if [[ "$CADENZ_BLOCK_PRESENT" -eq 0 ]]; then
+  CADENZ_BLOCK_WARNING=" ⚠ CLAUDE.md missing Cadenz block — run cadenz-claude to inject it"
 fi
 
 # Build the user-visible banner.
 #
 # Skill count — from the SKILL-INDEX.md body. The generator emits one
-# `- aped-<name> — <description>` line per skill (see
+# `- cadenz-<name> — <description>` line per skill (see
 # scripts.js#buildSkillIndex). Count those lines; defensively cap to 999
 # in case the index format ever changes shape.
-SKILL_COUNT=$({ grep -E '^-[[:space:]]+aped-' "$INDEX_FILE" 2>/dev/null || true; } | wc -l | tr -d ' ')
+SKILL_COUNT=$({ grep -E '^-[[:space:]]+cadenz-' "$INDEX_FILE" 2>/dev/null || true; } | wc -l | tr -d ' ')
 if [[ "$SKILL_COUNT" -gt 999 ]]; then
   SKILL_COUNT=999
 fi
@@ -91,14 +91,14 @@ yaml_get() {
   echo "$raw"
 }
 
-APED_VERSION=$(yaml_get "aped_version" "$CONFIG_FILE")
+CADENZ_VERSION=$(yaml_get "cadenz_version" "$CONFIG_FILE")
 TICKET_SYSTEM=$(yaml_get "ticket_system" "$CONFIG_FILE")
 GIT_PROVIDER=$(yaml_get "git_provider" "$CONFIG_FILE")
 COMMUNICATION_LANGUAGE=$(yaml_get "communication_language" "$CONFIG_FILE")
 
 # Communication language directive. config.yaml documents
 # communication_language as "all conversation with the user", but the only
-# always-on copy lives in the CLAUDE.md APED block — which is easily missing
+# always-on copy lives in the CLAUDE.md Cadenz block — which is easily missing
 # (worktrees, un-injected projects). A workflow.md bullet is read once and
 # loses salience, so the model reverts to its English default for terse
 # progress narration. Injecting the directive here puts it in Claude's context
@@ -108,14 +108,14 @@ LANGUAGE_DIRECTIVE=""
 case "$(printf '%s' "$COMMUNICATION_LANGUAGE" | tr '[:upper:]' '[:lower:]')" in
   ''|english|anglais|en|en-us|en-gb) ;;
   *)
-    LANGUAGE_DIRECTIVE="**APED — communication language.** Speak ${COMMUNICATION_LANGUAGE} in every message to the user: progress narration, tool preambles, summaries, and questions all included. This overrides your default narration language. (Artefacts follow document_output_language separately.)"
+    LANGUAGE_DIRECTIVE="**Cadenz — communication language.** Speak ${COMMUNICATION_LANGUAGE} in every message to the user: progress narration, tool preambles, summaries, and questions all included. This overrides your default narration language. (Artefacts follow document_output_language separately.)"
     ;;
 esac
 
 # Compose banner. Falls back gracefully when fields are missing.
-BANNER="✓ APED"
-if [[ -n "$APED_VERSION" ]]; then
-  BANNER="${BANNER} v${APED_VERSION}"
+BANNER="✓ Cadenz"
+if [[ -n "$CADENZ_VERSION" ]]; then
+  BANNER="${BANNER} v${CADENZ_VERSION}"
 fi
 BANNER="${BANNER} ready · ${SKILL_COUNT} skills indexed"
 if [[ -n "$TICKET_SYSTEM" ]]; then
@@ -127,8 +127,8 @@ fi
 if [[ -n "$LANGUAGE_DIRECTIVE" ]]; then
   BANNER="${BANNER} · lang: ${COMMUNICATION_LANGUAGE}"
 fi
-if [[ -n "$APED_BLOCK_WARNING" ]]; then
-  BANNER="${BANNER}${APED_BLOCK_WARNING}"
+if [[ -n "$CADENZ_BLOCK_WARNING" ]]; then
+  BANNER="${BANNER}${CADENZ_BLOCK_WARNING}"
 fi
 
 # Prepend the language directive to the agent-side context so it is the first

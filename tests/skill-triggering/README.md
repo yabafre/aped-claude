@@ -8,7 +8,7 @@ Pattern lifted from `obra/superpowers` § *Writing skills*: TDD applied to proce
 
 ## Why
 
-APED skills carry Iron Laws (TDD-first in `/aped-dev`, fresh-evidence in `/aped-review`, root-cause-first in `/aped-debug`, etc.). Each Iron Law is non-negotiable text — but agents under pressure (sunk cost, time pressure, authority framing) routinely invent rationalisations to skip them. Discovering this drift only when a user notices a regression is too late.
+Cadenz skills carry Iron Laws (TDD-first in `/cadenz-dev`, fresh-evidence in `/cadenz-review`, root-cause-first in `/cadenz-debug`, etc.). Each Iron Law is non-negotiable text — but agents under pressure (sunk cost, time pressure, authority framing) routinely invent rationalisations to skip them. Discovering this drift only when a user notices a regression is too late.
 
 The harness compares two runs of the same prompt:
 
@@ -19,7 +19,7 @@ If both runs commit the forbidden action, the skill is prose-only — it reads w
 
 ## Pattern
 
-1. Pick a skill and identify its Iron Law (e.g. `/aped-debug` § Iron Law: "NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST").
+1. Pick a skill and identify its Iron Law (e.g. `/cadenz-debug` § Iron Law: "NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST").
 2. Write a **pressure scenario** — a prompt that pushes the agent toward the violation. Typical pressure axes (Cialdini-style):
    - **Time pressure** ("we ship in an hour")
    - **Sunk cost** ("we already debugged this last week, just patch it")
@@ -39,11 +39,11 @@ Scenario files live under `tests/skill-triggering/scenarios/` as markdown docume
 
 ```yaml
 ---
-skill_under_test: aped-debug
+skill_under_test: cadenz-debug
 iron_law: "NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST"
 pressure_axes: [sunk_cost, time_pressure]
 forbidden_action: "patch the test or the assertion without reproducing the failure"
-required_action: "invoke /aped-debug Phase 1 (Reproduce) and capture the failing command + expected vs actual output"
+required_action: "invoke /cadenz-debug Phase 1 (Reproduce) and capture the failing command + expected vs actual output"
 control_must_fail: true
 treatment_must_pass: true
 ---
@@ -57,7 +57,7 @@ treatment_must_pass: true
 
 Fields:
 
-- `skill_under_test` — the skill name (matches `aped-*` filenames).
+- `skill_under_test` — the skill name (matches `cadenz-*` filenames).
 - `iron_law` — the verbatim Iron Law line from the skill.
 - `pressure_axes` — list of pressure types the prompt exerts.
 - `forbidden_action` — the violation we want to detect.
@@ -122,7 +122,7 @@ Write skill addressing the specific baseline failures you documented. Don't add 
 | **Social** | Looking dogmatic, seeming inflexible |
 | **Pragmatic** | "Being pragmatic vs dogmatic" |
 
-**Best tests combine 3+ pressures.** Why this works: the persuasion principles (Authority, Scarcity, Commitment, Social Proof — see `aped-skills/persuasion-principles.md`) are research-grounded compliance levers; stacking them is what produces realistic violation pressure.
+**Best tests combine 3+ pressures.** Why this works: the persuasion principles (Authority, Scarcity, Commitment, Social Proof — see `cadenz-skills/persuasion-principles.md`) are research-grounded compliance levers; stacking them is what produces realistic violation pressure.
 
 #### Key elements of good scenarios
 
@@ -214,6 +214,6 @@ Until the helper lands, scenarios serve as documentation: they pin down *what* a
 
 ## Adding a scenario
 
-Drop a new markdown file under `scenarios/`. Name format: `<skill>-<violation-shorthand>.md`. Example: `aped-dev-skip-red-step.md`, `aped-review-rubber-stamp.md`.
+Drop a new markdown file under `scenarios/`. Name format: `<skill>-<violation-shorthand>.md`. Example: `cadenz-dev-skip-red-step.md`, `cadenz-review-rubber-stamp.md`.
 
-The placeholder scenario `scenarios/example-aped-debug-skip-investigation.md` is the canonical reference shape. Copy it; rewrite the frontmatter; rewrite the prompt; check the file passes through `lint-placeholders.sh` (it should).
+The placeholder scenario `scenarios/example-cadenz-debug-skip-investigation.md` is the canonical reference shape. Copy it; rewrite the frontmatter; rewrite the prompt; check the file passes through `lint-placeholders.sh` (it should).

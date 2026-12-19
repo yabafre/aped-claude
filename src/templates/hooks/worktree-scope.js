@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// APED worktree-scope advisory hook. Opt-in via `aped-method worktree-scope`.
+// Cadenz worktree-scope advisory hook. Opt-in via `cadenz worktree-scope`.
 //
 // PreToolUse on Write/Edit/MultiEdit. Fires only when the project has an
-// active APED worktree marker (`.aped/WORKTREE` or `aped/WORKTREE`). When
+// active Cadenz worktree marker (`.cadenz/WORKTREE` or `cadenz/WORKTREE`). When
 // the marker is present and the tool target resolves to a path OUTSIDE the
 // worktree root (CLAUDE_PROJECT_DIR, realpath-resolved), emits an advisory
 // warning via additionalContext. Never blocks — Claude Code sees the
@@ -34,12 +34,12 @@ process.stdin.on('end', () => {
   if (!filePath) process.exit(0);
 
   // Only fire when the project is in worktree mode. The marker is
-  // <apedDir>/WORKTREE; we accept the two common defaults (`.aped` and
-  // `aped`) without parsing config.yaml — exotic apedDirs simply skip the
+  // <cadenzDir>/WORKTREE; we accept the two common defaults (`.cadenz` and
+  // `cadenz`) without parsing config.yaml — exotic cadenzDirs simply skip the
   // advisory (acceptable false-negative for an opt-in advisory hook).
   const markersToCheck = [
-    join(projectDir, '.aped', 'WORKTREE'),
-    join(projectDir, 'aped', 'WORKTREE'),
+    join(projectDir, '.cadenz', 'WORKTREE'),
+    join(projectDir, 'cadenz', 'WORKTREE'),
   ];
   if (!markersToCheck.some((p) => existsSync(p))) process.exit(0);
 
@@ -74,9 +74,9 @@ process.stdin.on('end', () => {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       additionalContext:
-        'APED worktree-scope warning: tool target ' + realFile +
+        'Cadenz worktree-scope warning: tool target ' + realFile +
         ' is OUTSIDE this worktree root (' + realProject + '). ' +
-        'In APED parallel-sprint mode, Writes/Edits should land inside the worktree, ' +
+        'In Cadenz parallel-sprint mode, Writes/Edits should land inside the worktree, ' +
         'not on main. Verify the target path is correct before proceeding. ' +
         'This hook is advisory only — no action blocked.',
     },

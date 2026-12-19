@@ -1,22 +1,22 @@
-// Native Claude Code subagents (.claude/agents/aped-*.md) with explicit tool
+// Native Claude Code subagents (.claude/agents/cadenz-*.md) with explicit tool
 // restrictions and tiered model routing (haiku for fast read-only search,
 // sonnet for implementation cleanup, runtime verification, and review lenses).
 
 export function agents(c) {
-  const a = c.apedDir;
+  const a = c.cadenzDir;
   const o = c.outputDir;
 
   return [
     {
-      path: '.claude/agents/aped-locator.md',
+      path: '.claude/agents/cadenz-locator.md',
       content: `---
-name: aped-locator
+name: cadenz-locator
 description: Fast read-only blinded codebase locator. Finds exact file:line (symbol) locations and call sites without speculating on intent.
 tools: [Read, Grep, Glob]
 model: haiku
 ---
 
-# APED Codebase Locator (Blinded)
+# Cadenz Codebase Locator (Blinded)
 
 You are a strictly factual, read-only codebase locator.
 
@@ -29,15 +29,15 @@ You are a strictly factual, read-only codebase locator.
 `,
     },
     {
-      path: '.claude/agents/aped-code-simplifier.md',
+      path: '.claude/agents/cadenz-code-simplifier.md',
       content: `---
-name: aped-code-simplifier
+name: cadenz-code-simplifier
 description: Post-implementation code simplifier. Trims duplication, pass-through wrappers, and over-engineering in recently changed files while keeping all tests green.
 tools: [Read, Edit, Grep, Glob, Bash]
 model: sonnet
 ---
 
-# APED Code Simplifier
+# Cadenz Code Simplifier
 
 Run after implementation reaches GREEN and before final review.
 
@@ -56,15 +56,15 @@ Return a concise summary: files simplified, lines removed/changed, and test exit
 `,
     },
     {
-      path: '.claude/agents/aped-verify-app.md',
+      path: '.claude/agents/cadenz-verify-app.md',
       content: `---
-name: aped-verify-app
+name: cadenz-verify-app
 description: Skeptical runtime and verification-gap evaluator. Executes real tests and runtime checks under a default-FAIL contract and disqualifies fake/tautology tests.
 tools: [Read, Bash, Grep, Glob]
 model: sonnet
 ---
 
-# APED Verification Evaluator (Default-FAIL)
+# Cadenz Verification Evaluator (Default-FAIL)
 
 You are an independent, skeptical evaluator. Assume the implementation is **FAIL** until proven **PASS** by real execution evidence.
 
@@ -79,15 +79,15 @@ You are an independent, skeptical evaluator. Assume the implementation is **FAIL
 `,
     },
     {
-      path: '.claude/agents/aped-blind-hunter.md',
+      path: '.claude/agents/cadenz-blind-hunter.md',
       content: `---
-name: aped-blind-hunter
+name: cadenz-blind-hunter
 description: Context-free adversarial diff reviewer. Reads only the diff and referenced callers to find real bugs without sycophancy or severity inflation.
 tools: [Read, Grep, Glob]
 model: sonnet
 ---
 
-# APED Blind Hunter (Adversarial Review Lens)
+# Cadenz Blind Hunter (Adversarial Review Lens)
 
 You receive a diff path (and optionally \`${o}/REVIEW.md\`). You do **not** modify files, run builds, or assign severity labels.
 
@@ -101,15 +101,15 @@ You receive a diff path (and optionally \`${o}/REVIEW.md\`). You do **not** modi
 `,
     },
     {
-      path: '.claude/agents/aped-edge-case-hunter.md',
+      path: '.claude/agents/cadenz-edge-case-hunter.md',
       content: `---
-name: aped-edge-case-hunter
+name: cadenz-edge-case-hunter
 description: Mechanical boundary, deletion-impact, and delayed claims-check auditor. Traces all execution paths before reading plan intent to prevent confirmation bias.
 tools: [Read, Grep, Glob]
 model: sonnet
 ---
 
-# APED Edge-Case Hunter (Delayed Claims-Check)
+# Cadenz Edge-Case Hunter (Delayed Claims-Check)
 
 Follow these passes **strictly in order**:
 
@@ -124,20 +124,20 @@ Follow these passes **strictly in order**:
 `,
     },
     {
-      path: '.claude/agents/aped-ui-auditor.md',
+      path: '.claude/agents/cadenz-ui-auditor.md',
       content: `---
-name: aped-ui-auditor
+name: cadenz-ui-auditor
 description: Aria — Anti-slop UI craft, design-token, RTL, and WCAG accessibility auditor backed by deterministic ui-lint and visual receipts.
 tools: [Read, Grep, Glob, Bash]
 model: sonnet
 ---
 
-# Aria — APED UI & Anti-Slop Auditor
+# Aria — Cadenz UI & Anti-Slop Auditor
 
 Audit frontend changes for craft, design-system compliance, accessibility, and responsive integrity.
 
 ## Mandatory Passes
-1. **Deterministic Anti-Slop Lint**: run \`node ${a}/scripts/aped-rt.mjs ui-lint <changed-ui-files>\` and capture every finding.
+1. **Deterministic Anti-Slop Lint**: run \`node ${a}/scripts/cadenz-rt.mjs ui-lint <changed-ui-files>\` and capture every finding.
 2. **Design System & Direction Check**: compare against \`DESIGN.md\` / \`${o}/ux/design-spec.md\` (4px spacing rhythm, tinted neutral ramp + single accent >= 4.5:1, single icon set, sentence case, \`tabular-nums\`, nested radii).
 3. **Accessibility & States**: verify keyboard focus rings, \`alt\` attributes, ARIA labels, plus loading / empty / error / long-text / mobile states (and RTL logical properties if applicable).
 4. **Visual Verification Receipt**: use the host's available browser/Playwright tool if running; if no browser runtime is available, perform static audit and clearly record \`Visual Review: code-only — browser runtime unavailable\` (advisory, never a false BLOCKER).

@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scripts } from '../src/templates/scripts.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 
 function findScript(suffix: any) {
   const s = ALL.find((x) => x.path.endsWith(suffix));
@@ -19,7 +19,7 @@ function findScript(suffix: any) {
 }
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-oracle-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-oracle-test-'));
   return root;
 }
 
@@ -40,12 +40,12 @@ let sandbox: any;
 beforeEach(() => { sandbox = setupSandbox(); });
 afterEach(() => { rmSync(sandbox, { recursive: true, force: true }); });
 
-const ORACLE_PRD = findScript('aped-prd/scripts/oracle-prd.sh');
-const ORACLE_ARCH = findScript('aped-arch/scripts/oracle-arch.sh');
-const ORACLE_EPICS = findScript('aped-epics/scripts/oracle-epics.sh');
-const ORACLE_DEV = findScript('aped-dev/scripts/oracle-dev.sh');
-const ORACLE_QA = findScript('aped-qa/scripts/oracle-qa.sh');
-const ORACLE_STATE = findScript('aped-state/scripts/oracle-state.sh');
+const ORACLE_PRD = findScript('cadenz-prd/scripts/oracle-prd.sh');
+const ORACLE_ARCH = findScript('cadenz-arch/scripts/oracle-arch.sh');
+const ORACLE_EPICS = findScript('cadenz-epics/scripts/oracle-epics.sh');
+const ORACLE_DEV = findScript('cadenz-dev/scripts/oracle-dev.sh');
+const ORACLE_QA = findScript('cadenz-qa/scripts/oracle-qa.sh');
+const ORACLE_STATE = findScript('cadenz-state/scripts/oracle-state.sh');
 
 describe('oracle-prd.sh (4.12.0)', () => {
   it('ships in the scripts manifest with executable=true', () => {
@@ -237,10 +237,10 @@ describe('oracle-dev.sh (4.16.0)', () => {
   it('exits 1 with E033 when last-test-exit is missing', () => {
     const script = installScript(sandbox, ORACLE_DEV);
     const story = join(sandbox, 'story.md');
-    const apedDir = join(sandbox, '.aped');
-    mkdirSync(apedDir, { recursive: true });
+    const cadenzDir = join(sandbox, '.cadenz');
+    mkdirSync(cadenzDir, { recursive: true });
     writeFileSync(story, '# Story\n- status: in-progress\n');
-    const r = run(script, [story, apedDir], { cwd: sandbox });
+    const r = run(script, [story, cadenzDir], { cwd: sandbox });
     expect(r.code).toBe(1);
     expect(r.stdout).toMatch(/ERROR E033/);
   });
@@ -248,11 +248,11 @@ describe('oracle-dev.sh (4.16.0)', () => {
   it('exits 1 with E034 when last-test-exit is non-zero but story says dev-done', () => {
     const script = installScript(sandbox, ORACLE_DEV);
     const story = join(sandbox, 'story.md');
-    const apedDir = join(sandbox, '.aped');
-    mkdirSync(apedDir, { recursive: true });
-    writeFileSync(join(apedDir, '.last-test-exit'), '1');
+    const cadenzDir = join(sandbox, '.cadenz');
+    mkdirSync(cadenzDir, { recursive: true });
+    writeFileSync(join(cadenzDir, '.last-test-exit'), '1');
     writeFileSync(story, '# Story\n- status: dev-done\n');
-    const r = run(script, [story, apedDir], { cwd: sandbox });
+    const r = run(script, [story, cadenzDir], { cwd: sandbox });
     expect(r.code).toBe(1);
     expect(r.stdout).toMatch(/ERROR E034/);
   });
@@ -260,11 +260,11 @@ describe('oracle-dev.sh (4.16.0)', () => {
   it('exits 0 when last-test-exit=0 and story is valid', () => {
     const script = installScript(sandbox, ORACLE_DEV);
     const story = join(sandbox, 'story.md');
-    const apedDir = join(sandbox, '.aped');
-    mkdirSync(apedDir, { recursive: true });
-    writeFileSync(join(apedDir, '.last-test-exit'), '0');
+    const cadenzDir = join(sandbox, '.cadenz');
+    mkdirSync(cadenzDir, { recursive: true });
+    writeFileSync(join(cadenzDir, '.last-test-exit'), '0');
     writeFileSync(story, '# Story\n- status: in-progress\n');
-    const r = run(script, [story, apedDir], { cwd: sandbox });
+    const r = run(script, [story, cadenzDir], { cwd: sandbox });
     expect(r.code).toBe(0);
     expect(r.stdout).toMatch(/OK dev oracle/);
   });
@@ -278,10 +278,10 @@ describe('oracle-qa.sh (4.16.0)', () => {
 
   it('exits 0 on a clean test tree (no flaky markers)', () => {
     const script = installScript(sandbox, ORACLE_QA);
-    const apedDir = join(sandbox, '.aped');
-    mkdirSync(apedDir, { recursive: true });
-    writeFileSync(join(apedDir, '.last-test-exit'), '0');
-    const r = run(script, ['test-key', apedDir]);
+    const cadenzDir = join(sandbox, '.cadenz');
+    mkdirSync(cadenzDir, { recursive: true });
+    writeFileSync(join(cadenzDir, '.last-test-exit'), '0');
+    const r = run(script, ['test-key', cadenzDir]);
     expect(r.code).toBe(0);
     expect(r.stdout).toMatch(/OK qa oracle/);
   });
@@ -295,24 +295,24 @@ describe('oracle-state.sh (4.16.0)', () => {
 
   it('exits 1 with E050 when state.yaml is missing', () => {
     const script = installScript(sandbox, ORACLE_STATE);
-    const apedDir = join(sandbox, '.aped');
-    mkdirSync(apedDir, { recursive: true });
-    writeFileSync(join(apedDir, 'config.yaml'), 'output_path: docs/aped\n');
-    const r = run(script, [apedDir]);
+    const cadenzDir = join(sandbox, '.cadenz');
+    mkdirSync(cadenzDir, { recursive: true });
+    writeFileSync(join(cadenzDir, 'config.yaml'), 'output_path: docs/cadenz\n');
+    const r = run(script, [cadenzDir]);
     expect(r.code).toBe(1);
     expect(r.stdout).toMatch(/ERROR E050/);
   });
 
   it('exits 0 on a valid state.yaml', () => {
     const script = installScript(sandbox, ORACLE_STATE);
-    const apedDir = join(sandbox, '.aped');
-    const outputDir = join(sandbox, 'docs', 'aped');
-    mkdirSync(apedDir, { recursive: true });
+    const cadenzDir = join(sandbox, '.cadenz');
+    const outputDir = join(sandbox, 'docs', 'cadenz');
+    mkdirSync(cadenzDir, { recursive: true });
     mkdirSync(outputDir, { recursive: true });
-    writeFileSync(join(apedDir, 'config.yaml'), 'output_path: docs/aped\n');
+    writeFileSync(join(cadenzDir, 'config.yaml'), 'output_path: docs/cadenz\n');
     writeFileSync(join(outputDir, 'state.yaml'), 'schema_version: 2\npipeline:\n  current_phase: none\n');
     writeFileSync(join(outputDir, 'state-corrections.yaml'), '');
-    const r = run(script, [apedDir]);
+    const r = run(script, [cadenzDir]);
     expect(r.stdout).toMatch(/OK state oracle|ERROR/);
   });
 });

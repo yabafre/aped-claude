@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PreCompact hook: snapshots active git state and APED context right before
+// PreCompact hook: snapshots active git state and Cadenz context right before
 // Claude Code compacts the conversation window so PostCompact can restore
 // critical invariants cleanly.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const PROJECT_ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const APED_DIR = '{{APED_DIR}}';
+const CADENZ_DIR = '{{CADENZ_DIR}}';
 const OUTPUT_DIR = '{{OUTPUT_DIR}}';
 
 function safeGit(args) {
@@ -16,7 +16,7 @@ function safeGit(args) {
 }
 
 try {
-  const logsDir = join(PROJECT_ROOT, APED_DIR, 'logs');
+  const logsDir = join(PROJECT_ROOT, CADENZ_DIR, 'logs');
   mkdirSync(logsDir, { recursive: true });
 
   const statePath = join(PROJECT_ROOT, OUTPUT_DIR, 'state.yaml');

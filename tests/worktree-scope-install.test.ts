@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { worktreeScopeTemplates } from '../src/templates/optional-features.js';
 
 const config = {
-  apedDir: '.aped',
-  outputDir: 'docs/aped',
+  cadenzDir: '.cadenz',
+  outputDir: 'docs/cadenz',
   cliVersion: 'test',
 };
 
@@ -18,9 +18,9 @@ describe('worktreeScopeTemplates (4.7.0 — P4)', () => {
 
   it('first template is the hook script with executable bit', () => {
     const hook = templates[0];
-    expect(hook!.path).toBe('.aped/hooks/worktree-scope.js');
+    expect(hook!.path).toBe('.cadenz/hooks/worktree-scope.js');
     expect(hook!.executable).toBe(true);
-    expect(hook!.content).toContain('APED worktree-scope');
+    expect(hook!.content).toContain('Cadenz worktree-scope');
     expect(hook!.content).toContain('PreToolUse');
     expect(hook!.content).toContain('CLAUDE_PROJECT_DIR');
   });
@@ -35,17 +35,17 @@ describe('worktreeScopeTemplates (4.7.0 — P4)', () => {
     expect(entry.matcher).toBe('Write|Edit|MultiEdit');
     expect(entry.hooks).toHaveLength(1);
     expect(entry.hooks[0].type).toBe('command');
-    expect(entry.hooks[0].command).toBe('${CLAUDE_PROJECT_DIR}/.aped/hooks/worktree-scope.js');
+    expect(entry.hooks[0].command).toBe('${CLAUDE_PROJECT_DIR}/.cadenz/hooks/worktree-scope.js');
     expect(entry.hooks[0].timeout).toBe(5);
   });
 
-  it('uses the configured apedDir (not hardcoded `.aped`)', () => {
-    const customConfig = { ...config, apedDir: 'aped' };
+  it('uses the configured cadenzDir (not hardcoded `.cadenz`)', () => {
+    const customConfig = { ...config, cadenzDir: 'cadenz' };
     const customTemplates = worktreeScopeTemplates(customConfig);
-    expect(customTemplates[0]!.path).toBe('aped/hooks/worktree-scope.js');
+    expect(customTemplates[0]!.path).toBe('cadenz/hooks/worktree-scope.js');
     const settings = JSON.parse(customTemplates[1]!.content);
     expect(settings.hooks.PreToolUse[0].hooks[0].command).toBe(
-      '${CLAUDE_PROJECT_DIR}/aped/hooks/worktree-scope.js',
+      '${CLAUDE_PROJECT_DIR}/cadenz/hooks/worktree-scope.js',
     );
   });
 });

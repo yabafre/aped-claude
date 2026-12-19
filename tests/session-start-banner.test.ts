@@ -1,6 +1,6 @@
 // session-start.sh runtime contract — emits BOTH:
 //   - hookSpecificOutput.additionalContext (SKILL-INDEX.md content, agent-side)
-//   - systemMessage (user-visible banner: "✓ APED v<X.Y.Z> ready · N skills…")
+//   - systemMessage (user-visible banner: "✓ Cadenz v<X.Y.Z> ready · N skills…")
 //
 // Pre-4.12.1 the hook only emitted additionalContext; users couldn't tell
 // whether the hook fired. The banner closes that visibility gap. CC docs:
@@ -14,18 +14,18 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { sessionStartTemplates } from '../src/templates/optional-features.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-session-banner-'));
-  mkdirSync(join(root, APED_DIR, 'hooks'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'skills'), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-session-banner-'));
+  mkdirSync(join(root, CADENZ_DIR, 'hooks'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'skills'), { recursive: true });
   return root;
 }
 
 function installHook(root: any) {
-  const tpls = sessionStartTemplates({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+  const tpls = sessionStartTemplates({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
   const hookTpl = tpls.find((t) => t.path.endsWith('session-start.sh'));
   const dest = join(root, hookTpl!.path);
   writeFileSync(dest, hookTpl!.content);
@@ -34,9 +34,9 @@ function installHook(root: any) {
 }
 
 function writeIndex(root: any, skills: any) {
-  const path = join(root, APED_DIR, 'skills', 'SKILL-INDEX.md');
+  const path = join(root, CADENZ_DIR, 'skills', 'SKILL-INDEX.md');
   const body = [
-    '# APED Skill Index',
+    '# Cadenz Skill Index',
     '',
     '<!-- AUTO-GENERATED -->',
     '',
@@ -48,14 +48,14 @@ function writeIndex(root: any, skills: any) {
 }
 
 function writeConfig(root: any, fields: any) {
-  const path = join(root, APED_DIR, 'config.yaml');
+  const path = join(root, CADENZ_DIR, 'config.yaml');
   const lines = Object.entries(fields).map(([k, v]) => `${k}: ${v}`);
   writeFileSync(path, lines.join('\n') + '\n');
   return path;
 }
 
 function runHook(root: any) {
-  const hook = join(root, APED_DIR, 'hooks', 'session-start.sh');
+  const hook = join(root, CADENZ_DIR, 'hooks', 'session-start.sh');
   const r = spawnSync('bash', [hook], {
     encoding: 'utf8',
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
@@ -77,9 +77,9 @@ describe('session-start.sh banner (4.12.1)', () => {
 
   it('emits both systemMessage and additionalContext when index is present', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd', 'aped-dev', 'aped-review']);
+    writeIndex(sandbox, ['cadenz-prd', 'cadenz-dev', 'cadenz-review']);
     writeConfig(sandbox, {
-      aped_version: '"4.12.1"',
+      cadenz_version: '"4.12.1"',
       ticket_system: 'linear',
       git_provider: 'github',
     });
@@ -90,22 +90,22 @@ describe('session-start.sh banner (4.12.1)', () => {
     expect(payload.systemMessage).toBeDefined();
     expect(payload.hookSpecificOutput).toBeDefined();
     expect(payload.hookSpecificOutput.hookEventName).toBe('SessionStart');
-    expect(payload.hookSpecificOutput.additionalContext).toMatch(/# APED Skill Index/);
+    expect(payload.hookSpecificOutput.additionalContext).toMatch(/# Cadenz Skill Index/);
   });
 
-  it('banner includes APED version when aped_version is set in config.yaml', () => {
+  it('banner includes Cadenz version when cadenz_version is set in config.yaml', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd', 'aped-dev']);
-    writeConfig(sandbox, { aped_version: '4.12.1', ticket_system: 'none', git_provider: 'github' });
+    writeIndex(sandbox, ['cadenz-prd', 'cadenz-dev']);
+    writeConfig(sandbox, { cadenz_version: '4.12.1', ticket_system: 'none', git_provider: 'github' });
     const r = runHook(sandbox);
     const payload = JSON.parse(r.stdout);
-    expect(payload.systemMessage).toMatch(/✓ APED v4\.12\.1 ready/);
+    expect(payload.systemMessage).toMatch(/✓ Cadenz v4\.12\.1 ready/);
   });
 
   it('banner counts skills correctly from SKILL-INDEX.md', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd', 'aped-dev', 'aped-review', 'aped-arch', 'aped-epics']);
-    writeConfig(sandbox, { aped_version: '4.12.1', ticket_system: 'linear', git_provider: 'github' });
+    writeIndex(sandbox, ['cadenz-prd', 'cadenz-dev', 'cadenz-review', 'cadenz-arch', 'cadenz-epics']);
+    writeConfig(sandbox, { cadenz_version: '4.12.1', ticket_system: 'linear', git_provider: 'github' });
     const r = runHook(sandbox);
     const payload = JSON.parse(r.stdout);
     expect(payload.systemMessage).toMatch(/5 skills indexed/);
@@ -113,8 +113,8 @@ describe('session-start.sh banner (4.12.1)', () => {
 
   it('banner includes ticket_system + git_provider', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd']);
-    writeConfig(sandbox, { aped_version: '4.12.1', ticket_system: 'linear', git_provider: 'gitlab' });
+    writeIndex(sandbox, ['cadenz-prd']);
+    writeConfig(sandbox, { cadenz_version: '4.12.1', ticket_system: 'linear', git_provider: 'gitlab' });
     const r = runHook(sandbox);
     const payload = JSON.parse(r.stdout);
     expect(payload.systemMessage).toMatch(/tickets: linear/);
@@ -123,24 +123,24 @@ describe('session-start.sh banner (4.12.1)', () => {
 
   it('banner gracefully degrades when config.yaml is missing', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd', 'aped-dev']);
+    writeIndex(sandbox, ['cadenz-prd', 'cadenz-dev']);
     // No config.yaml.
     const r = runHook(sandbox);
     expect(r.code).toBe(0);
     const payload = JSON.parse(r.stdout);
     // Banner still emitted; just no version / providers segment.
-    expect(payload.systemMessage).toMatch(/✓ APED ready · 2 skills indexed/);
+    expect(payload.systemMessage).toMatch(/✓ Cadenz ready · 2 skills indexed/);
     // No version slot.
     expect(payload.systemMessage).not.toMatch(/v\d/);
   });
 
   it('banner gracefully degrades when ticket_system / git_provider are absent', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd']);
-    writeConfig(sandbox, { aped_version: '4.12.1' }); // no ticket/git keys
+    writeIndex(sandbox, ['cadenz-prd']);
+    writeConfig(sandbox, { cadenz_version: '4.12.1' }); // no ticket/git keys
     const r = runHook(sandbox);
     const payload = JSON.parse(r.stdout);
-    expect(payload.systemMessage).toMatch(/✓ APED v4\.12\.1 ready · 1 skills indexed/);
+    expect(payload.systemMessage).toMatch(/✓ Cadenz v4\.12\.1 ready · 1 skills indexed/);
     // No tickets / git segments when keys are missing.
     expect(payload.systemMessage).not.toMatch(/tickets:/);
     expect(payload.systemMessage).not.toMatch(/git:/);
@@ -148,9 +148,9 @@ describe('session-start.sh banner (4.12.1)', () => {
 
   it('JSON is well-formed (no trailing comma, escaped properly)', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd']);
+    writeIndex(sandbox, ['cadenz-prd']);
     writeConfig(sandbox, {
-      aped_version: '4.12.1',
+      cadenz_version: '4.12.1',
       ticket_system: 'linear',
       git_provider: 'github',
     });
@@ -159,11 +159,11 @@ describe('session-start.sh banner (4.12.1)', () => {
     expect(() => JSON.parse(r.stdout)).not.toThrow();
   });
 
-  it('banner shows 0 skills when SKILL-INDEX.md has no aped-* entries (grep -c discipline)', () => {
+  it('banner shows 0 skills when SKILL-INDEX.md has no cadenz-* entries (grep -c discipline)', () => {
     installHook(sandbox);
-    const indexPath = join(sandbox, APED_DIR, 'skills', 'SKILL-INDEX.md');
-    writeFileSync(indexPath, '# APED Skill Index\n\n<!-- AUTO-GENERATED -->\n\n');
-    writeConfig(sandbox, { aped_version: '4.13.1', ticket_system: 'none', git_provider: 'github' });
+    const indexPath = join(sandbox, CADENZ_DIR, 'skills', 'SKILL-INDEX.md');
+    writeFileSync(indexPath, '# Cadenz Skill Index\n\n<!-- AUTO-GENERATED -->\n\n');
+    writeConfig(sandbox, { cadenz_version: '4.13.1', ticket_system: 'none', git_provider: 'github' });
     const r = runHook(sandbox);
     expect(r.code).toBe(0);
     const payload = JSON.parse(r.stdout);
@@ -175,11 +175,11 @@ describe('session-start.sh banner (4.12.1)', () => {
     // Inject an awkward provider name to test escaping. The yaml_get
     // helper strips quotes — single double-quote around a value is
     // tolerated; we test the post-strip raw value passes through escape.
-    writeIndex(sandbox, ['aped-prd']);
+    writeIndex(sandbox, ['cadenz-prd']);
     // Use a value with backslashes / quotes — config.yaml allows quoted
     // strings. The hook should escape these in the JSON output.
     writeConfig(sandbox, {
-      aped_version: '4.12.1',
+      cadenz_version: '4.12.1',
       ticket_system: '"value with \\"escaped\\" quotes"',
       git_provider: 'github',
     });
@@ -192,14 +192,14 @@ describe('session-start.sh banner (4.12.1)', () => {
 
 // communication_language directive (6.13.1) — the hook surfaces the configured
 // language as an explicit context directive so the model speaks it even for
-// terse progress narration, independent of whether the CLAUDE.md APED block is
+// terse progress narration, independent of whether the CLAUDE.md Cadenz block is
 // present. Skipped when the language is unset or English (the default).
 describe('session-start.sh communication language directive (6.13.1)', () => {
   it('injects the language directive into additionalContext when language is non-English', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd', 'aped-dev']);
+    writeIndex(sandbox, ['cadenz-prd', 'cadenz-dev']);
     writeConfig(sandbox, {
-      aped_version: '6.13.1',
+      cadenz_version: '6.13.1',
       ticket_system: 'linear',
       git_provider: 'github',
       communication_language: 'French',
@@ -210,13 +210,13 @@ describe('session-start.sh communication language directive (6.13.1)', () => {
     expect(ctx).toMatch(/communication language/i);
     expect(ctx).toMatch(/Speak French in every message/);
     // The directive must come before the skill index so it reads first.
-    expect(ctx.indexOf('Speak French')).toBeLessThan(ctx.indexOf('# APED Skill Index'));
+    expect(ctx.indexOf('Speak French')).toBeLessThan(ctx.indexOf('# Cadenz Skill Index'));
   });
 
   it('shows the language in the banner when set to a non-English language', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd']);
-    writeConfig(sandbox, { aped_version: '6.13.1', communication_language: 'French' });
+    writeIndex(sandbox, ['cadenz-prd']);
+    writeConfig(sandbox, { cadenz_version: '6.13.1', communication_language: 'French' });
     const r = runHook(sandbox);
     const payload = JSON.parse(r.stdout);
     expect(payload.systemMessage).toMatch(/· lang: French/);
@@ -224,8 +224,8 @@ describe('session-start.sh communication language directive (6.13.1)', () => {
 
   it('omits the directive and lang segment when language is English (the default)', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd']);
-    writeConfig(sandbox, { aped_version: '6.13.1', communication_language: 'english' });
+    writeIndex(sandbox, ['cadenz-prd']);
+    writeConfig(sandbox, { cadenz_version: '6.13.1', communication_language: 'english' });
     const r = runHook(sandbox);
     const payload = JSON.parse(r.stdout);
     expect(payload.hookSpecificOutput.additionalContext).not.toMatch(/communication language/i);
@@ -234,8 +234,8 @@ describe('session-start.sh communication language directive (6.13.1)', () => {
 
   it('omits the directive when communication_language is absent', () => {
     installHook(sandbox);
-    writeIndex(sandbox, ['aped-prd']);
-    writeConfig(sandbox, { aped_version: '6.13.1', ticket_system: 'none' });
+    writeIndex(sandbox, ['cadenz-prd']);
+    writeConfig(sandbox, { cadenz_version: '6.13.1', ticket_system: 'none' });
     const r = runHook(sandbox);
     const payload = JSON.parse(r.stdout);
     expect(payload.hookSpecificOutput.additionalContext).not.toMatch(/communication language/i);

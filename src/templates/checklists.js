@@ -1,5 +1,5 @@
 // Completion-gate checklists (5.5.0). Each skill > 250 lines gets a
-// companion checklist file at <apedDir>/skills/aped-skills/checklist-<name>.md.
+// companion checklist file at <cadenzDir>/skills/cadenz-skills/checklist-<name>.md.
 // The skill body's final section references this file with an explicit Read
 // instruction, forcing re-injection of completion criteria into context at
 // the point where attention is lowest (Anthropic context-engineering guidance).
@@ -8,16 +8,16 @@
 // context rather than relying on recall from the skill body it loaded
 // thousands of tokens ago.
 
-export function checklists({ apedDir }) {
-  const dir = `${apedDir}/skills/aped-skills`;
+export function checklists({ cadenzDir }) {
+  const dir = `${cadenzDir}/skills/cadenz-skills`;
   return [
     {
       path: `${dir}/checklist-dev.md`,
-      content: `# aped-dev — Completion Gate
+      content: `# cadenz-dev — Completion Gate
 
 Read this checklist BEFORE declaring dev complete. Every unchecked item is a blocker.
 
-- [ ] **Branch verified** as a feature branch (not main/master/prod/develop) — branch creation is aped-story's job, this skill only verifies
+- [ ] **Branch verified** as a feature branch (not main/master/prod/develop) — branch creation is cadenz-story's job, this skill only verifies
 - [ ] **RED witnessed** for every new test (Confirmed RED token emitted)
 - [ ] **GREEN confirmed** (test runner exit 0, output visible in transcript)
 - [ ] **Verbatim AC quote** present above each test (no paraphrase)
@@ -25,8 +25,8 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
 - [ ] **One commit per task** (not batched at the end)
 - [ ] **No git add .** anywhere — specific files only
 - [ ] **No --no-verify** on any commit (pre-commit hooks must run)
-- [ ] **last-test-exit cache** updated (.aped/.last-test-exit = 0)
-- [ ] **Story file Dev Agent Record** filled (NO Review Record — that's aped-review's territory)
+- [ ] **last-test-exit cache** updated (.cadenz/.last-test-exit = 0)
+- [ ] **Story file Dev Agent Record** filled (NO Review Record — that's cadenz-review's territory)
 - [ ] **Story file status** updated to review (not still ready-for-dev)
 - [ ] **state.yaml updated** (pipeline.phases.dev.status = done)
 - [ ] **Ticket synced** (if ticket_system != none: status → In Review, comment with summary)
@@ -36,7 +36,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-story.md`,
-      content: `# aped-story — Completion Gate
+      content: `# cadenz-story — Completion Gate
 
 - [ ] **Branch refusal-on-main respected** — never created a story on main/master/prod/production/develop/release/*/DETACHED
 - [ ] **Feature branch created** before writing the story file (solo mode) OR pre-existing in worktree mode
@@ -57,7 +57,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-review.md`,
-      content: `# aped-review — Completion Gate
+      content: `# cadenz-review — Completion Gate
 
 - [ ] **Fresh context** (not same session as implementation — if same, /clear first)
 - [ ] **3 auditors dispatched in parallel** — Spec, Code (file-surface aware), Edge & hallucination
@@ -80,7 +80,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-prd.md`,
-      content: `# aped-prd — Completion Gate
+      content: `# cadenz-prd — Completion Gate
 
 - [ ] **PRD file written** to {{OUTPUT_DIR}}/prd.md
 - [ ] **validate-prd.sh** passed (exit 0)
@@ -93,7 +93,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-arch.md`,
-      content: `# aped-arch — Completion Gate
+      content: `# cadenz-arch — Completion Gate
 
 - [ ] **Architecture file written** to {{OUTPUT_DIR}}/architecture.md
 - [ ] **oracle-arch.sh** passed (0 ERROR lines)
@@ -105,7 +105,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-epics.md`,
-      content: `# aped-epics — Completion Gate
+      content: `# cadenz-epics — Completion Gate
 
 - [ ] **Epics file written** to {{OUTPUT_DIR}}/epics.md
 - [ ] **oracle-epics.sh** passed (0 ERROR lines)
@@ -117,7 +117,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-ux.md`,
-      content: `# aped-ux — Completion Gate
+      content: `# cadenz-ux — Completion Gate
 
 - [ ] **UX files written** to {{OUTPUT_DIR}}/ux/
 - [ ] **Screen inventory** present with ≥ 3 screens
@@ -128,7 +128,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-ship.md`,
-      content: `# aped-ship — Completion Gate
+      content: `# cadenz-ship — Completion Gate
 
 - [ ] **All story PRs merged** (no open PRs for this sprint)
 - [ ] **Umbrella PR created** (if sprint mode)
@@ -140,7 +140,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-sprint.md`,
-      content: `# aped-sprint — Completion Gate
+      content: `# cadenz-sprint — Completion Gate
 
 - [ ] **Worktrees created** (one per story)
 - [ ] **Stories dispatched** to story leaders
@@ -151,7 +151,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-debug.md`,
-      content: `# aped-debug — Completion Gate
+      content: `# cadenz-debug — Completion Gate
 
 - [ ] **Bug reproduced** (reproduction steps verified)
 - [ ] **Root cause identified** (not just symptoms)
@@ -163,7 +163,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-brainstorm.md`,
-      content: `# aped-brainstorm — Completion Gate
+      content: `# cadenz-brainstorm — Completion Gate
 
 - [ ] **Phase 4 grounding table** completed for each survivor
 - [ ] **Phase 5 output** has all 3 named blocks (Assumptions / Unknowns / Out of scope)
@@ -173,7 +173,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-analyze.md`,
-      content: `# aped-analyze — Completion Gate
+      content: `# cadenz-analyze — Completion Gate
 
 - [ ] **Analysis file written** to {{OUTPUT_DIR}}/
 - [ ] **Existing codebase scanned** (if brownfield)
@@ -183,7 +183,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-from-ticket.md`,
-      content: `# aped-from-ticket — Completion Gate
+      content: `# cadenz-from-ticket — Completion Gate
 
 - [ ] **Ticket fetched** from provider (not invented)
 - [ ] **Ticket assigned** to current user
@@ -193,7 +193,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-receive-review.md`,
-      content: `# aped-receive-review — Completion Gate
+      content: `# cadenz-receive-review — Completion Gate
 
 - [ ] **PR comments fetched** (not invented from memory)
 - [ ] **Each comment classified** (fix / discuss / decline)
@@ -204,7 +204,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-retro.md`,
-      content: `# aped-retro — Completion Gate
+      content: `# cadenz-retro — Completion Gate
 
 - [ ] **Retro report written** to {{OUTPUT_DIR}}/
 - [ ] **Lessons extracted** (what went well / what didn't / action items)
@@ -214,7 +214,7 @@ Read this checklist BEFORE declaring dev complete. Every unchecked item is a blo
     },
     {
       path: `${dir}/checklist-prfaq.md`,
-      content: `# aped-prfaq — Completion Gate
+      content: `# cadenz-prfaq — Completion Gate
 
 - [ ] **PRFAQ document written** to {{OUTPUT_DIR}}/
 - [ ] **Press release section** complete

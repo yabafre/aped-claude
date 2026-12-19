@@ -1,13 +1,13 @@
 // Path A worktree-marker contract (6.12.2).
 //
-// Before 6.12.2 `aped-sprint` Path A (workmux dispatch) called `workmux add -p`
-// and never wrote `.aped/WORKTREE` — only `sprint-dispatch.sh` (Path B/C) did.
-// /aped-story would then silently fall through to solo mode inside the
+// Before 6.12.2 `cadenz-sprint` Path A (workmux dispatch) called `workmux add -p`
+// and never wrote `.cadenz/WORKTREE` — only `sprint-dispatch.sh` (Path B/C) did.
+// /cadenz-story would then silently fall through to solo mode inside the
 // workmux-created worktree, losing its sprint link.
 //
 // This test pins the fix:
 //   1. write-worktree-marker.sh exists, is idempotent, validates inputs.
-//   2. Path A in skills/aped-sprint/workflow.md.tmpl invokes the helper
+//   2. Path A in skills/cadenz-sprint/workflow.md.tmpl invokes the helper
 //      between `workmux add` and `workmux send`, and does NOT use `-p`
 //      anymore (the marker MUST exist before the prompt is queued).
 //   3. step-01-init.md HALTs when running inside a real worktree with
@@ -20,11 +20,11 @@ import { spawnSync } from 'node:child_process';
 import { scripts } from '../src/templates/scripts.js';
 import { skills } from '../src/templates/skills.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 const ALL_SKILLS = skills({
-  apedDir: APED_DIR,
+  cadenzDir: CADENZ_DIR,
   outputDir: OUTPUT_DIR,
   projectName: 'demo',
   authorName: 't',
@@ -70,20 +70,20 @@ afterEach(() => {
 
 describe('write-worktree-marker helper (6.12.2)', () => {
   function setup() {
-    sandbox = mkdtempSync(join(tmpdir(), 'aped-path-a-test-'));
-    worktree = mkdtempSync(join(tmpdir(), 'aped-path-a-wt-'));
+    sandbox = mkdtempSync(join(tmpdir(), 'cadenz-path-a-test-'));
+    worktree = mkdtempSync(join(tmpdir(), 'cadenz-path-a-wt-'));
     installScript(sandbox, 'write-worktree-marker.sh');
   }
 
   it('writes the legacy WORKTREE file in parallel mode', () => {
     setup();
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/write-worktree-marker.sh \
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/write-worktree-marker.sh \
         --worktree ${worktree} --story 1-1 --ticket KON-1 \
         --branch feature/KON-1-1-1 --mode parallel --project-root ${sandbox}`,
     );
     expect(r.code, r.stderr).toBe(0);
-    const marker = readFileSync(join(worktree, APED_DIR, 'WORKTREE'), 'utf8');
+    const marker = readFileSync(join(worktree, CADENZ_DIR, 'WORKTREE'), 'utf8');
     expect(marker).toMatch(/story_key: 1-1/);
     expect(marker).toMatch(/branch: feature\/KON-1-1-1/);
     expect(marker).toMatch(/sprint_mode: parallel/);
@@ -93,19 +93,19 @@ describe('write-worktree-marker helper (6.12.2)', () => {
   it('writes per-story WORKTREE.<key>.yaml in sequential mode', () => {
     setup();
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/write-worktree-marker.sh \
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/write-worktree-marker.sh \
         --worktree ${worktree} --story 2-1 --ticket KON-2 \
         --branch feature/KON-2-2-1 --mode sequential --project-root ${sandbox}`,
     );
     expect(r.code, r.stderr).toBe(0);
-    expect(existsSync(join(worktree, APED_DIR, 'WORKTREE.2-1.yaml'))).toBe(true);
-    expect(existsSync(join(worktree, APED_DIR, 'WORKTREE'))).toBe(false);
+    expect(existsSync(join(worktree, CADENZ_DIR, 'WORKTREE.2-1.yaml'))).toBe(true);
+    expect(existsSync(join(worktree, CADENZ_DIR, 'WORKTREE'))).toBe(false);
   });
 
   it('rejects invalid story keys (path traversal)', () => {
     setup();
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/write-worktree-marker.sh \
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/write-worktree-marker.sh \
         --worktree ${worktree} --story '1-1/../evil' --ticket KON-1 \
         --branch feature/x --mode sequential --project-root ${sandbox}`,
     );
@@ -117,13 +117,13 @@ describe('write-worktree-marker helper (6.12.2)', () => {
     setup();
     // Write a marker for story 1-1.
     run(
-      `bash ${sandbox}/${APED_DIR}/scripts/write-worktree-marker.sh \
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/write-worktree-marker.sh \
         --worktree ${worktree} --story 1-1 --ticket KON-1 \
         --branch feature/KON-1-1-1 --mode parallel --project-root ${sandbox}`,
     );
     // Try to clobber it with story 9-9 (parallel mode reuses the same path).
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/write-worktree-marker.sh \
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/write-worktree-marker.sh \
         --worktree ${worktree} --story 9-9 --ticket KON-9 \
         --branch feature/KON-9-9-9 --mode parallel --project-root ${sandbox}`,
     );
@@ -133,7 +133,7 @@ describe('write-worktree-marker helper (6.12.2)', () => {
 
   it('is idempotent on identical story_key (rewrites timestamp only)', () => {
     setup();
-    const cmd = `bash ${sandbox}/${APED_DIR}/scripts/write-worktree-marker.sh \
+    const cmd = `bash ${sandbox}/${CADENZ_DIR}/scripts/write-worktree-marker.sh \
       --worktree ${worktree} --story 1-1 --ticket KON-1 \
       --branch feature/KON-1-1-1 --mode parallel --project-root ${sandbox}`;
     const r1 = run(cmd);
@@ -145,8 +145,8 @@ describe('write-worktree-marker helper (6.12.2)', () => {
   it('exits 2 when worktree path is missing', () => {
     setup();
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/write-worktree-marker.sh \
-        --worktree /tmp/aped-does-not-exist-${Date.now()} --story 1-1 --ticket KON-1 \
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/write-worktree-marker.sh \
+        --worktree /tmp/cadenz-does-not-exist-${Date.now()} --story 1-1 --ticket KON-1 \
         --branch feature/x --mode parallel --project-root ${sandbox}`,
     );
     expect(r.code).toBe(2);
@@ -154,7 +154,7 @@ describe('write-worktree-marker helper (6.12.2)', () => {
   });
 });
 
-describe('aped-sprint Path A wiring (6.12.2)', () => {
+describe('cadenz-sprint Path A wiring (6.12.2)', () => {
   function readTpl(suffix: any) {
     const t = ALL_SKILLS.find((x) => x.path.endsWith(suffix));
     if (!t) throw new Error(`No skill template ending in ${suffix}`);
@@ -162,17 +162,17 @@ describe('aped-sprint Path A wiring (6.12.2)', () => {
   }
 
   it('workflow.md Path A invokes write-worktree-marker.sh', () => {
-    const wf = readTpl('aped-sprint/workflow.md');
+    const wf = readTpl('cadenz-sprint/workflow.md');
     expect(wf).toMatch(/scripts\/write-worktree-marker\.sh/);
   });
 
   it('workflow.md Path A queues the prompt via `workmux add -p` (6.12.4)', () => {
-    const wf = readTpl('aped-sprint/workflow.md');
+    const wf = readTpl('cadenz-sprint/workflow.md');
     // 6.12.4 reverted the 6.12.2 `add` + `send` split. Reason: `send` is
     // tmux send-keys under the hood and races Claude Code's TUI init —
     // keypresses arriving during init are swallowed. `-p` writes a prompt
     // file Claude Code reads at startup, before the TUI takes over.
-    expect(wf).toMatch(/workmux add\s+-p\s+"aped-story \{story-key\}"\s+"\$BRANCH"/);
+    expect(wf).toMatch(/workmux add\s+-p\s+"cadenz-story \{story-key\}"\s+"\$BRANCH"/);
   });
 
   function findDispatchBlock(wf: any) {
@@ -187,14 +187,14 @@ describe('aped-sprint Path A wiring (6.12.2)', () => {
   }
 
   it('workflow.md Path A writes the marker inside the dispatch block', () => {
-    const wf = readTpl('aped-sprint/workflow.md');
+    const wf = readTpl('cadenz-sprint/workflow.md');
     const block = findDispatchBlock(wf);
     expect(block, 'dispatch code block with `workmux add -p` exists').toBeTruthy();
     expect(block).toMatch(/scripts\/write-worktree-marker\.sh/);
   });
 
   it('workflow.md Path A no longer relies on `workmux send` for first-prompt delivery', () => {
-    const wf = readTpl('aped-sprint/workflow.md');
+    const wf = readTpl('cadenz-sprint/workflow.md');
     const block = findDispatchBlock(wf);
     // `workmux send` may appear in the recovery snippet (close+open) and
     // in monitoring tips — both are fine. The fresh-dispatch block must
@@ -203,7 +203,7 @@ describe('aped-sprint Path A wiring (6.12.2)', () => {
   });
 
   it('step-01-init HALTs when running inside a worktree with no marker', () => {
-    const init = readTpl('aped-story/steps/step-01-init.md');
+    const init = readTpl('cadenz-story/steps/step-01-init.md');
     expect(init).toMatch(/--git-common-dir/);
     expect(init).toMatch(/IN_WORKTREE=true/);
     expect(init).toMatch(/write-worktree-marker\.sh/);

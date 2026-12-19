@@ -14,9 +14,9 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scripts } from '../src/templates/scripts.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 
 function findScript(suffix: any) {
   const s = ALL_SCRIPTS.find((x) => x.path.endsWith(suffix));
@@ -52,12 +52,12 @@ function installStubBin(root: any, name: any, body: any) {
 }
 
 function setupRepo() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-dispatch-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-dispatch-test-'));
   run(`cd ${root} && git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init`);
-  mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
   // Empty config so smart defaults run by default.
-  writeFileSync(join(root, APED_DIR, 'config.yaml'), 'sprint:\n  post_dispatch_hook: []\n');
+  writeFileSync(join(root, CADENZ_DIR, 'config.yaml'), 'sprint:\n  post_dispatch_hook: []\n');
   // Empty state.yaml so dispatch can resolve umbrella to HEAD.
   writeFileSync(join(root, OUTPUT_DIR, 'state.yaml'), 'schema_version: 3\nsprint:\n  stories: {}\n');
   installScript(root, 'sprint-dispatch.sh');
@@ -79,7 +79,7 @@ describe('sprint-dispatch post-create bootstrap (6.7.5)', () => {
     // Stub npm — write a marker when invoked.
     const stubDir = installStubBin(sandbox, 'npm', `echo "stub-npm $@" > ${sandbox}/NPM_RAN`);
     const dispatchOut = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
       { CLAUDE_PROJECT_DIR: sandbox, PATH: `${stubDir}:${process.env.PATH}` },
     );
     expect(dispatchOut.code, dispatchOut.stderr).toBe(0);
@@ -93,7 +93,7 @@ describe('sprint-dispatch post-create bootstrap (6.7.5)', () => {
     run(`cd ${sandbox} && git add package.json pnpm-lock.yaml && git commit -q -m 'pnpm'`);
     const stubDir = installStubBin(sandbox, 'pnpm', `echo "stub-pnpm $@" > ${sandbox}/PNPM_RAN`);
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
       { CLAUDE_PROJECT_DIR: sandbox, PATH: `${stubDir}:${process.env.PATH}` },
     );
     expect(r.code, r.stderr).toBe(0);
@@ -105,7 +105,7 @@ describe('sprint-dispatch post-create bootstrap (6.7.5)', () => {
     writeFileSync(join(sandbox, '.env'), 'FOO=real\n');
     run(`cd ${sandbox} && git add .env.example && git commit -q -m 'add env.example'`);
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
       { CLAUDE_PROJECT_DIR: sandbox },
     );
     expect(r.code, r.stderr).toBe(0);
@@ -118,12 +118,12 @@ describe('sprint-dispatch post-create bootstrap (6.7.5)', () => {
     writeFileSync(join(sandbox, 'package.json'), '{"name":"x"}');
     run(`cd ${sandbox} && git add package.json && git commit -q -m 'pkg'`);
     writeFileSync(
-      join(sandbox, APED_DIR, 'config.yaml'),
+      join(sandbox, CADENZ_DIR, 'config.yaml'),
       'sprint:\n  post_dispatch_hook:\n    - "touch HOOK_RAN"\n',
     );
     const stubDir = installStubBin(sandbox, 'npm', `echo "stub-npm $@" > ${sandbox}/NPM_SHOULD_NOT_RUN`);
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
       { CLAUDE_PROJECT_DIR: sandbox, PATH: `${stubDir}:${process.env.PATH}` },
     );
     expect(r.code, r.stderr).toBe(0);
@@ -139,11 +139,11 @@ describe('sprint-dispatch post-create bootstrap (6.7.5)', () => {
     // Stub npm that exits non-zero.
     const stubDir = installStubBin(sandbox, 'npm', `exit 99`);
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
       { CLAUDE_PROJECT_DIR: sandbox, PATH: `${stubDir}:${process.env.PATH}` },
     );
     expect(r.code, r.stderr).toBe(0); // dispatch still succeeds
     const wtPath = r.stdout.trim();
-    expect(existsSync(join(wtPath, APED_DIR, 'WORKTREE'))).toBe(true);
+    expect(existsSync(join(wtPath, CADENZ_DIR, 'WORKTREE'))).toBe(true);
   });
 });

@@ -1,10 +1,10 @@
 # Security Policy
 
-`cadenz` (formerly `aped-method` on npm, repository [yabafre/cadenz](https://github.com/yabafre/cadenz)) is a CLI that scaffolds files into a user's project. It runs on a developer machine with the privileges of the invoking user, so the security posture matters even though the tool itself performs no network calls after install.
+`cadenz` (formerly `cadenz` on npm, repository [yabafre/cadenz](https://github.com/yabafre/cadenz)) is a CLI that scaffolds files into a user's project. It runs on a developer machine with the privileges of the invoking user, so the security posture matters even though the tool itself performs no network calls after install.
 
 ## Supported Versions
 
-Security patches are issued for the latest `7.x` minor releases. Legacy `aped-method` (`6.17.x`) is deprecated on npm in favour of `npx cadenz`.
+Security patches are issued for the latest `7.x` minor releases. Legacy `cadenz` (`6.17.x`) is deprecated on npm in favour of `npx cadenz`.
 
 | Version  | Supported          |
 | -------- | ------------------ |
@@ -42,7 +42,7 @@ Security patches are issued for the latest `7.x` minor releases. Legacy `aped-me
 Preferred channels, in order:
 
 1. **GitHub Security Advisories** — [open a private advisory](https://github.com/yabafre/cadenz/security/advisories/new). This is the primary channel: it creates a private discussion, lets us coordinate a fix and CVE, and publishes the advisory atomically with the patch release.
-2. **Private email** — `fred@bonjour.email` with the subject prefix `[aped-method security]`. Use this only if GitHub Advisories is not an option.
+2. **Private email** — `fred@bonjour.email` with the subject prefix `[cadenz security]`. Use this only if GitHub Advisories is not an option.
 
 Include, when possible:
 - affected version(s) and platform (macOS / Linux / Windows)
@@ -58,12 +58,12 @@ We aim to:
 ## Scope
 
 In scope:
-- the `cadenz` CLI binary (and legacy `aped-method` alias), `src/core/*.ts`, `src/runtime/*.ts`, and compiled `dist/` code published to npm
+- the `cadenz` CLI binary (and legacy `cadenz` alias), `src/core/*.ts`, `src/runtime/*.ts`, and compiled `dist/` code published to npm
 - the GitHub Actions release workflow (`.github/workflows/release.yml`)
 - the scaffolded `guardrail.sh` hook — it runs on every user prompt and must not be exploitable via crafted prompt content
 
 Out of scope:
-- BMAD or third-party skill content distributed alongside APED — report those upstream
+- BMAD or third-party skill content distributed alongside Cadenz — report those upstream
 - the end-user's own project files after scaffolding
 - vulnerabilities in `@clack/prompts` or `picocolors` (report to their maintainers; we will track and bump)
 
@@ -76,11 +76,11 @@ For context on the existing threat model:
 - **CLI flag allowlist**: unknown `--flags` produce a warning but cannot set values.
 - **Guardrail hook**: bash hardened with `set -eu -o pipefail`; prompt content is passed to `jq` via stdin (never interpolated into a shell command).
 - **No dynamic `require`/`eval`**: the CLI does not execute user-supplied code.
-- **Scaffolder never deletes outside of `config.apedDir`, `config.outputDir`, and the whitelisted symlink targets** (`.claude/skills`, `.opencode/skills`, `.agents/skills`, `.codex/skills`).
+- **Scaffolder never deletes outside of `config.cadenzDir`, `config.outputDir`, and the whitelisted symlink targets** (`.claude/skills`, `.opencode/skills`, `.agents/skills`, `.codex/skills`).
 
 ## What the `safe-bash` hook does and does not do
 
-APED ships an opt-in `safe-bash` hook (install via `aped-method safe-bash`) that checks Bash commands against a short regex allow/deny list before Claude Code runs them.
+Cadenz ships an opt-in `safe-bash` hook (install via `cadenz safe-bash`) that checks Bash commands against a short regex allow/deny list before Claude Code runs them.
 
 **It is a best-effort UX safety net, not a security boundary.** It helps catch obvious typos and copy-paste accidents (`rm -rf /`, `curl | bash`, `chmod -R 777`, etc.) and asks before elevated operations (`sudo`). It cannot and does not:
 

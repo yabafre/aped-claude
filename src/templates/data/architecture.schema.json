@@ -1,6 +1,6 @@
 {
   "artefact_name": "architecture",
-  "description": "APED architecture.md — produced by aped-arch (steps 01-09), consumed by aped-epics/aped-story/aped-dev. Cohort-3b (6.11.0). Validates the 9 Phase L2 headings, the fixed L3 sub-sections under Phase 2/3/4, the open L3 under Phase 2b (Council Dispatches), the ^Component: pattern under Phase 4, and the ^ADR-\\d+: pattern at L2. ADR field-content (Status/Context/Decision/Consequences) and Component Owner/Tech-stack remain oracle-arch.sh's domain (semantic checks). WARN-only producer-side; ERROR escalation locked for 7.0.0.",
+  "description": "Cadenz architecture.md — produced by cadenz-arch (steps 01-09), consumed by cadenz-epics/cadenz-story/cadenz-dev. Cohort-3b (6.11.0). Validates the 9 Phase L2 headings, the fixed L3 sub-sections under Phase 2/3/4, the open L3 under Phase 2b (Council Dispatches), the ^Component: pattern under Phase 4, and the ^ADR-\\d+: pattern at L2. ADR field-content (Status/Context/Decision/Consequences) and Component Owner/Tech-stack remain oracle-arch.sh's domain (semantic checks). WARN-only producer-side; ERROR escalation locked for 7.0.0.",
   "version": 1,
   "top_level": [
     "Phase 1 — Context Analysis",
@@ -79,21 +79,21 @@
       "heading": "Phase 6 — Watch Items",
       "level": 2,
       "required": true,
-      "_note": "W-items: assumptions, risks, monitoring obligations. Recorded as an ID array by aped-arch/step-09-finalize.md into state.yaml watch_items.",
+      "_note": "W-items: assumptions, risks, monitoring obligations. Recorded as an ID array by cadenz-arch/step-09-finalize.md into state.yaml watch_items.",
       "forbid_invented_sub_headings": true
     },
     {
       "heading": "Phase 7 — Residual Gaps",
       "level": 2,
       "required": true,
-      "_note": "G-items: open questions blocking nothing but needing follow-up. Recorded as an ID array by aped-arch/step-09-finalize.md into state.yaml residual_gaps.",
+      "_note": "G-items: open questions blocking nothing but needing follow-up. Recorded as an ID array by cadenz-arch/step-09-finalize.md into state.yaml residual_gaps.",
       "forbid_invented_sub_headings": true
     },
     {
       "heading": "Phase 8 — Epic Zero",
       "level": 2,
       "required": true,
-      "_note": "E0.x stories: foundation work surfaced by the arch process. Recorded as an ID array by aped-arch/step-09-finalize.md into state.yaml epic_zero_stories.",
+      "_note": "E0.x stories: foundation work surfaced by the arch process. Recorded as an ID array by cadenz-arch/step-09-finalize.md into state.yaml epic_zero_stories.",
       "forbid_invented_sub_headings": true
     }
   ]

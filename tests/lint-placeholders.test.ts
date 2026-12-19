@@ -8,24 +8,24 @@ import { scripts } from '../src/templates/scripts.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const APED_SKILLS_TPL_DIR = join(__dirname, '..', 'src', 'templates', 'skills', 'aped-skills');
+const CADENZ_SKILLS_TPL_DIR = join(__dirname, '..', 'src', 'templates', 'skills', 'cadenz-skills');
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 const LINT_TPL = ALL_SCRIPTS.find((s) => s.path.endsWith('lint-placeholders.sh'));
 
 function setupSandbox({ enabled = true } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'aped-lint-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-lint-test-'));
   mkdirSync(join(root, '.git'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
   const lint = join(root, LINT_TPL!.path);
   writeFileSync(lint, LINT_TPL!.content);
   chmodSync(lint, 0o755);
   // Minimal config.yaml — only the placeholder_lint flag is read.
   writeFileSync(
-    join(root, APED_DIR, 'config.yaml'),
+    join(root, CADENZ_DIR, 'config.yaml'),
     `project_name: test\nplaceholder_lint:\n  enabled: ${enabled}\n`,
   );
   return { root, lint };
@@ -144,15 +144,15 @@ describe('lint-placeholders.sh — I/O matrix', () => {
     // Edge case: `enabled: false  # disabled in CI` — pre-patch the gsub
     // didn't strip the comment, so ENABLED became "false#disabled" and
     // the kill switch silently failed to trigger.
-    const root = mkdtempSync(join(tmpdir(), 'aped-lint-test-'));
+    const root = mkdtempSync(join(tmpdir(), 'cadenz-lint-test-'));
     mkdirSync(join(root, '.git'), { recursive: true });
-    mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+    mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
     mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
     const lint = join(root, LINT_TPL!.path);
     writeFileSync(lint, LINT_TPL!.content);
     chmodSync(lint, 0o755);
     writeFileSync(
-      join(root, APED_DIR, 'config.yaml'),
+      join(root, CADENZ_DIR, 'config.yaml'),
       `placeholder_lint:\n  enabled: false  # disabled in CI\n`,
     );
     const f = join(root, OUTPUT_DIR, 'dirty.md');
@@ -170,15 +170,15 @@ describe('lint-placeholders.sh — I/O matrix', () => {
     // Edge case: unanchored regex pre-patch matched any line starting with
     // `placeholder_lint:` — including `placeholder_lint_legacy:`. Anchoring
     // to end-of-line + whitespace prevents the false match.
-    const root = mkdtempSync(join(tmpdir(), 'aped-lint-test-'));
+    const root = mkdtempSync(join(tmpdir(), 'cadenz-lint-test-'));
     mkdirSync(join(root, '.git'), { recursive: true });
-    mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+    mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
     mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
     const lint = join(root, LINT_TPL!.path);
     writeFileSync(lint, LINT_TPL!.content);
     chmodSync(lint, 0o755);
     writeFileSync(
-      join(root, APED_DIR, 'config.yaml'),
+      join(root, CADENZ_DIR, 'config.yaml'),
       // Only the legacy block has enabled: false. The real placeholder_lint
       // block is absent → lint should run (default-on), and we put TBD in
       // the file to assert it does run.
@@ -195,7 +195,7 @@ describe('lint-placeholders.sh — I/O matrix', () => {
     }
   });
 
-  // ── Tier 4: aped-skills/ reference files must pass the lint ─────────────
+  // ── Tier 4: cadenz-skills/ reference files must pass the lint ─────────────
   // These three reference files are lifted from `obra/superpowers` and contain
   // legitimate reference content (e.g. illustrative `<placeholder>` mentions
   // inside fenced examples, the word "TBD" cited inside a discussion of why
@@ -208,7 +208,7 @@ describe('lint-placeholders.sh — I/O matrix', () => {
   // pending contract) rather than failing — the contract is the lint *will*
   // pass on them once they ship.
   function lintsClean(suffix: any) {
-    const filePath = join(APED_SKILLS_TPL_DIR, suffix);
+    const filePath = join(CADENZ_SKILLS_TPL_DIR, suffix);
     if (!existsSync(filePath)) {
       // Contract pending — file written by the parallel skills agent.
       return { skipped: true as const };
@@ -219,35 +219,35 @@ describe('lint-placeholders.sh — I/O matrix', () => {
     return { skipped: false as const, ...runLint(sb.lint, dest, sb.root) };
   }
 
-  it('aped-skills/anthropic-best-practices.md passes the lint', () => {
+  it('cadenz-skills/anthropic-best-practices.md passes the lint', () => {
     const r = lintsClean('anthropic-best-practices.md');
     if (r.skipped) return; // contract pending
     expect(r.code, r.stdout || r.stderr).toBe(0);
     expect(r.stdout).toBe('');
   });
 
-  it('aped-skills/persuasion-principles.md passes the lint', () => {
+  it('cadenz-skills/persuasion-principles.md passes the lint', () => {
     const r = lintsClean('persuasion-principles.md');
     if (r.skipped) return; // contract pending
     expect(r.code, r.stdout || r.stderr).toBe(0);
     expect(r.stdout).toBe('');
   });
 
-  it('aped-skills/testing-skills-with-subagents.md passes the lint', () => {
+  it('cadenz-skills/testing-skills-with-subagents.md passes the lint', () => {
     const r = lintsClean('testing-skills-with-subagents.md');
     if (r.skipped) return; // contract pending
     expect(r.code, r.stdout || r.stderr).toBe(0);
     expect(r.stdout).toBe('');
   });
 
-  it('aped-lint-disable / aped-lint-enable markers exempt wrapped lines', () => {
-    // Reference docs (aped-skills/*.md) need to quote the banned tokens
-    // verbatim. Lines bracketed by `<!-- aped-lint-disable -->` and
-    // `<!-- aped-lint-enable -->` are blanked by the awk pre-pass before
+  it('cadenz-lint-disable / cadenz-lint-enable markers exempt wrapped lines', () => {
+    // Reference docs (cadenz-skills/*.md) need to quote the banned tokens
+    // verbatim. Lines bracketed by `<!-- cadenz-lint-disable -->` and
+    // `<!-- cadenz-lint-enable -->` are blanked by the awk pre-pass before
     // scanning, so reported line numbers still match the source file.
-    const root = mkdtempSync(join(tmpdir(), 'aped-lint-test-'));
+    const root = mkdtempSync(join(tmpdir(), 'cadenz-lint-test-'));
     mkdirSync(join(root, '.git'), { recursive: true });
-    mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+    mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
     mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
     const lint = join(root, LINT_TPL!.path);
     writeFileSync(lint, LINT_TPL!.content);
@@ -258,10 +258,10 @@ describe('lint-placeholders.sh — I/O matrix', () => {
       [
         '# Reference doc',
         '',
-        '<!-- aped-lint-disable -->',
+        '<!-- cadenz-lint-disable -->',
         '- `TBD`, `TODO`, `FIXME`, `XXX`',
         '- "Add appropriate error handling"',
-        '<!-- aped-lint-enable -->',
+        '<!-- cadenz-lint-enable -->',
         '',
         'Outside the block, TBD must still trip the lint.',
         '',
@@ -284,15 +284,15 @@ describe('lint-placeholders.sh — I/O matrix', () => {
     // Edge case: pre-patch the awk matched any indented `enabled:` line
     // inside the placeholder_lint block — including a deeply-nested one.
     // Now only 2-space (canonical first-child) indent counts.
-    const root = mkdtempSync(join(tmpdir(), 'aped-lint-test-'));
+    const root = mkdtempSync(join(tmpdir(), 'cadenz-lint-test-'));
     mkdirSync(join(root, '.git'), { recursive: true });
-    mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+    mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
     mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
     const lint = join(root, LINT_TPL!.path);
     writeFileSync(lint, LINT_TPL!.content);
     chmodSync(lint, 0o755);
     writeFileSync(
-      join(root, APED_DIR, 'config.yaml'),
+      join(root, CADENZ_DIR, 'config.yaml'),
       // Top-level enabled is absent; a nested rules.enabled: false should
       // NOT disable the lint.
       `placeholder_lint:\n  rules:\n    enabled: false\n`,

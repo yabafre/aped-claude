@@ -23,8 +23,8 @@ function runHook(payload: any, projectDir: any) {
 // and caused prettier/eslint to rewrite a file outside the project.
 describe('post-edit-typescript symlink resolution (4.2.1)', () => {
   it('exits silently when the target resolves outside the project root via a symlink', () => {
-    const root = mkdtempSync(join(tmpdir(), 'aped-pet-outside-'));
-    const project = mkdtempSync(join(tmpdir(), 'aped-pet-project-'));
+    const root = mkdtempSync(join(tmpdir(), 'cadenz-pet-outside-'));
+    const project = mkdtempSync(join(tmpdir(), 'cadenz-pet-project-'));
     const outsideFile = join(root, 'outside.ts');
     writeFileSync(outsideFile, 'export const x = 1;\n');
 
@@ -48,7 +48,7 @@ describe('post-edit-typescript symlink resolution (4.2.1)', () => {
   });
 
   it('exits silently when the target file does not exist (no realpath crash)', () => {
-    const project = mkdtempSync(join(tmpdir(), 'aped-pet-missing-'));
+    const project = mkdtempSync(join(tmpdir(), 'cadenz-pet-missing-'));
     try {
       const result = runHook(
         { tool_name: 'Write', tool_input: { file_path: join(project, 'never-existed.ts') } },
@@ -63,7 +63,7 @@ describe('post-edit-typescript symlink resolution (4.2.1)', () => {
   });
 
   it('does not crash on a regular project-internal .ts file (sanity)', () => {
-    const project = mkdtempSync(join(tmpdir(), 'aped-pet-sanity-'));
+    const project = mkdtempSync(join(tmpdir(), 'cadenz-pet-sanity-'));
     const internalFile = join(project, 'internal.ts');
     writeFileSync(internalFile, 'export const x = 1;\n');
 
@@ -82,7 +82,7 @@ describe('post-edit-typescript symlink resolution (4.2.1)', () => {
   });
 
   it('exits silently when tool_name is not Write/Edit/MultiEdit (sanity)', () => {
-    const project = mkdtempSync(join(tmpdir(), 'aped-pet-toolname-'));
+    const project = mkdtempSync(join(tmpdir(), 'cadenz-pet-toolname-'));
     try {
       const result = runHook(
         { tool_name: 'Read', tool_input: { file_path: join(project, 'whatever.ts') } },

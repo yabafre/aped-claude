@@ -1,4 +1,4 @@
-// Single source of truth for APED v7 schemas (Zod -> runtime validation + TS types + JSON Schema).
+// Single source of truth for Cadenz v7 schemas (Zod -> runtime validation + TS types + JSON Schema).
 import { z } from 'zod';
 
 export const PHASE_ENUM = z.enum([
@@ -99,7 +99,7 @@ export const StateV5Schema = z.object({
 });
 export type StateV5 = z.infer<typeof StateV5Schema>;
 
-// 5-layer customization schema (sparse .aped/custom/*.toml overrides).
+// 5-layer customization schema (sparse .cadenz/custom/*.toml overrides).
 export const KeyedLensOverrideSchema = z.object({
   id: z.string().min(1),
   instruction: z.string().optional(),

@@ -17,9 +17,9 @@ import { scripts } from '../src/templates/scripts.js';
 // Materialise the sync-log.sh template into a fresh sandbox per test, with
 // a minimal config.yaml that turns the helper on. Mirrors the sandbox setup
 // in sprint-scripts.test.js so the patterns stay aligned across the suite.
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 
 function findScript(suffix: any) {
   const s = ALL_SCRIPTS.find((x) => x.path.endsWith(suffix));
@@ -28,9 +28,9 @@ function findScript(suffix: any) {
 }
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-sync-log-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-sync-log-test-'));
   mkdirSync(join(root, '.git'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
   return root;
 }
@@ -46,7 +46,7 @@ function installScript(root: any, suffix: any) {
 
 function writeConfig(root: any, enabled = true) {
   writeFileSync(
-    join(root, APED_DIR, 'config.yaml'),
+    join(root, CADENZ_DIR, 'config.yaml'),
     `sync_logs:\n  enabled: ${enabled ? 'true' : 'false'}\n  dir: "docs/sync-logs/"\n`,
   );
 }
@@ -72,7 +72,7 @@ beforeEach(() => {
   sandbox = setupSandbox();
   installScript(sandbox, 'sync-log.sh');
   writeConfig(sandbox, true);
-  scriptPath = `${sandbox}/${APED_DIR}/scripts/sync-log.sh`;
+  scriptPath = `${sandbox}/${CADENZ_DIR}/scripts/sync-log.sh`;
 });
 afterEach(() => {
   rmSync(sandbox, { recursive: true, force: true });
@@ -292,7 +292,7 @@ function writeConfigWithRetention(root: any, { mode, keepLastN }: { mode?: strin
     lines.push(`    mode: ${mode}`);
     if (keepLastN !== undefined) lines.push(`    keep_last_n: ${keepLastN}`);
   }
-  writeFileSync(join(root, APED_DIR, 'config.yaml'), lines.join('\n') + '\n');
+  writeFileSync(join(root, CADENZ_DIR, 'config.yaml'), lines.join('\n') + '\n');
 }
 
 function syncLogDir(root: any) {

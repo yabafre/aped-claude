@@ -1,12 +1,12 @@
-// Merge-safety contract for .codex/config.toml: APED touches only its own
+// Merge-safety contract for .codex/config.toml: Cadenz touches only its own
 // sections; unrelated keys survive verbatim; the merge is a fixed point.
 import { describe, it, expect } from 'vitest';
 import { buildCodexConfigToml } from '../src/templates/codex.js';
 
-const apedState = {
+const cadenzState = {
   command: 'node',
-  args: ['.aped/mcp/aped-state-server.mjs'],
-  env: { APED_DIR: '.aped' },
+  args: ['.cadenz/mcp/cadenz-state-server.mjs'],
+  env: { CADENZ_DIR: '.cadenz' },
 };
 
 const EXISTING = `personality = "pragmatic"
@@ -25,7 +25,7 @@ js_repl = false
 
 describe('buildCodexConfigToml — merge into an existing config', () => {
   const merged = buildCodexConfigToml(
-    { mcpServers: { 'aped-state': apedState }, hooksEnabled: true },
+    { mcpServers: { 'cadenz-state': cadenzState }, hooksEnabled: true },
     { existingToml: EXISTING },
   );
 
@@ -42,8 +42,8 @@ describe('buildCodexConfigToml — merge into an existing config', () => {
     expect(merged).toContain('args = ["-y", "@upstash/context7-mcp"]');
   });
 
-  it('adds the APED mcp table and the codex_hooks flag while keeping sibling [features] keys', () => {
-    expect(merged).toContain('[mcp_servers.aped-state]');
+  it('adds the Cadenz mcp table and the codex_hooks flag while keeping sibling [features] keys', () => {
+    expect(merged).toContain('[mcp_servers.cadenz-state]');
     expect(merged).toContain('[features]');
     expect(merged).toContain('js_repl = false');
     expect(merged).toContain('codex_hooks = true');
@@ -51,7 +51,7 @@ describe('buildCodexConfigToml — merge into an existing config', () => {
 
   it('is a fixed point — merge(merge(x)) === merge(x)', () => {
     const again = buildCodexConfigToml(
-      { mcpServers: { 'aped-state': apedState }, hooksEnabled: true },
+      { mcpServers: { 'cadenz-state': cadenzState }, hooksEnabled: true },
       { existingToml: merged },
     );
     expect(again).toBe(merged);
@@ -62,21 +62,21 @@ describe('buildCodexConfigToml — merge into an existing config', () => {
 command = "npx"
 `;
     const out = buildCodexConfigToml(
-      { mcpServers: { 'aped-state': apedState }, hooksEnabled: false },
+      { mcpServers: { 'cadenz-state': cadenzState }, hooksEnabled: false },
       { existingToml: noPersona },
     );
     expect(out).not.toContain('personality');
     expect(out).toContain('[mcp_servers.context7]');
-    expect(out).toContain('[mcp_servers.aped-state]');
+    expect(out).toContain('[mcp_servers.cadenz-state]');
   });
 
   it('drops codex_hooks when hooks are toggled off, keeping the rest', () => {
     const out = buildCodexConfigToml(
-      { mcpServers: { 'aped-state': apedState }, hooksEnabled: false },
+      { mcpServers: { 'cadenz-state': cadenzState }, hooksEnabled: false },
       { existingToml: merged },
     );
     expect(out).not.toContain('codex_hooks');
     expect(out).toContain('js_repl = false');
-    expect(out).toContain('[mcp_servers.aped-state]');
+    expect(out).toContain('[mcp_servers.cadenz-state]');
   });
 });

@@ -10,7 +10,7 @@ const SKILLS_DIR = join(__dirname, '..', 'src', 'templates', 'skills');
 // (4.3.0 lint contract still applies; just resolve the source file based on layout.)
 function resolveSkillEntries(dir: any) {
   return readdirSync(dir)
-    .filter((f) => f.startsWith('aped-') && f !== 'aped-skills')
+    .filter((f) => f.startsWith('cadenz-') && f !== 'cadenz-skills')
     .map((f) => {
       const path = join(dir, f);
       const stat = statSync(path);
@@ -37,7 +37,7 @@ const skillFiles = resolveSkillEntries(SKILLS_DIR);
 // 2) Empty description never routes.
 //
 // We require every description to be wrapped in single/double quotes (or a
-// folded-scalar block, though APED currently uses single quotes).
+// folded-scalar block, though Cadenz currently uses single quotes).
 describe('skill frontmatter description lint (4.3.0 — H3)', () => {
   it('returns at least 27 skill entries (sanity)', () => {
     expect(skillFiles.length).toBeGreaterThanOrEqual(27);

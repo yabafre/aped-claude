@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// 5-layer deterministic customization resolver for APED v7 (.aped/custom/*.toml).
+// 5-layer deterministic customization resolver for Cadenz v7 (.cadenz/custom/*.toml).
 // Precedence:
 //   1. <skill>/customize.toml         (shipped defaults)
-//   2. .aped/custom/rules.toml        (committed team cross-skill glob rules)
-//   3. .aped/custom/<skill>.toml      (committed team per-skill override)
-//   4. .aped/custom/rules.user.toml   (gitignored personal cross-skill glob rules)
-//   5. .aped/custom/<skill>.user.toml (gitignored personal per-skill override)
+//   2. .cadenz/custom/rules.toml        (committed team cross-skill glob rules)
+//   3. .cadenz/custom/<skill>.toml      (committed team per-skill override)
+//   4. .cadenz/custom/rules.user.toml   (gitignored personal cross-skill glob rules)
+//   5. .cadenz/custom/<skill>.user.toml (gitignored personal per-skill override)
 //
 // Automatically falls back read-only to the main checkout's gitignored *.user.toml
 // when executed inside a linked git worktree.
@@ -24,7 +24,7 @@ import {
 
 export interface ResolveCustomizationOptions {
   projectRoot: string;
-  apedDir?: string;
+  cadenzDir?: string;
   skillName: string;
   defaults?: SkillCustomize;
   defaultsPath?: string;
@@ -68,14 +68,14 @@ function readTomlIfExists(filePath: string): TomlDocument | null {
 
 function resolveUserFilePath(
   projectRoot: string,
-  apedDir: string,
+  cadenzDir: string,
   fileName: string,
   mainRoot: string | null,
 ): string | null {
-  const local = join(projectRoot, apedDir, 'custom', fileName);
+  const local = join(projectRoot, cadenzDir, 'custom', fileName);
   if (existsSync(local)) return local;
   if (mainRoot) {
-    const fallback = join(mainRoot, apedDir, 'custom', fileName);
+    const fallback = join(mainRoot, cadenzDir, 'custom', fileName);
     if (existsSync(fallback)) return fallback;
   }
   return null;
@@ -173,7 +173,7 @@ function applyCrossSkillRules(
 }
 
 export function resolveCustomization(opts: ResolveCustomizationOptions): ResolveCustomizationResult {
-  const apedDir = opts.apedDir ?? '.aped';
+  const cadenzDir = opts.cadenzDir ?? '.cadenz';
   const strict = opts.strict ?? true;
   const layersLoaded: string[] = [];
   const warnings: string[] = [];
@@ -190,7 +190,7 @@ export function resolveCustomization(opts: ResolveCustomizationOptions): Resolve
   }
 
   // Layer 2: committed team cross-skill rules
-  const teamRulesPath = join(opts.projectRoot, apedDir, 'custom', 'rules.toml');
+  const teamRulesPath = join(opts.projectRoot, cadenzDir, 'custom', 'rules.toml');
   const teamRulesDoc = readTomlIfExists(teamRulesPath);
   if (teamRulesDoc) {
     resolved = applyCrossSkillRules(resolved, teamRulesDoc, opts.skillName, teamRulesPath, warnings);
@@ -198,7 +198,7 @@ export function resolveCustomization(opts: ResolveCustomizationOptions): Resolve
   }
 
   // Layer 3: committed team per-skill override
-  const teamSkillPath = join(opts.projectRoot, apedDir, 'custom', `${opts.skillName}.toml`);
+  const teamSkillPath = join(opts.projectRoot, cadenzDir, 'custom', `${opts.skillName}.toml`);
   const teamSkillDoc = readTomlIfExists(teamSkillPath);
   if (teamSkillDoc) {
     const parsed = SkillCustomizeSchema.safeParse(teamSkillDoc);
@@ -214,7 +214,7 @@ export function resolveCustomization(opts: ResolveCustomizationOptions): Resolve
   }
 
   // Layer 4: personal cross-skill rules (worktree-aware)
-  const userRulesPath = resolveUserFilePath(opts.projectRoot, apedDir, 'rules.user.toml', mainRoot);
+  const userRulesPath = resolveUserFilePath(opts.projectRoot, cadenzDir, 'rules.user.toml', mainRoot);
   if (userRulesPath) {
     const userRulesDoc = readTomlIfExists(userRulesPath);
     if (userRulesDoc) {
@@ -224,7 +224,7 @@ export function resolveCustomization(opts: ResolveCustomizationOptions): Resolve
   }
 
   // Layer 5: personal per-skill override (worktree-aware)
-  const userSkillPath = resolveUserFilePath(opts.projectRoot, apedDir, `${opts.skillName}.user.toml`, mainRoot);
+  const userSkillPath = resolveUserFilePath(opts.projectRoot, cadenzDir, `${opts.skillName}.user.toml`, mainRoot);
   if (userSkillPath) {
     const userSkillDoc = readTomlIfExists(userSkillPath);
     if (userSkillDoc) {

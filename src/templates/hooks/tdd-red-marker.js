@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// APED tdd-red-marker — PostToolUse advisory hook (opt-in).
+// Cadenz tdd-red-marker — PostToolUse advisory hook (opt-in).
 //
 // Pocock workshop discipline (L1742-1769): TDD requires watching the test
-// fail before writing the implementation. The aped-dev RED phase requires
+// fail before writing the implementation. The cadenz-dev RED phase requires
 // the agent to emit a literal `Confirmed RED: <test> failed at <file:line>
 // — <reason>` token before any GREEN-phase Edit. This hook checks the
 // recent transcript and emits an advisory when a non-test file is edited
@@ -45,7 +45,7 @@ const TEST_PATH_PATTERNS = [
 // Files matching these are NEITHER test nor production — config, docs,
 // schema. Skip the witness check entirely.
 const NEUTRAL_PATH_PATTERNS = [
-  /\/\.aped\//,
+  /\/\.cadenz\//,
   /\.md$/,
   /\.json$/,
   /\.yaml$/,
@@ -138,8 +138,8 @@ process.stdin.on('end', () => {
     'but no `Confirmed RED:` witness token appears in the recent transcript. ' +
     'Pocock\'s TDD discipline (workshop L1742-1769) requires WATCHING the test fail before writing the implementation. ' +
     'Re-run the test, capture the failure, and emit `Confirmed RED: <test-name> failed at <file:line> — <reason>` ' +
-    'before continuing the GREEN phase. (See aped-dev.md § RED.) ' +
-    'This advisory does not block your tool call — but if you skip it, the GATE check in aped-dev Self-Review will fail.';
+    'before continuing the GREEN phase. (See cadenz-dev.md § RED.) ' +
+    'This advisory does not block your tool call — but if you skip it, the GATE check in cadenz-dev Self-Review will fail.';
 
   process.stdout.write(JSON.stringify({
     hookSpecificOutput: {

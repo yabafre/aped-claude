@@ -10,10 +10,10 @@ import { references } from '../src/templates/references.js';
 // no sub_sections. 7 level-2 required sections + lines_match on FR / NFR
 // bullet shapes (accepts legacy FR1: and canonical FR-1: and bold-wrapped).
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
-const ALL_REFS = references({ apedDir: APED_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
+const ALL_REFS = references({ cadenzDir: CADENZ_DIR });
 
 function findScript(suffix: any) {
   const s = ALL_SCRIPTS.find((x) => x.path.endsWith(suffix));
@@ -27,17 +27,17 @@ function findRef(suffix: any) {
 }
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-prd-schema-test-'));
-  mkdirSync(join(root, APED_DIR, 'scripts', 'lib'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'data'), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-prd-schema-test-'));
+  mkdirSync(join(root, CADENZ_DIR, 'scripts', 'lib'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'data'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
-  // 6.10.0 — the cohort-3 validator lives at ${APED_DIR}/scripts/validate-prd.sh
-  // (shared dir), NOT ${APED_DIR}/aped-prd/scripts/validate-prd.sh (legacy).
+  // 6.10.0 — the cohort-3 validator lives at ${CADENZ_DIR}/scripts/validate-prd.sh
+  // (shared dir), NOT ${CADENZ_DIR}/cadenz-prd/scripts/validate-prd.sh (legacy).
   const validator = findScript('scripts/validate-prd.sh');
   // Note: there are TWO entries with this filename suffix; we want the shared one.
-  // Both end in `scripts/validate-prd.sh` — the shared has no `aped-prd/` in path.
+  // Both end in `scripts/validate-prd.sh` — the shared has no `cadenz-prd/` in path.
   const sharedValidator = ALL_SCRIPTS.find(
-    (x) => x.path.endsWith('scripts/validate-prd.sh') && !x.path.includes('aped-prd'),
+    (x) => x.path.endsWith('scripts/validate-prd.sh') && !x.path.includes('cadenz-prd'),
   );
   if (!sharedValidator) throw new Error('cohort-3 shared validate-prd.sh not found');
   const walker = findScript('scripts/lib/markdown-schema-walk.mjs');

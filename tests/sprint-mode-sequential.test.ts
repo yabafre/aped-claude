@@ -11,9 +11,9 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scripts } from '../src/templates/scripts.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 
 function findScript(suffix: any) {
   const s = ALL_SCRIPTS.find((x) => x.path.endsWith(suffix));
@@ -48,9 +48,9 @@ function run(cmd: any, env = {}) {
 }
 
 function setupRepo() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-seq-test-'));
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-seq-test-'));
   run(`cd ${root} && git init -q && git config user.email t@t && git config user.name t && git commit -q --allow-empty -m init`);
-  mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
   return root;
 }
@@ -62,7 +62,7 @@ afterEach(() => { rmSync(sandbox, { recursive: true, force: true }); });
 describe('migrate-state v3 → v4 (6.7.5)', () => {
   it('seeds sprint.mode: parallel and sprint.stack_order: [] when absent', () => {
     installScript(sandbox, 'migrate-state.sh');
-    writeFileSync(join(sandbox, APED_DIR, 'config.yaml'), 'project_name: test\n');
+    writeFileSync(join(sandbox, CADENZ_DIR, 'config.yaml'), 'project_name: test\n');
     writeFileSync(
       join(sandbox, OUTPUT_DIR, 'state.yaml'),
       `schema_version: 3
@@ -75,7 +75,7 @@ sprint:
   stories: {}
 `,
     );
-    const r = run(`bash ${sandbox}/${APED_DIR}/scripts/migrate-state.sh`, { CLAUDE_PROJECT_DIR: sandbox });
+    const r = run(`bash ${sandbox}/${CADENZ_DIR}/scripts/migrate-state.sh`, { CLAUDE_PROJECT_DIR: sandbox });
     expect(r.code, r.stderr).toBe(0);
     const after = readFileSync(join(sandbox, OUTPUT_DIR, 'state.yaml'), 'utf8');
     expect(after).toMatch(/schema_version:\s*4/);
@@ -87,7 +87,7 @@ sprint:
 
   it('preserves a hand-set sprint.mode: sequential on re-migration', () => {
     installScript(sandbox, 'migrate-state.sh');
-    writeFileSync(join(sandbox, APED_DIR, 'config.yaml'), 'project_name: test\n');
+    writeFileSync(join(sandbox, CADENZ_DIR, 'config.yaml'), 'project_name: test\n');
     writeFileSync(
       join(sandbox, OUTPUT_DIR, 'state.yaml'),
       `schema_version: 3
@@ -104,7 +104,7 @@ sprint:
   stories: {}
 `,
     );
-    const r = run(`bash ${sandbox}/${APED_DIR}/scripts/migrate-state.sh`, { CLAUDE_PROJECT_DIR: sandbox });
+    const r = run(`bash ${sandbox}/${CADENZ_DIR}/scripts/migrate-state.sh`, { CLAUDE_PROJECT_DIR: sandbox });
     expect(r.code, r.stderr).toBe(0);
     const after = readFileSync(join(sandbox, OUTPUT_DIR, 'state.yaml'), 'utf8');
     expect(after).toMatch(/mode:\s*sequential/);
@@ -118,7 +118,7 @@ describe('sprint-dispatch sequential mode (6.7.5)', () => {
     installScript(sandbox, 'sprint-dispatch.sh');
     installScript(sandbox, 'write-worktree-marker.sh');
     installScript(sandbox, 'log.sh');
-    writeFileSync(join(sandbox, APED_DIR, 'config.yaml'), 'sprint:\n  mode: sequential\n');
+    writeFileSync(join(sandbox, CADENZ_DIR, 'config.yaml'), 'sprint:\n  mode: sequential\n');
     writeFileSync(
       join(sandbox, OUTPUT_DIR, 'state.yaml'),
       `schema_version: 4
@@ -133,7 +133,7 @@ sprint:
     // disambiguation logic, not the missing-binary path.
     const stubDir = installStubBin(sandbox, 'gs', `if [[ "$1" == "--version" ]]; then echo "GPL Ghostscript 10.0.0"; exit 0; fi\nexit 1`);
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
       { CLAUDE_PROJECT_DIR: sandbox, PATH: `${stubDir}:${process.env.PATH}` },
     );
     expect(r.code).toBe(5);
@@ -147,7 +147,7 @@ sprint:
     installScript(sandbox, 'log.sh');
     const shared = join(sandbox, 'shared-wt');
     mkdirSync(shared, { recursive: true });
-    writeFileSync(join(sandbox, APED_DIR, 'config.yaml'), 'sprint:\n  mode: sequential\n');
+    writeFileSync(join(sandbox, CADENZ_DIR, 'config.yaml'), 'sprint:\n  mode: sequential\n');
     writeFileSync(
       join(sandbox, OUTPUT_DIR, 'state.yaml'),
       `schema_version: 4
@@ -161,7 +161,7 @@ sprint:
     // the dispatch's tool-sniff check passes, and log other invocations.
     const stubDir = installStubBin(sandbox, 'gs', `if [[ "$1" == "--version" ]]; then echo "git-spice v0.0.0-test"; exit 0; fi\necho "stub-gs $@ pwd=$(pwd)" > ${sandbox}/GS_RAN\nexit 0`);
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
       { CLAUDE_PROJECT_DIR: sandbox, PATH: `${stubDir}:${process.env.PATH}` },
     );
     expect(r.code, r.stderr).toBe(0);
@@ -170,7 +170,7 @@ sprint:
     expect(gsLog).toContain('branch create feature/KON-1-1-1');
     expect(gsLog).toContain(`pwd=${shared}`);
     // 6.8.0: sequential mode writes per-story markers WORKTREE.<key>.yaml.
-    const marker = readFileSync(join(shared, APED_DIR, 'WORKTREE.1-1.yaml'), 'utf8');
+    const marker = readFileSync(join(shared, CADENZ_DIR, 'WORKTREE.1-1.yaml'), 'utf8');
     expect(marker).toContain('sprint_mode: sequential');
     expect(marker).toContain('story_key: 1-1');
   });
@@ -180,7 +180,7 @@ sprint:
     installScript(sandbox, 'write-worktree-marker.sh');
     installScript(sandbox, 'log.sh');
     installScript(sandbox, 'detect-package-runner.sh');
-    writeFileSync(join(sandbox, APED_DIR, 'config.yaml'), 'project_name: test\n');
+    writeFileSync(join(sandbox, CADENZ_DIR, 'config.yaml'), 'project_name: test\n');
     writeFileSync(
       join(sandbox, OUTPUT_DIR, 'state.yaml'),
       `schema_version: 4
@@ -189,15 +189,15 @@ sprint:
 `,
     );
     const r = run(
-      `bash ${sandbox}/${APED_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
+      `bash ${sandbox}/${CADENZ_DIR}/scripts/sprint-dispatch.sh 1-1 KON-1`,
       { CLAUDE_PROJECT_DIR: sandbox },
     );
     expect(r.code, r.stderr).toBe(0);
     // Created a per-story worktree (parallel behavior).
     const wtPath = r.stdout.trim();
     expect(wtPath).toContain('-KON-1-1-1');
-    expect(existsSync(join(wtPath, APED_DIR, 'WORKTREE'))).toBe(true);
-    const marker = readFileSync(join(wtPath, APED_DIR, 'WORKTREE'), 'utf8');
+    expect(existsSync(join(wtPath, CADENZ_DIR, 'WORKTREE'))).toBe(true);
+    const marker = readFileSync(join(wtPath, CADENZ_DIR, 'WORKTREE'), 'utf8');
     expect(marker).toContain('sprint_mode: parallel');
   });
 });

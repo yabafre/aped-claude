@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // PostToolUse(Write|Edit|MultiEdit) anti-slop UI linter hook.
-// Runs `aped-rt.mjs ui-lint <edited-file>` on frontend files and injects concise
+// Runs `cadenz-rt.mjs ui-lint <edited-file>` on frontend files and injects concise
 // advisory feedback into Claude Code context when slop or A11y issues appear.
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const PROJECT_ROOT = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const APED_DIR = '{{APED_DIR}}';
+const CADENZ_DIR = '{{CADENZ_DIR}}';
 const UI_EXTS = new Set(['.tsx', '.jsx', '.css', '.html', '.htm', '.vue', '.svelte']);
 
 function readStdin() {
@@ -24,7 +24,7 @@ try {
   if (!filePath || !existsSync(filePath)) process.exit(0);
   if (!UI_EXTS.has(extname(filePath).toLowerCase())) process.exit(0);
 
-  const rtPath = join(PROJECT_ROOT, APED_DIR, 'scripts', 'aped-rt.mjs');
+  const rtPath = join(PROJECT_ROOT, CADENZ_DIR, 'scripts', 'cadenz-rt.mjs');
   if (!existsSync(rtPath)) process.exit(0);
 
   const r = spawnSync(process.execPath, [rtPath, 'ui-lint', filePath], {
@@ -44,7 +44,7 @@ try {
       JSON.stringify({
         hookSpecificOutput: {
           hookEventName: 'PostToolUse',
-          additionalContext: `[APED ui-lint] ${report.issueCount} UI/A11y finding(s) in ${filePath}:\n${top}`,
+          additionalContext: `[Cadenz ui-lint] ${report.issueCount} UI/A11y finding(s) in ${filePath}:\n${top}`,
         },
       }) + '\n',
     );

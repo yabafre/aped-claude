@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Cross-platform Node/TS test-polluter bisector for `aped-debug`.
+// Cross-platform Node/TS test-polluter bisector for `cadenz-debug`.
 // Given a failing target test and a list of candidate tests, binary-searches
 // for the smallest subset that reproduces the state pollution failure.
 

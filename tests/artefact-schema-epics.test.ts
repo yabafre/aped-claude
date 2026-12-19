@@ -6,10 +6,10 @@ import { spawnSync } from 'node:child_process';
 import { scripts } from '../src/templates/scripts.js';
 import { references } from '../src/templates/references.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
-const ALL_REFS = references({ apedDir: APED_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
+const ALL_REFS = references({ cadenzDir: CADENZ_DIR });
 
 function findScript(suffix: any) {
   const s = ALL_SCRIPTS.find((x) => x.path.endsWith(suffix));
@@ -23,9 +23,9 @@ function findRef(suffix: any) {
 }
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-epics-schema-test-'));
-  mkdirSync(join(root, APED_DIR, 'scripts', 'lib'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'data'), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-epics-schema-test-'));
+  mkdirSync(join(root, CADENZ_DIR, 'scripts', 'lib'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'data'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
 
   const validator = findScript('scripts/validate-epics.sh');
@@ -42,7 +42,7 @@ function setupSandbox() {
 function run(root: any, target: any) {
   const r = spawnSync(
     'bash',
-    [join(root, APED_DIR, 'scripts', 'validate-epics.sh'), join(root, target)],
+    [join(root, CADENZ_DIR, 'scripts', 'validate-epics.sh'), join(root, target)],
     { encoding: 'utf8' },
   );
   return { code: r.status ?? -1, stderr: r.stderr ?? '', stdout: r.stdout ?? '' };

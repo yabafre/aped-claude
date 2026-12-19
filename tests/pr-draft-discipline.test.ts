@@ -25,10 +25,10 @@ function read(rel: any) {
 // `glab mr create`. The recovery / probe-and-edit `gh pr edit` calls are
 // excluded — they touch an existing PR's content, not creation.
 const SITES = [
-  'aped-quick/SKILL.md.tmpl',
-  'aped-dev/steps/step-08-completion.md',
-  'aped-review/steps/step-05-finalize.md',
-  'aped-ship/workflow.md.tmpl',
+  'cadenz-quick/SKILL.md.tmpl',
+  'cadenz-dev/steps/step-08-completion.md',
+  'cadenz-review/steps/step-05-finalize.md',
+  'cadenz-ship/workflow.md.tmpl',
 ];
 
 describe('PR creation always opens as draft', () => {
@@ -46,7 +46,7 @@ describe('PR creation always opens as draft', () => {
     }
   });
 
-  it.each(SITES.filter((p) => /aped-quick|aped-dev/.test(p)))(
+  it.each(SITES.filter((p) => /cadenz-quick|cadenz-dev/.test(p)))(
     '%s — every `glab mr create` invocation carries --draft',
     (path) => {
       const body = read(path);
@@ -61,7 +61,7 @@ describe('PR creation always opens as draft', () => {
 });
 
 describe('writing-discipline documents the five-section PR body shape', () => {
-  const wd = read('aped-skills/writing-discipline.md');
+  const wd = read('cadenz-skills/writing-discipline.md');
 
   it('mentions --draft as the creation default', () => {
     expect(wd).toMatch(/`--draft`/);

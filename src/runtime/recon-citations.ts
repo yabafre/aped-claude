@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Git-anchored citation verifier & staleness detector for `aped-recon` and `aped-context`.
+// Git-anchored citation verifier & staleness detector for `cadenz-recon` and `cadenz-context`.
 // Parses citations of shape: `path/to/file.ts:42 (symbolName) @ abc1234`
 // or `path/to/file.ts:42 @ abc1234`, verifies existence at <sha>, and checks
 // whether the cited file has changed between <sha> and HEAD.

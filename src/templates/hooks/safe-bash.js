@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// APED safe Bash hook. Opt-in via `aped-method safe-bash`. Runs as a
+// Cadenz safe Bash hook. Opt-in via `cadenz safe-bash`. Runs as a
 // PreToolUse hook on Bash invocations. Pattern matching is a best-effort
 // UX safety net, NOT a security boundary: crafted commands bypass it
 // trivially (var-indirection, command substitution, etc). See SECURITY.md.
@@ -37,7 +37,7 @@ process.stdin.on('end', () => {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: rule.decision,
-        permissionDecisionReason: 'APED safe Bash hook matched ' + rule.label + ': ' + command,
+        permissionDecisionReason: 'Cadenz safe Bash hook matched ' + rule.label + ': ' + command,
       },
     }) + '\n');
     return;

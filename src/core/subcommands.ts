@@ -28,7 +28,7 @@ import { inspectInstallation, type DoctorReport } from './doctor.js';
 import { repairSkillSymlinks, summarizeSymlinkInspection } from './symlink-manager.js';
 import { projectCodexSurface } from './codex-manager.js';
 import { isCodexTargeted } from '../templates/codex.js';
-import { disableAped, enableAped, statusAped } from './disable.js';
+import { disableCadenz, enableCadenz, statusCadenz } from './disable.js';
 import {
   statuslineTemplates,
   safeBashTemplates,
@@ -56,7 +56,7 @@ import {
   mergeSettings,
   CLI_VERSION,
   detectExisting,
-  type ApedConfig,
+  type CadenzConfig,
   type ParsedArgs,
   type MergeSettingsOptions,
   type ScaffoldTemplateEntry,
@@ -100,9 +100,9 @@ interface SettingsFile {
 
 function resolveBundledRtScript(): string {
   const here = dirname(fileURLToPath(import.meta.url));
-  const siblingDist = join(here, '..', 'runtime', 'aped-rt.mjs');
+  const siblingDist = join(here, '..', 'runtime', 'cadenz-rt.mjs');
   if (existsSync(siblingDist)) return siblingDist;
-  return join(here, '..', '..', 'dist', 'runtime', 'aped-rt.mjs');
+  return join(here, '..', '..', 'dist', 'runtime', 'cadenz-rt.mjs');
 }
 
 export async function runSubcommand(command: string, args: ParsedArgs): Promise<void> {
@@ -110,7 +110,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
     for (const flag of args._unknown) {
       console.warn(`${color.yellow('warn')} unknown flag: ${flag}`);
     }
-    console.warn(color.dim('Run `aped-method --help` for the full list.'));
+    console.warn(color.dim('Run `cadenz --help` for the full list.'));
   }
 
   const config = resolveCommandConfig(args);
@@ -136,12 +136,12 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
   }
 
   if (command === 'eval') {
-    const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+    const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
     const bundledScript = resolveBundledRtScript();
     const scriptPath = existsSync(localScript) ? localScript : bundledScript;
     const r = spawnSync(
       process.execPath,
-      [scriptPath, 'eval', '--root', process.cwd(), '--aped-dir', config.apedDir, '--output-dir', config.outputDir],
+      [scriptPath, 'eval', '--root', process.cwd(), '--cadenz-dir', config.cadenzDir, '--output-dir', config.outputDir],
       { stdio: 'inherit' },
     );
     if (r.status !== 0) process.exitCode = r.status ?? 1;
@@ -151,11 +151,11 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
   if (command === 'run') {
     const runIdx = process.argv.indexOf('run');
     const forwardArgs = runIdx !== -1 ? process.argv.slice(runIdx + 1) : [];
-    const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+    const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
     const bundledScript = resolveBundledRtScript();
     const scriptPath = existsSync(localScript) ? localScript : bundledScript;
     if (!existsSync(scriptPath)) {
-      throw new UserError('aped-rt.mjs not found — run `npm run build` or `cadenz --update`.');
+      throw new UserError('cadenz-rt.mjs not found — run `npm run build` or `cadenz --update`.');
     }
     const r = spawnSync(
       process.execPath,
@@ -166,8 +166,8 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
     return;
   }
 
-  if (!existsSync(join(process.cwd(), config.apedDir, 'config.yaml'))) {
-    throw new UserError(`No APED installation found at ${config.apedDir}/config.yaml`);
+  if (!existsSync(join(process.cwd(), config.cadenzDir, 'config.yaml'))) {
+    throw new UserError(`No Cadenz installation found at ${config.cadenzDir}/config.yaml`);
   }
 
   if (command === 'statusline') {
@@ -202,7 +202,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'worktree-scope',
         event: 'PreToolUse',
-        hookFragment: `/${config.apedDir}/hooks/worktree-scope.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/worktree-scope.js`,
         scriptRelPath: 'hooks/worktree-scope.js',
       });
       return;
@@ -216,7 +216,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'tdd-red-marker',
         event: 'PostToolUse',
-        hookFragment: `/${config.apedDir}/hooks/tdd-red-marker.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/tdd-red-marker.js`,
         scriptRelPath: 'hooks/tdd-red-marker.js',
       });
       return;
@@ -230,7 +230,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'commit-gate',
         event: 'PostToolUse',
-        hookFragment: `/${config.apedDir}/hooks/commit-gate.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/commit-gate.js`,
         scriptRelPath: 'hooks/commit-gate.js',
       });
       return;
@@ -244,7 +244,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'context-monitor',
         event: 'PostToolUse',
-        hookFragment: `/${config.apedDir}/hooks/context-monitor.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/context-monitor.js`,
         scriptRelPath: 'hooks/context-monitor.js',
       });
       return;
@@ -258,7 +258,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'prompt-injection',
         event: 'PostToolUse',
-        hookFragment: `/${config.apedDir}/hooks/prompt-injection.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/prompt-injection.js`,
         scriptRelPath: 'hooks/prompt-injection.js',
       });
       return;
@@ -272,13 +272,13 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'compact-hooks (PreCompact)',
         event: 'PreCompact',
-        hookFragment: `/${config.apedDir}/hooks/pre-compact.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/pre-compact.js`,
         scriptRelPath: 'hooks/pre-compact.js',
       });
       uninstallHookFeature(config, {
         name: 'compact-hooks (PostCompact)',
         event: 'PostCompact',
-        hookFragment: `/${config.apedDir}/hooks/post-compact.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/post-compact.js`,
         scriptRelPath: 'hooks/post-compact.js',
       });
       return;
@@ -292,7 +292,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'task-completed',
         event: 'TaskCompleted',
-        hookFragment: `/${config.apedDir}/hooks/post-task-completed.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/post-task-completed.js`,
         scriptRelPath: 'hooks/post-task-completed.js',
       });
       return;
@@ -306,7 +306,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'auto-format',
         event: 'PostToolUse',
-        hookFragment: `/${config.apedDir}/hooks/post-edit-format.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/post-edit-format.js`,
         scriptRelPath: 'hooks/post-edit-format.js',
       });
       return;
@@ -320,7 +320,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'ui-lint-hook',
         event: 'PostToolUse',
-        hookFragment: `/${config.apedDir}/hooks/post-edit-ui-lint.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/post-edit-ui-lint.js`,
         scriptRelPath: 'hooks/post-edit-ui-lint.js',
       });
       return;
@@ -334,7 +334,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'stop-verify',
         event: 'Stop',
-        hookFragment: `/${config.apedDir}/hooks/stop-verify.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/stop-verify.js`,
         scriptRelPath: 'hooks/stop-verify.js',
       });
       return;
@@ -348,7 +348,7 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
       uninstallHookFeature(config, {
         name: 'subagent-stop',
         event: 'SubagentStop',
-        hookFragment: `/${config.apedDir}/hooks/subagent-stop.js`,
+        hookFragment: `/${config.cadenzDir}/hooks/subagent-stop.js`,
         scriptRelPath: 'hooks/subagent-stop.js',
       });
       return;
@@ -416,14 +416,14 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
   }
 }
 
-function runRuntimeSubcommand(config: ApedConfig): void {
+function runRuntimeSubcommand(config: CadenzConfig): void {
   const rtIdx = process.argv.indexOf('rt');
   const forwardArgs = rtIdx !== -1 ? process.argv.slice(rtIdx + 1) : ['--help'];
-  const localScript = join(process.cwd(), config.apedDir, 'scripts', 'aped-rt.mjs');
+  const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
   const bundledScript = resolveBundledRtScript();
   const scriptPath = existsSync(localScript) ? localScript : bundledScript;
   if (!existsSync(scriptPath)) {
-    throw new UserError('aped-rt.mjs not found — run `npm run build` or `aped-method --update`.');
+    throw new UserError('cadenz-rt.mjs not found — run `npm run build` or `cadenz --update`.');
   }
   const r = spawnSync(process.execPath, [scriptPath, ...forwardArgs], { stdio: 'inherit' });
   if (r.status !== 0) {
@@ -431,8 +431,8 @@ function runRuntimeSubcommand(config: ApedConfig): void {
   }
 }
 
-function runAuditHarnessSubcommand(config: ApedConfig): void {
-  p.intro(`${color.green(color.bold('APED Harness Audit'))} ${color.dim(`v${CLI_VERSION}`)}`);
+function runAuditHarnessSubcommand(config: CadenzConfig): void {
+  p.intro(`${color.green(color.bold('Cadenz Harness Audit'))} ${color.dim(`v${CLI_VERSION}`)}`);
   const cwd = process.cwd();
   const findings: HarnessFinding[] = [];
 
@@ -484,7 +484,7 @@ function runAuditHarnessSubcommand(config: ApedConfig): void {
         label: 'safe-bash guardrail',
         message: preTool.includes('safe-bash')
           ? 'Active on PreToolUse(Bash).'
-          : 'Not wired — run `aped-method safe-bash` or `aped-method --update`.',
+          : 'Not wired — run `cadenz safe-bash` or `cadenz --update`.',
       });
     } catch {
       findings.push({ status: 'fail', label: 'settings.local.json', message: 'Invalid JSON.' });
@@ -492,25 +492,25 @@ function runAuditHarnessSubcommand(config: ApedConfig): void {
   }
 
   // 3. Verify bundled TS/Zod runtime CLI presence & custom TOML validity
-  const rtPath = join(cwd, config.apedDir, 'scripts', 'aped-rt.mjs');
+  const rtPath = join(cwd, config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
   if (existsSync(rtPath)) {
     const checkCustom = spawnSync(
       process.execPath,
-      [rtPath, 'custom-config', '--skill', 'aped-dev', '--root', cwd, '--aped-dir', config.apedDir],
+      [rtPath, 'custom-config', '--skill', 'cadenz-dev', '--root', cwd, '--cadenz-dir', config.cadenzDir],
       { encoding: 'utf-8' },
     );
     findings.push({
       status: checkCustom.status === 0 ? 'pass' : 'fail',
       label: 'Custom TOML schema',
       message: checkCustom.status === 0
-        ? 'All .aped/custom/*.toml overrides pass strict Zod validation.'
+        ? 'All .cadenz/custom/*.toml overrides pass strict Zod validation.'
         : (checkCustom.stderr.trim() || 'Validation failed.'),
     });
   } else {
     findings.push({
       status: 'warn',
-      label: 'aped-rt.mjs runtime',
-      message: `Missing at ${config.apedDir}/scripts/aped-rt.mjs — run \`aped-method --update\`.`,
+      label: 'cadenz-rt.mjs runtime',
+      message: `Missing at ${config.cadenzDir}/scripts/cadenz-rt.mjs — run \`cadenz --update\`.`,
     });
   }
 
@@ -537,7 +537,7 @@ const DESIGN_SKILL_CATALOG: Record<string, string> = {
 };
 
 function runAddDesignSkillsSubcommand(args: Partial<ParsedArgs> = {}): void {
-  p.intro(`${color.green(color.bold('APED Design Skills Bridge (skills.sh)'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  p.intro(`${color.green(color.bold('Cadenz Design Skills Bridge (skills.sh)'))} ${color.dim(`v${CLI_VERSION}`)}`);
   const requested = typeof args.skills === 'string' && args.skills.trim()
     ? args.skills.split(',').map((s) => s.trim()).filter(Boolean)
     : Object.keys(DESIGN_SKILL_CATALOG);
@@ -562,7 +562,7 @@ function runAddDesignSkillsSubcommand(args: Partial<ParsedArgs> = {}): void {
     for (const item of commands) {
       p.log.message(`  npx ${item.cmd.join(' ')}`);
     }
-    p.outro(color.dim('Run `aped-method add-design-skills --apply` to install into .agents/skills/.'));
+    p.outro(color.dim('Run `cadenz add-design-skills --apply` to install into .agents/skills/.'));
     return;
   }
 
@@ -576,11 +576,11 @@ function runAddDesignSkillsSubcommand(args: Partial<ParsedArgs> = {}): void {
   p.outro(color.green('Design skill composition finished.'));
 }
 
-function runStateSubcommand(config: ApedConfig, args: Partial<ParsedArgs> = {}): void {
-  const scriptPath = join(process.cwd(), config.apedDir, 'scripts', 'digest-state.sh');
+function runStateSubcommand(config: CadenzConfig, args: Partial<ParsedArgs> = {}): void {
+  const scriptPath = join(process.cwd(), config.cadenzDir, 'scripts', 'digest-state.sh');
   if (!existsSync(scriptPath)) {
     throw new UserError(
-      `digest-state.sh not found at ${scriptPath}. Run \`npx aped-method --update\` to install it.`,
+      `digest-state.sh not found at ${scriptPath}. Run \`npx cadenz --update\` to install it.`,
     );
   }
   const scriptArgs = args.write === true ? ['--write'] : [];
@@ -590,15 +590,15 @@ function runStateSubcommand(config: ApedConfig, args: Partial<ParsedArgs> = {}):
   }
 }
 
-function runDisableSubcommand(config: ApedConfig, args: Partial<ParsedArgs> = {}): void {
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+function runDisableSubcommand(config: CadenzConfig, args: Partial<ParsedArgs> = {}): void {
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
   const local = args.local === true;
-  const result = disableAped(config, process.cwd(), { local });
+  const result = disableCadenz(config, process.cwd(), { local });
 
   if (result.action === 'mode-conflict') {
     p.log.error(
-      `APED is already disabled (${result.currentMode}). ` +
-      `Run \`aped-method enable\` first to switch to ${result.requestedMode} mode.`,
+      `Cadenz is already disabled (${result.currentMode}). ` +
+      `Run \`cadenz enable\` first to switch to ${result.requestedMode} mode.`,
     );
     process.exitCode = 1;
     return;
@@ -606,90 +606,90 @@ function runDisableSubcommand(config: ApedConfig, args: Partial<ParsedArgs> = {}
 
   if (result.action === 'noop') {
     const modeLabel = result.mode === 'local' ? ' (local)' : '';
-    p.log.warn(`APED is already disabled${modeLabel}.`);
-    p.outro(color.dim(`${result.total} skills suppressed. Run \`aped-method enable\` to restore routing.`));
+    p.log.warn(`Cadenz is already disabled${modeLabel}.`);
+    p.outro(color.dim(`${result.total} skills suppressed. Run \`cadenz enable\` to restore routing.`));
     return;
   }
 
   if (result.mode === 'local') {
-    p.log.success(`Disabled APED locally — marker + gitignored config.local.yaml override, no team-wide changes.`);
+    p.log.success(`Disabled Cadenz locally — marker + gitignored config.local.yaml override, no team-wide changes.`);
     if (typeof result.gitignore?.added === 'number' && result.gitignore.added > 0) {
-      p.log.message(color.dim(`Added ${result.gitignore.added} entrie(s) to ${result.gitignore.path}: \`${config.apedDir}/.DISABLED\`, \`${config.apedDir}/config.local.yaml\`.`));
+      p.log.message(color.dim(`Added ${result.gitignore.added} entrie(s) to ${result.gitignore.path}: \`${config.cadenzDir}/.DISABLED\`, \`${config.cadenzDir}/config.local.yaml\`.`));
     } else if (result.gitignore?.skipped === 'no-git') {
       p.log.message(color.dim(`Not a git repo — local artefacts won't be committed (no .git/).`));
     } else if (result.gitignore?.skipped === 'already-present') {
       p.log.message(color.dim('Gitignore already excludes the local artefacts.'));
     }
-    p.outro(color.dim(`${result.total} skills total. Run \`aped-method enable\` to restore routing.`));
+    p.outro(color.dim(`${result.total} skills total. Run \`cadenz enable\` to restore routing.`));
     return;
   }
 
-  p.log.success(`Disabled APED — ${result.newlySuppressed} newly suppressed, ${result.originallyFlagged} already opt-out.`);
-  p.outro(color.dim(`${result.total} skills total. Run \`aped-method enable\` to restore routing.`));
+  p.log.success(`Disabled Cadenz — ${result.newlySuppressed} newly suppressed, ${result.originallyFlagged} already opt-out.`);
+  p.outro(color.dim(`${result.total} skills total. Run \`cadenz enable\` to restore routing.`));
 }
 
-function runEnableSubcommand(config: ApedConfig): void {
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
-  const result = enableAped(config);
+function runEnableSubcommand(config: CadenzConfig): void {
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const result = enableCadenz(config);
   if (result.action === 'noop') {
-    p.log.warn('APED is already enabled.');
+    p.log.warn('Cadenz is already enabled.');
     p.outro(color.dim(`${result.total} skills routing normally.`));
     return;
   }
   if (result.bestEffort) {
     p.log.warn('Snapshot missing — best-effort restore stripped the flag from all skills.');
   }
-  p.log.success(`Enabled APED — restored ${result.restored} skill${result.restored === 1 ? '' : 's'}, ${result.kept} kept opt-out.`);
+  p.log.success(`Enabled Cadenz — restored ${result.restored} skill${result.restored === 1 ? '' : 's'}, ${result.kept} kept opt-out.`);
   p.outro(color.dim(`${result.total} skills total.`));
 }
 
-function runStatusSubcommand(config: ApedConfig): void {
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
-  const result = statusAped(config);
+function runStatusSubcommand(config: CadenzConfig): void {
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const result = statusCadenz(config);
   if (result.state === 'no-install') {
-    p.log.error(`No APED installation at ${config.apedDir}.`);
-    p.outro(color.dim('Run `aped-method` to scaffold one.'));
+    p.log.error(`No Cadenz installation at ${config.cadenzDir}.`);
+    p.outro(color.dim('Run `cadenz` to scaffold one.'));
     process.exitCode = 1;
     return;
   }
   if (result.state === 'enabled') {
-    p.log.success(`APED is ${color.green('enabled')} — ${result.total} skills routing normally.`);
-    p.outro(color.dim('Run `aped-method disable` to suppress natural-language routing.'));
+    p.log.success(`Cadenz is ${color.green('enabled')} — ${result.total} skills routing normally.`);
+    p.outro(color.dim('Run `cadenz disable` to suppress natural-language routing.'));
     return;
   }
   if (result.state === 'disabled-stale') {
-    p.log.warn(`APED is ${color.yellow('disabled')} (stale snapshot — enable to recover).`);
+    p.log.warn(`Cadenz is ${color.yellow('disabled')} (stale snapshot — enable to recover).`);
     if (result.lastToggle) p.log.message(color.dim(`Last toggle: ${result.lastToggle}`));
-    p.outro(color.dim(`${result.total} skills suppressed. Run \`aped-method enable\` to restore.`));
+    p.outro(color.dim(`${result.total} skills suppressed. Run \`cadenz enable\` to restore.`));
     return;
   }
   if (result.state === 'disabled-local') {
-    p.log.success(`APED is ${color.yellow('disabled')} (local) — marker only, ${result.total} skills unchanged.`);
+    p.log.success(`Cadenz is ${color.yellow('disabled')} (local) — marker only, ${result.total} skills unchanged.`);
     if (result.lastToggle) p.log.message(color.dim(`Last toggle: ${result.lastToggle}`));
-    p.outro(color.dim('Run `aped-method enable` to restore routing.'));
+    p.outro(color.dim('Run `cadenz enable` to restore routing.'));
     return;
   }
   p.log.success(
-    `APED is ${color.yellow('disabled')} — ${result.total} skills (${result.newlySuppressed} newly suppressed, ${result.originallyFlagged} already opt-out).`,
+    `Cadenz is ${color.yellow('disabled')} — ${result.total} skills (${result.newlySuppressed} newly suppressed, ${result.originallyFlagged} already opt-out).`,
   );
   if (result.lastToggle) p.log.message(color.dim(`Last toggle: ${result.lastToggle}`));
-  p.outro(color.dim('Run `aped-method enable` to restore routing.'));
+  p.outro(color.dim('Run `cadenz enable` to restore routing.'));
 }
 
-function runSyncLogsSubcommand(config: ApedConfig, args: ParsedArgs): void {
+function runSyncLogsSubcommand(config: CadenzConfig, args: ParsedArgs): void {
   const action = args.action;
   if (action !== 'prune') {
     console.error(
       `${color.red('Error:')} sync-logs requires an action. Known actions: prune`
     );
-    console.error(color.dim('Example: aped-method sync-logs prune --apply'));
+    console.error(color.dim('Example: cadenz sync-logs prune --apply'));
     throw new UserError(`Unknown sync-logs action: ${action || '(none)'}`);
   }
 
-  const script = join(process.cwd(), config.apedDir, 'scripts/sync-log.sh');
+  const script = join(process.cwd(), config.cadenzDir, 'scripts/sync-log.sh');
   if (!existsSync(script)) {
     throw new UserError(
-      `sync-log.sh not found at ${config.apedDir}/scripts/sync-log.sh — re-run \`aped-method --update\` to install it.`
+      `sync-log.sh not found at ${config.cadenzDir}/scripts/sync-log.sh — re-run \`cadenz --update\` to install it.`
     );
   }
 
@@ -714,10 +714,10 @@ function runSyncLogsSubcommand(config: ApedConfig, args: ParsedArgs): void {
 }
 
 function uninstallHookFeature(
-  config: ApedConfig,
+  config: CadenzConfig,
   { name, event, hookFragment, scriptRelPath }: UninstallHookSpec,
 ): void {
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
   const settingsPath = join(process.cwd(), '.claude/settings.local.json');
   if (!existsSync(settingsPath)) {
     p.log.warn('No .claude/settings.local.json to uninstall from.');
@@ -771,22 +771,22 @@ function uninstallHookFeature(
   if (isCodexTargeted()) {
     projectCodexSurface(config);
   }
-  p.log.success(`Removed ${removed} APED ${event} hook entr${removed === 1 ? 'y' : 'ies'} from settings.local.json.`);
+  p.log.success(`Removed ${removed} Cadenz ${event} hook entr${removed === 1 ? 'y' : 'ies'} from settings.local.json.`);
   p.outro(color.dim(`${name} uninstalled. Hook script kept at ${scriptRelPath} — re-run install to re-enable.`));
 }
 
-function uninstallSessionStart(config: ApedConfig): void {
+function uninstallSessionStart(config: CadenzConfig): void {
   uninstallHookFeature(config, {
     name: 'session-start',
     event: 'SessionStart',
-    hookFragment: `/${config.apedDir}/hooks/session-start.sh`,
+    hookFragment: `/${config.cadenzDir}/hooks/session-start.sh`,
     scriptRelPath: 'hooks/session-start.sh',
   });
 }
 
-function uninstallVisualCompanion(config: ApedConfig): void {
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
-  const dir = join(process.cwd(), config.apedDir, 'visual-companion');
+function uninstallVisualCompanion(config: CadenzConfig): void {
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  const dir = join(process.cwd(), config.cadenzDir, 'visual-companion');
   if (!existsSync(dir)) {
     p.log.warn(`No visual-companion directory at ${color.dim(dir)}.`);
     p.outro(color.dim('visual-companion: nothing to do.'));
@@ -822,24 +822,24 @@ async function confirmStatuslineOverwrite(args: ParsedArgs): Promise<boolean | n
 
   if (args.yes) return true;
 
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
   p.log.warn(`Existing statusLine detected: ${color.dim(existingCmd.slice(0, 80))}`);
   const choice = await p.confirm({
-    message: 'Overwrite the existing statusLine with the APED statusline?',
+    message: 'Overwrite the existing statusLine with the Cadenz statusline?',
     initialValue: false,
   });
   if (p.isCancel(choice) || choice === false) return null;
   return true;
 }
 
-function resolveCommandConfig(args: ParsedArgs): ApedConfig {
-  const apedDir = validateSafePath(args.aped || args.apedDir, '--aped') || DEFAULTS.apedDir;
-  const existing = detectExisting(apedDir);
+function resolveCommandConfig(args: ParsedArgs): CadenzConfig {
+  const cadenzDir = validateSafePath(args.cadenz || args.cadenzDir, '--cadenz') || DEFAULTS.cadenzDir;
+  const existing = detectExisting(cadenzDir);
 
   return {
     ...DEFAULTS,
     ...(existing || {}),
-    apedDir,
+    cadenzDir,
     outputDir: validateSafePath(args.output || args.outputDir, '--output') || existing?.outputDir || DEFAULTS.outputDir,
     cliVersion: CLI_VERSION,
   };
@@ -848,10 +848,10 @@ function resolveCommandConfig(args: ParsedArgs): ApedConfig {
 async function installFeature(
   name: string,
   templates: ScaffoldTemplateEntry[],
-  config: ApedConfig,
+  config: CadenzConfig,
   options: ApplyTemplatesOptions = {},
 ): Promise<void> {
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
   p.log.step(`Installing ${color.bold(name)}...`);
   const stats = applyTemplates(templates, options);
   p.log.success(`${name} installed  ${color.green(`+${stats.created}`)} created  ${color.yellow(`↑${stats.updated}`)} updated  ${color.dim(`=${stats.skipped}`)} kept`);
@@ -863,14 +863,14 @@ async function installFeature(
     }
   }
 
-  p.outro(color.dim(`Run \`aped-method doctor\` to verify the scaffold after installing ${name}.`));
+  p.outro(color.dim(`Run \`cadenz doctor\` to verify the scaffold after installing ${name}.`));
 }
 
-function runCodexSubcommand(config: ApedConfig): void {
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+function runCodexSubcommand(config: CadenzConfig): void {
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
   if (!isCodexTargeted()) {
     p.log.warn('No Codex marker found — create a `.codex/` or `.agents/` directory first.');
-    p.outro(color.dim('mkdir .codex && aped-method codex  — projects skills, config.toml, hooks.json, AGENTS.md.'));
+    p.outro(color.dim('mkdir .codex && cadenz codex  — projects skills, config.toml, hooks.json, AGENTS.md.'));
     return;
   }
   const result = projectCodexSurface(config);
@@ -882,8 +882,8 @@ function runCodexSubcommand(config: ApedConfig): void {
   p.outro(color.dim('Validate with: python3 ~/.codex/skills/migrate-to-codex/scripts/migrate-to-codex.py --validate-target ./.codex/'));
 }
 
-function runSymlinkRepair(config: ApedConfig): void {
-  p.intro(`${color.green(color.bold('APED Method'))} ${color.dim(`v${CLI_VERSION}`)}`);
+function runSymlinkRepair(config: CadenzConfig): void {
+  p.intro(`${color.green(color.bold('Cadenz'))} ${color.dim(`v${CLI_VERSION}`)}`);
   const result = repairSkillSymlinks(config);
   const afterSummary = summarizeSymlinkInspection(inspectInstallation(config).symlinkResults);
 
@@ -905,11 +905,11 @@ function runSymlinkRepair(config: ApedConfig): void {
     'Symlink repair'
   );
 
-  p.outro(color.dim('APED symlink check complete'));
+  p.outro(color.dim('Cadenz symlink check complete'));
 }
 
 function printDoctorReport(report: DoctorReport): void {
-  p.intro(`${color.green(color.bold('APED Doctor'))} ${color.dim(`v${CLI_VERSION}`)}`);
+  p.intro(`${color.green(color.bold('Cadenz Doctor'))} ${color.dim(`v${CLI_VERSION}`)}`);
   for (const check of report.checks) {
     const icon = check.status === 'pass'
       ? color.green('✓')
@@ -923,9 +923,9 @@ function printDoctorReport(report: DoctorReport): void {
     }
   }
   if (report.exitCode === 0) {
-    p.outro(color.green('Doctor passed — required APED scaffold pieces look healthy.'));
+    p.outro(color.green('Doctor passed — required Cadenz scaffold pieces look healthy.'));
   } else {
-    p.outro(color.red('Doctor found required APED issues.'));
+    p.outro(color.red('Doctor found required Cadenz issues.'));
     process.exitCode = report.exitCode;
   }
 }

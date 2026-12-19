@@ -7,27 +7,27 @@ import { join } from 'node:path';
 import { projectCodexSurface } from '../src/codex-manager.js';
 
 let dir: any;
-const config = { apedDir: '.aped', outputDir: 'docs/aped', skillSymlinks: ['.agents/skills'] };
+const config = { cadenzDir: '.cadenz', outputDir: 'docs/cadenz', skillSymlinks: ['.agents/skills'] };
 
 const SETTINGS = {
   mcpServers: {
-    'aped-state': {
+    'cadenz-state': {
       command: 'node',
-      args: ['${CLAUDE_PROJECT_DIR}/.aped/mcp/aped-state-server.mjs'],
-      env: { APED_DIR: '.aped' },
+      args: ['${CLAUDE_PROJECT_DIR}/.cadenz/mcp/cadenz-state-server.mjs'],
+      env: { CADENZ_DIR: '.cadenz' },
     },
-    // A non-APED server the user added — must NOT be projected by APED.
+    // A non-Cadenz server the user added — must NOT be projected by Cadenz.
     context7: { command: 'npx', args: ['-y', '@upstash/context7-mcp'] },
   },
   hooks: {
     PreToolUse: [
-      { matcher: 'Bash', hooks: [{ type: 'command', command: '${CLAUDE_PROJECT_DIR}/.aped/hooks/safe-bash.js', timeout: 3 }] },
+      { matcher: 'Bash', hooks: [{ type: 'command', command: '${CLAUDE_PROJECT_DIR}/.cadenz/hooks/safe-bash.js', timeout: 3 }] },
     ],
   },
 };
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'aped-codex-'));
+  dir = mkdtempSync(join(tmpdir(), 'cadenz-codex-'));
   mkdirSync(join(dir, '.claude'), { recursive: true });
   writeFileSync(join(dir, '.claude/settings.local.json'), JSON.stringify(SETTINGS, null, 2), 'utf-8');
 });
@@ -45,14 +45,14 @@ describe('projectCodexSurface — marker gating', () => {
 describe('projectCodexSurface — with a .codex marker', () => {
   beforeEach(() => mkdirSync(join(dir, '.codex'), { recursive: true }));
 
-  it('writes config.toml with only the APED-owned mcp server, cwd-relative', () => {
+  it('writes config.toml with only the Cadenz-owned mcp server, cwd-relative', () => {
     projectCodexSurface(config, dir);
     const toml = readFileSync(join(dir, '.codex/config.toml'), 'utf-8');
     expect(toml).toContain('personality = "friendly"');
-    expect(toml).toContain('[mcp_servers.aped-state]');
-    expect(toml).toContain('args = [".aped/mcp/aped-state-server.mjs"]');
+    expect(toml).toContain('[mcp_servers.cadenz-state]');
+    expect(toml).toContain('args = [".cadenz/mcp/cadenz-state-server.mjs"]');
     expect(toml).not.toMatch(/CLAUDE_PROJECT_DIR/);
-    // context7 is the user's, not APED's — APED must not project it.
+    // context7 is the user's, not Cadenz's — Cadenz must not project it.
     expect(toml).not.toContain('context7');
     // hooks were wired → the feature flag is set.
     expect(toml).toContain('codex_hooks = true');
@@ -62,14 +62,14 @@ describe('projectCodexSurface — with a .codex marker', () => {
     projectCodexSurface(config, dir);
     const hooks = JSON.parse(readFileSync(join(dir, '.codex/hooks.json'), 'utf-8'));
     expect(hooks.hooks.PreToolUse[0].matcher).toBe('Bash');
-    expect(hooks.hooks.PreToolUse[0].hooks[0].command).toBe('.aped/hooks/safe-bash.js');
+    expect(hooks.hooks.PreToolUse[0].hooks[0].command).toBe('.cadenz/hooks/safe-bash.js');
   });
 
   it('writes a standalone AGENTS.md when no CLAUDE.md exists', () => {
     const result = projectCodexSurface(config, dir);
     const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf-8');
-    expect(agents).toContain('<!-- APED:START -->');
-    expect(agents).toContain('.agents/skills/aped-*');
+    expect(agents).toContain('<!-- CADENZ:START -->');
+    expect(agents).toContain('.agents/skills/cadenz-*');
     expect(result.agentsAction).toBe('written');
     expect(lstatSync(join(dir, 'AGENTS.md')).isSymbolicLink()).toBe(false);
   });
@@ -92,9 +92,9 @@ describe('projectCodexSurface — with a .codex marker', () => {
 
   it('repairs skills into .agents/skills/', () => {
     projectCodexSurface(config, dir);
-    const link = join(dir, '.agents/skills/aped-analyze');
+    const link = join(dir, '.agents/skills/cadenz-analyze');
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
-    expect(readlinkSync(link)).toBe('../../.aped/aped-analyze');
+    expect(readlinkSync(link)).toBe('../../.cadenz/cadenz-analyze');
   });
 
   it('re-running is stable (config.toml byte-identical on second projection)', () => {

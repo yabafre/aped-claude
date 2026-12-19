@@ -7,7 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const SKILLS_DIR = join(__dirname, '..', 'src', 'templates', 'skills');
 
 describe('Spec-reviewer dispatch contract (Tier 5)', () => {
-  for (const skill of ['aped-prd', 'aped-ux', 'aped-epics', 'aped-analyze']) {
+  for (const skill of ['cadenz-prd', 'cadenz-ux', 'cadenz-epics', 'cadenz-analyze']) {
     it(`${skill} contains 'Spec-reviewer dispatch' heading`, () => {
       const content = readSkillContent(SKILLS_DIR, skill);
       // Allow heading at any markdown level (## or ###) — the BMAD step files

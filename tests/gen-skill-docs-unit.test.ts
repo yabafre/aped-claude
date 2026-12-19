@@ -10,23 +10,23 @@ describe('resolver bodies (canonical)', () => {
   it('ACTIVATION_GUARD emits the verbatim 6.2.0 line', () => {
     const out = RESOLVERS.ACTIVATION_GUARD([], CTX);
     expect(out).toBe(
-      '**Activation guard (6.2.0):** Before any other action, run `bash {{APED_DIR}}/scripts/check-enabled.sh`. If it exits non-zero, print "APED disabled — run aped-method enable" and HALT.',
+      '**Activation guard (6.2.0):** Before any other action, run `bash {{CADENZ_DIR}}/scripts/check-enabled.sh`. If it exits non-zero, print "Cadenz disabled — run cadenz enable" and HALT.',
     );
   });
 
   it('CONFIG_PREAMBLE emits the 9-line expanded block', () => {
     const out = RESOLVERS.CONFIG_PREAMBLE([], CTX);
     expect(out.split('\n')).toHaveLength(9);
-    expect(out).toContain('Before any other action, read `{{APED_DIR}}/config.yaml`');
+    expect(out).toContain('Before any other action, read `{{CADENZ_DIR}}/config.yaml`');
     expect(out).toContain('✅ YOU MUST speak `{communication_language}`');
     expect(out).toContain('✅ YOU MUST write artefact content');
-    expect(out).toContain('npx aped-method');
+    expect(out).toContain('npx cadenz');
   });
 
   it('CONFIG_PREAMBLE_INLINE names the artefact in the canonical shape', () => {
     const out = RESOLVERS.CONFIG_PREAMBLE_INLINE(['glossary.md'], CTX);
     expect(out).toBe(
-      'Read `{{APED_DIR}}/config.yaml` and resolve `{user_name}` / `{communication_language}` / `{document_output_language}`. ✅ YOU MUST speak `{communication_language}` in every message to the user (including short progress lines — this overrides your English default) and write `glossary.md` in `{document_output_language}`. HALT if config is missing.',
+      'Read `{{CADENZ_DIR}}/config.yaml` and resolve `{user_name}` / `{communication_language}` / `{document_output_language}`. ✅ YOU MUST speak `{communication_language}` in every message to the user (including short progress lines — this overrides your English default) and write `glossary.md` in `{document_output_language}`. HALT if config is missing.',
     );
   });
 
@@ -58,14 +58,14 @@ describe('arity validation', () => {
 
 describe('renderTemplate placeholders', () => {
   it('passes scaffold-time placeholders through untouched', () => {
-    const tmpl = '---\nname: x\n---\nHello {{APED_DIR}} and {{CLI_VERSION}}.';
+    const tmpl = '---\nname: x\n---\nHello {{CADENZ_DIR}} and {{CLI_VERSION}}.';
     const out = renderTemplate(tmpl, 'test.tmpl');
-    expect(out).toContain('{{APED_DIR}}');
+    expect(out).toContain('{{CADENZ_DIR}}');
     expect(out).toContain('{{CLI_VERSION}}');
   });
 
   it('throws on scaffold-time placeholder with args', () => {
-    const tmpl = '---\nname: x\n---\n{{APED_DIR:something}}';
+    const tmpl = '---\nname: x\n---\n{{CADENZ_DIR:something}}';
     expect(() => renderTemplate(tmpl, 'test.tmpl')).toThrow(/does not accept args/);
   });
 

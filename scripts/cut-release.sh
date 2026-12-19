@@ -5,7 +5,7 @@
 set -euo pipefail
 
 # ── Guard rails ──────────────────────────────────────────────────────
-[[ -f package.json && -f CHANGELOG.md ]] || { echo "ERROR: must run from packages/create-aped/"; exit 1; }
+[[ -f package.json && -f CHANGELOG.md ]] || { echo "ERROR: must run from packages/cadenz/"; exit 1; }
 git diff --quiet || { echo "ERROR: working tree dirty — commit or stash first"; exit 1; }
 [[ "$(git rev-parse --abbrev-ref HEAD)" == "main" ]] || { echo "ERROR: must be on main"; exit 1; }
 git fetch origin main --quiet
@@ -43,9 +43,9 @@ MINOR="${TARGET%.*}"
 }
 
 # ── Validate README skill counter ────────────────────────────────────
-# 6.0.0+: count both legacy flat aped-X.md files and BMAD-layout aped-X/SKILL.md.
-SKILL_COUNT_FLAT=$({ ls src/templates/skills/aped-*.md 2>/dev/null || true; } | wc -l | tr -d ' ')
-SKILL_COUNT_DIR=$({ find src/templates/skills -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null || true; } | { grep -v aped-skills || true; } | wc -l | tr -d ' ')
+# 6.0.0+: count both legacy flat cadenz-X.md files and BMAD-layout cadenz-X/SKILL.md.
+SKILL_COUNT_FLAT=$({ ls src/templates/skills/cadenz-*.md 2>/dev/null || true; } | wc -l | tr -d ' ')
+SKILL_COUNT_DIR=$({ find src/templates/skills -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null || true; } | { grep -v cadenz-skills || true; } | wc -l | tr -d ' ')
 SKILL_COUNT=$((SKILL_COUNT_FLAT + SKILL_COUNT_DIR))
 README_COUNT=$({ grep -oE '\*\*[0-9]+ skills\*\*' README.md || true; } | head -1 | { grep -oE '[0-9]+' || echo 0; })
 [[ "$SKILL_COUNT" == "$README_COUNT" ]] || {
@@ -66,7 +66,7 @@ echo "════════════════════════�
 echo ""
 echo "PRE-FLIGHT (verify each before typing 'yes'):"
 echo "  [auto] all PRs for this release merged into main"
-echo "  [auto] working dir is packages/create-aped/"
+echo "  [auto] working dir is packages/cadenz/"
 echo "  [auto] git status clean"
 echo "  [auto] git pull --ff-only in sync"
 echo ""

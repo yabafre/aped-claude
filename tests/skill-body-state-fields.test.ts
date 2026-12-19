@@ -49,7 +49,7 @@ function walkMd(dir: any, out: string[] = []) {
 }
 
 const allFiles = walkMd(SKILLS_DIR)
-  .filter((p) => !relative(SKILLS_DIR, p).startsWith('aped-skills/'))
+  .filter((p) => !relative(SKILLS_DIR, p).startsWith('cadenz-skills/'))
   .map((abs) => ({
     abs,
     rel: relative(SKILLS_DIR, abs).replace(/\\/g, '/'),

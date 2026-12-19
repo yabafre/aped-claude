@@ -34,14 +34,14 @@ if [[ "$CATEGORY_COUNT" -eq 0 && "$BULLET_COUNT" -eq 0 ]]; then
   fi
 fi
 
-# ── 2. Skills — description present, no /aped- self-refs (full body) ──
-# 6.0.0: skills moved from flat aped-X.md to aped-X/SKILL.md (with optional
+# ── 2. Skills — description present, no /cadenz- self-refs (full body) ──
+# 6.0.0: skills moved from flat cadenz-X.md to cadenz-X/SKILL.md (with optional
 # workflow.md + steps/). Walk both layouts AND scan workflow + steps for
-# /aped- self-refs (lived experience: self-refs sneak into substeps).
-for skill_entry in src/templates/skills/aped-*; do
+# /cadenz- self-refs (lived experience: self-refs sneak into substeps).
+for skill_entry in src/templates/skills/cadenz-*; do
   [[ -e "$skill_entry" ]] || continue
   base_dir=$(basename "$skill_entry")
-  [[ "$base_dir" == "aped-skills" ]] && continue  # non-routable bucket
+  [[ "$base_dir" == "cadenz-skills" ]] && continue  # non-routable bucket
   if [[ -d "$skill_entry" ]]; then
     skill_md="$skill_entry/SKILL.md"
     [[ -f "$skill_md" ]] || continue
@@ -71,21 +71,21 @@ for skill_entry in src/templates/skills/aped-*; do
 
   # Self-ref scan walks the full body (SKILL.md + workflow.md + steps).
   # Slash command stubs were retired in 4.0.0; only inline guidance like
-  # "run aped-X" is allowed (no leading slash on the skill name).
+  # "run cadenz-X" is allowed (no leading slash on the skill name).
   for body in "${BODY_FILES[@]}"; do
-    SELF_REF=$({ grep -E '^\s*/aped-' "$body" 2>/dev/null || true; } | wc -l | tr -d ' ')
+    SELF_REF=$({ grep -E '^\s*/cadenz-' "$body" 2>/dev/null || true; } | wc -l | tr -d ' ')
     if [[ "$SELF_REF" -gt 0 ]]; then
       rel=${body#src/templates/skills/}
-      echo "FAIL: $rel has /aped- self-reference (slash commands retired in 4.0.0)"
+      echo "FAIL: $rel has /cadenz- self-reference (slash commands retired in 4.0.0)"
       ERRORS=$((ERRORS + 1))
     fi
   done
 done
 
 # ── 3. README skill counter matches actual ──────────────────────────
-# Count both flat aped-X.md (legacy) and aped-X/SKILL.md (6.0.0+).
-SKILL_COUNT_FLAT=$({ ls src/templates/skills/aped-*.md 2>/dev/null || true; } | wc -l | tr -d ' ')
-SKILL_COUNT_DIR=$({ find src/templates/skills -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null || true; } | { grep -v '/aped-skills/' || true; } | wc -l | tr -d ' ')
+# Count both flat cadenz-X.md (legacy) and cadenz-X/SKILL.md (6.0.0+).
+SKILL_COUNT_FLAT=$({ ls src/templates/skills/cadenz-*.md 2>/dev/null || true; } | wc -l | tr -d ' ')
+SKILL_COUNT_DIR=$({ find src/templates/skills -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null || true; } | { grep -v '/cadenz-skills/' || true; } | wc -l | tr -d ' ')
 SKILL_COUNT=$((SKILL_COUNT_FLAT + SKILL_COUNT_DIR))
 # Loosened regex: accept "**N skills**", "**N** skills", "N skills", or "N\nskills".
 # Pick the first integer that precedes the word "skills" in README.md.
@@ -112,13 +112,13 @@ fi
 # before any tag+release. We can't verify "freshness" perfectly, but we
 # CAN catch the structural smells the lived-experience hit:
 #   - skills-classification.md must cite a count matching SKILL_COUNT
-#   - aped-quickstart.md must reference a version >= the current minor
+#   - cadenz-quickstart.md must reference a version >= the current minor
 #   - missing files = blocker
 REQUIRED_DOCS=(
-  "docs/aped-quickstart.md"
-  "docs/aped-phases.md"
-  "docs/aped-workflow.md"
-  "docs/aped-personas.md"
+  "docs/cadenz-quickstart.md"
+  "docs/cadenz-phases.md"
+  "docs/cadenz-workflow.md"
+  "docs/cadenz-personas.md"
   "docs/skills-classification.md"
   "docs/TROUBLESHOOTING.md"
   "docs/dev/discovery-pattern.md"
@@ -130,16 +130,16 @@ for doc in "${REQUIRED_DOCS[@]}"; do
   fi
 done
 
-# 5a. Skill-count parity across the docs that introduce APED with a
+# 5a. Skill-count parity across the docs that introduce Cadenz with a
 # headline count. The first `N skills?` match in each doc is treated as
 # the LEAD claim and must equal SKILL_COUNT; deeper mentions (historical
 # sections like "### 25 skills, slash commands removed in 4.0.0") are
 # intentionally not checked — they reference prior versions. Caught the
-# `35 skills` drift in aped-quickstart.md that survived 7 days post-6.9.0
+# `35 skills` drift in cadenz-quickstart.md that survived 7 days post-6.9.0
 # because no test enforced it.
 DOCS_WITH_SKILL_COUNT=(
-  "docs/aped-quickstart.md"
-  "docs/aped-personas.md"
+  "docs/cadenz-quickstart.md"
+  "docs/cadenz-personas.md"
   "docs/skills-classification.md"
   "docs/dev/discovery-pattern.md"
 )
@@ -154,12 +154,12 @@ for doc in "${DOCS_WITH_SKILL_COUNT[@]}"; do
   fi
 done
 
-# 5b. aped-quickstart.md must mention a version >= current minor.
+# 5b. cadenz-quickstart.md must mention a version >= current minor.
 # Heuristic: the doc cites `vX.Y` or `X.Y.Z` somewhere. We check that the
 # *highest* version cited is >= the current minor. Catches the lived case
 # where quickstart "stopped at v4.1.2" while code was on v5.5.
-if [[ -f docs/aped-quickstart.md ]]; then
-  HIGHEST_DOC_MINOR=$({ grep -oE 'v?[0-9]+\.[0-9]+' docs/aped-quickstart.md || true; } \
+if [[ -f docs/cadenz-quickstart.md ]]; then
+  HIGHEST_DOC_MINOR=$({ grep -oE 'v?[0-9]+\.[0-9]+' docs/cadenz-quickstart.md || true; } \
     | sed 's/^v//' \
     | sort -t. -k1,1n -k2,2n \
     | tail -1)
@@ -170,7 +170,7 @@ if [[ -f docs/aped-quickstart.md ]]; then
     cur_maj=${CURRENT_MINOR%%.*}
     cur_min=${CURRENT_MINOR##*.}
     if (( doc_maj < cur_maj || (doc_maj == cur_maj && doc_min < cur_min) )); then
-      echo "WARN: docs/aped-quickstart.md highest version ref is v${HIGHEST_DOC_MINOR}, current minor is ${CURRENT_MINOR} — docs may be stale"
+      echo "WARN: docs/cadenz-quickstart.md highest version ref is v${HIGHEST_DOC_MINOR}, current minor is ${CURRENT_MINOR} — docs may be stale"
       WARNINGS=$((WARNINGS + 1))
     fi
   fi

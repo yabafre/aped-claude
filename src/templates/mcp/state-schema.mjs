@@ -1,5 +1,5 @@
 // Canonical state.yaml schema constants — single source of truth.
-// Consumed by aped-state-server.mjs (MCP) and validate-state.sh (bash oracle).
+// Consumed by cadenz-state-server.mjs (MCP) and validate-state.sh (bash oracle).
 // When adding a new top-level key, update ONLY this file.
 
 export const SCHEMA_VERSION = 4;

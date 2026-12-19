@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic Anti-Slop UI & A11y Linter for APED v7 (`aped-ux` + Aria + PostToolUse).
+// Deterministic Anti-Slop UI & A11y Linter for Cadenz v7 (`cadenz-ux` + Aria + PostToolUse).
 // Checks React/JSX/HTML/CSS/Vue/Svelte files for predictable AI-UI slop patterns
 // and baseline accessibility regressions. Pure Node/TS — zero external deps.
 
@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import type { LintIssue } from './schemas.js';
 
 const UI_EXTENSIONS = new Set(['.tsx', '.jsx', '.html', '.htm', '.css', '.vue', '.svelte']);
-const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', '.aped']);
+const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', '.cadenz']);
 
 // Common decorative UI emojis (sparkles, rockets, party, fire, waving hand, etc.)
 const UI_EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;

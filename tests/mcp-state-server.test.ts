@@ -5,7 +5,7 @@
 // long as `dispatch` is the same function wired to stdio in main().
 //
 // Each test sets CLAUDE_PROJECT_DIR to a fresh sandbox containing a
-// minimal .aped/config.yaml + docs/aped/state.yaml so the server's
+// minimal .cadenz/config.yaml + docs/cadenz/state.yaml so the server's
 // readConfigField + STATE_FILE resolution lands in the sandbox.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -15,17 +15,17 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const SERVER = join(__dirname, '..', 'src', 'templates', 'mcp', 'aped-state-server.mjs');
+const SERVER = join(__dirname, '..', 'src', 'templates', 'mcp', 'cadenz-state-server.mjs');
 
 function setupSandbox(stateContent?: any) {
-  const root = mkdtempSync(join(tmpdir(), 'aped-mcp-test-'));
-  mkdirSync(join(root, '.aped'), { recursive: true });
-  mkdirSync(join(root, 'docs', 'aped'), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-mcp-test-'));
+  mkdirSync(join(root, '.cadenz'), { recursive: true });
+  mkdirSync(join(root, 'docs', 'cadenz'), { recursive: true });
   // Minimal config — output_path drives where state.yaml is read.
-  writeFileSync(join(root, '.aped', 'config.yaml'), 'output_path: docs/aped\n');
+  writeFileSync(join(root, '.cadenz', 'config.yaml'), 'output_path: docs/cadenz\n');
   // Default state.yaml; can be overridden per-test.
   writeFileSync(
-    join(root, 'docs', 'aped', 'state.yaml'),
+    join(root, 'docs', 'cadenz', 'state.yaml'),
     stateContent ?? 'schema_version: 2\npipeline:\n  current_phase: "none"\n  phases: {}\nsprint:\n  active_epic: null\n',
   );
   return root;
@@ -37,7 +37,7 @@ function setupSandbox(stateContent?: any) {
 async function call(root: any, requests: any) {
   const proc = spawnSync('node', [SERVER], {
     encoding: 'utf-8',
-    env: { ...process.env, CLAUDE_PROJECT_DIR: root, APED_DIR: '.aped' },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root, CADENZ_DIR: '.cadenz' },
     input: requests.map((r: any) => JSON.stringify(r)).join('\n') + '\n',
     timeout: 5000,
   });
@@ -63,7 +63,7 @@ describe('MCP server — protocol surface', () => {
     expect(responses[0].id).toBe(1);
     expect(responses[0].result.protocolVersion).toBe('2024-11-05');
     expect(responses[0].result.capabilities.tools).toBeDefined();
-    expect(responses[0].result.serverInfo.name).toBe('aped-state');
+    expect(responses[0].result.serverInfo.name).toBe('cadenz-state');
   });
 
   it('responds to tools/list with all 8 declared tools', async () => {
@@ -73,14 +73,14 @@ describe('MCP server — protocol surface', () => {
     ]);
     const names = responses[0].result.tools.map((t: any) => t.name).sort();
     expect(names).toEqual([
-      'aped_context.load',
-      'aped_state.advance',
-      'aped_state.describe',
-      'aped_state.get',
-      'aped_state.lock',
-      'aped_state.unlock',
-      'aped_state.update',
-      'aped_validate.phase',
+      'cadenz_context.load',
+      'cadenz_state.advance',
+      'cadenz_state.describe',
+      'cadenz_state.get',
+      'cadenz_state.lock',
+      'cadenz_state.unlock',
+      'cadenz_state.update',
+      'cadenz_validate.phase',
     ]);
   });
 
@@ -101,11 +101,11 @@ describe('MCP server — protocol surface', () => {
   });
 });
 
-describe('MCP server — aped_state.get', () => {
+describe('MCP server — cadenz_state.get', () => {
   it('returns full doc on empty path', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.get', arguments: {} } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.get', arguments: {} } },
     ]);
     const text = responses[0].result.content[0].text;
     const payload = JSON.parse(text);
@@ -119,7 +119,7 @@ describe('MCP server — aped_state.get', () => {
       'schema_version: 2\npipeline:\n  current_phase: "prd"\n  phases:\n    prd:\n      status: in-progress\n',
     );
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.get', arguments: { path: 'pipeline.current_phase' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.get', arguments: { path: 'pipeline.current_phase' } } },
     ]);
     const payload = JSON.parse(responses[0].result.content[0].text);
     expect(payload.value).toBe('prd');
@@ -128,7 +128,7 @@ describe('MCP server — aped_state.get', () => {
   it('returns null for missing keys (not an error)', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.get', arguments: { path: 'nonexistent.field' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.get', arguments: { path: 'nonexistent.field' } } },
     ]);
     const payload = JSON.parse(responses[0].result.content[0].text);
     expect(payload.value).toBeNull();
@@ -136,9 +136,9 @@ describe('MCP server — aped_state.get', () => {
 
   it('returns NO_STATE error when state.yaml is absent', async () => {
     sandbox = setupSandbox();
-    rmSync(join(sandbox, 'docs', 'aped', 'state.yaml'));
+    rmSync(join(sandbox, 'docs', 'cadenz', 'state.yaml'));
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.get', arguments: {} } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.get', arguments: {} } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -146,13 +146,13 @@ describe('MCP server — aped_state.get', () => {
   });
 });
 
-describe('MCP server — aped_state.update', () => {
+describe('MCP server — cadenz_state.update', () => {
   it('updates a scalar field and returns sha_before/sha_after', async () => {
     sandbox = setupSandbox(
       'schema_version: 2\npipeline:\n  current_phase: "none"\n  phases: {}\n',
     );
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.update', arguments: { path: 'pipeline.current_phase', value: 'prd' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.update', arguments: { path: 'pipeline.current_phase', value: 'prd' } } },
     ]);
     const payload = JSON.parse(responses[0].result.content[0].text);
     expect(payload.ok).toBe(true);
@@ -164,7 +164,7 @@ describe('MCP server — aped_state.update', () => {
   it('rejects updates on top-level keys NOT in the canonical schema (typo guard)', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.update', arguments: { path: 'pipline.phases.prd.status', value: 'done' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.update', arguments: { path: 'pipline.phases.prd.status', value: 'done' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -175,7 +175,7 @@ describe('MCP server — aped_state.update', () => {
   it('honours expect_sha — fails on mismatch (concurrent modification)', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.update', arguments: { path: 'pipeline.current_phase', value: 'prd', expect_sha: '0000000000000000' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.update', arguments: { path: 'pipeline.current_phase', value: 'prd', expect_sha: '0000000000000000' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -185,7 +185,7 @@ describe('MCP server — aped_state.update', () => {
   it('refuses update with empty path (BAD_INPUT)', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.update', arguments: { path: '', value: 'foo' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.update', arguments: { path: '', value: 'foo' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -193,11 +193,11 @@ describe('MCP server — aped_state.update', () => {
   });
 });
 
-describe('MCP server — aped_validate.phase', () => {
+describe('MCP server — cadenz_validate.phase', () => {
   it('returns BAD_INPUT for unsupported phase', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_validate.phase', arguments: { phase: 'foobar' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_validate.phase', arguments: { phase: 'foobar' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -207,7 +207,7 @@ describe('MCP server — aped_validate.phase', () => {
   it('returns NO_ORACLE when oracle script is missing', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_validate.phase', arguments: { phase: 'prd' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_validate.phase', arguments: { phase: 'prd' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -215,11 +215,11 @@ describe('MCP server — aped_validate.phase', () => {
   });
 });
 
-describe('MCP server — aped_state.advance (4.15.0)', () => {
+describe('MCP server — cadenz_state.advance (4.15.0)', () => {
   it('transitions not-started → in-progress', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.advance', arguments: { phase: 'prd', status: 'in-progress' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.advance', arguments: { phase: 'prd', status: 'in-progress' } } },
     ]);
     expect(responses[0].result.isError).toBeFalsy();
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -233,7 +233,7 @@ describe('MCP server — aped_state.advance (4.15.0)', () => {
   it('rejects INVALID_PHASE for unknown phase', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.advance', arguments: { phase: 'foobar', status: 'in-progress' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.advance', arguments: { phase: 'foobar', status: 'in-progress' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -243,7 +243,7 @@ describe('MCP server — aped_state.advance (4.15.0)', () => {
   it('rejects INVALID_STATUS for unknown status', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.advance', arguments: { phase: 'prd', status: 'foobar' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.advance', arguments: { phase: 'prd', status: 'foobar' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -254,13 +254,13 @@ describe('MCP server — aped_state.advance (4.15.0)', () => {
     sandbox = setupSandbox();
     // First advance to in-progress, then complete, then try in-progress again
     await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.advance', arguments: { phase: 'prd', status: 'in-progress' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.advance', arguments: { phase: 'prd', status: 'in-progress' } } },
     ]);
     await call(sandbox, [
-      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'aped_state.advance', arguments: { phase: 'prd', status: 'complete' } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'cadenz_state.advance', arguments: { phase: 'prd', status: 'complete' } } },
     ]);
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'aped_state.advance', arguments: { phase: 'prd', status: 'in-progress' } } },
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'cadenz_state.advance', arguments: { phase: 'prd', status: 'in-progress' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -270,21 +270,21 @@ describe('MCP server — aped_state.advance (4.15.0)', () => {
   it('records completed_subphase when provided', async () => {
     sandbox = setupSandbox();
     await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.advance', arguments: { phase: 'arch', status: 'in-progress', completed_subphase: 'self-review' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.advance', arguments: { phase: 'arch', status: 'in-progress', completed_subphase: 'self-review' } } },
     ]);
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'aped_state.get', arguments: { path: 'pipeline.phases.arch.completed_subphase' } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'cadenz_state.get', arguments: { path: 'pipeline.phases.arch.completed_subphase' } } },
     ]);
     const payload = JSON.parse(responses[0].result.content[0].text);
     expect(payload.value).toBe('self-review');
   });
 });
 
-describe('MCP server — aped_state.lock/unlock (4.15.0)', () => {
+describe('MCP server — cadenz_state.lock/unlock (4.15.0)', () => {
   it('lock + unlock round-trip succeeds', async () => {
     sandbox = setupSandbox();
     const { responses: lockResp } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.lock', arguments: { scope: 'test' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.lock', arguments: { scope: 'test' } } },
     ]);
     expect(lockResp[0].result.isError).toBeFalsy();
     const lockPayload = JSON.parse(lockResp[0].result.content[0].text);
@@ -292,7 +292,7 @@ describe('MCP server — aped_state.lock/unlock (4.15.0)', () => {
     expect(lockPayload.scope).toBe('test');
 
     const { responses: unlockResp } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'aped_state.unlock', arguments: { token: lockPayload.token } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'cadenz_state.unlock', arguments: { token: lockPayload.token } } },
     ]);
     const unlockPayload = JSON.parse(unlockResp[0].result.content[0].text);
     expect(unlockPayload.ok).toBe(true);
@@ -302,10 +302,10 @@ describe('MCP server — aped_state.lock/unlock (4.15.0)', () => {
   it('unlock with wrong token returns LOCK_NOT_OWNED', async () => {
     sandbox = setupSandbox();
     await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.lock', arguments: { scope: 'test' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.lock', arguments: { scope: 'test' } } },
     ]);
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'aped_state.unlock', arguments: { token: 'wrong-token-value' } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'cadenz_state.unlock', arguments: { token: 'wrong-token-value' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -315,7 +315,7 @@ describe('MCP server — aped_state.lock/unlock (4.15.0)', () => {
   it('rejects TTL_TOO_LONG when ttl exceeds 5 minutes', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.lock', arguments: { ttl_ms: 600000 } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.lock', arguments: { ttl_ms: 600000 } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -323,11 +323,11 @@ describe('MCP server — aped_state.lock/unlock (4.15.0)', () => {
   });
 });
 
-describe('MCP server — aped_context.load (4.20.0)', () => {
+describe('MCP server — cadenz_context.load (4.20.0)', () => {
   it('returns artefact bundle for a known phase', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_context.load', arguments: { phase: 'prd' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_context.load', arguments: { phase: 'prd' } } },
     ]);
     expect(responses[0].result.isError).toBeFalsy();
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -338,7 +338,7 @@ describe('MCP server — aped_context.load (4.20.0)', () => {
   it('rejects UNKNOWN_PHASE for invalid phase', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_context.load', arguments: { phase: 'foobar' } } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_context.load', arguments: { phase: 'foobar' } } },
     ]);
     expect(responses[0].result.isError).toBe(true);
     const payload = JSON.parse(responses[0].result.content[0].text);
@@ -346,11 +346,11 @@ describe('MCP server — aped_context.load (4.20.0)', () => {
   });
 });
 
-describe('MCP server — aped_state.describe (4.15.0)', () => {
+describe('MCP server — cadenz_state.describe (4.15.0)', () => {
   it('returns schema including phases, statuses, and transitions', async () => {
     sandbox = setupSandbox();
     const { responses } = await call(sandbox, [
-      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'aped_state.describe', arguments: {} } },
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cadenz_state.describe', arguments: {} } },
     ]);
     expect(responses[0].result.isError).toBeFalsy();
     const payload = JSON.parse(responses[0].result.content[0].text);

@@ -1,6 +1,6 @@
-// Shared helper for resolving APED skills across both layouts:
-//   - Legacy flat: src/templates/skills/aped-X.md
-//   - 6.0.0+ directory: src/templates/skills/aped-X/SKILL.md (+ workflow.md + steps/...)
+// Shared helper for resolving Cadenz skills across both layouts:
+//   - Legacy flat: src/templates/skills/cadenz-X.md
+//   - 6.0.0+ directory: src/templates/skills/cadenz-X/SKILL.md (+ workflow.md + steps/...)
 //
 // Most tests want ONE of two views:
 //   1. Frontmatter-only — only SKILL.md (or the flat .md). Use `resolveSkillEntries`.
@@ -19,7 +19,7 @@ export interface SkillEntry {
 export function resolveSkillEntries(skillsDir: string): SkillEntry[] {
   const out: SkillEntry[] = [];
   for (const f of readdirSync(skillsDir)) {
-    if (!f.startsWith('aped-') || f === 'aped-skills') continue;
+    if (!f.startsWith('cadenz-') || f === 'cadenz-skills') continue;
     const path = join(skillsDir, f);
     const stat = statSync(path);
     if (stat.isDirectory()) {
@@ -41,7 +41,7 @@ export function resolveSkillEntries(skillsDir: string): SkillEntry[] {
 export function resolveSkillFullContent(skillsDir: string): SkillEntry[] {
   const out: SkillEntry[] = [];
   for (const f of readdirSync(skillsDir)) {
-    if (!f.startsWith('aped-') || f === 'aped-skills') continue;
+    if (!f.startsWith('cadenz-') || f === 'cadenz-skills') continue;
     const path = join(skillsDir, f);
     const stat = statSync(path);
     if (stat.isDirectory()) {
@@ -74,7 +74,7 @@ function walkMd(dir: string): string[] {
  * inside the skill directory (SKILL.md + workflow.md + steps/**.md), or the
  * flat .md content for legacy single-file skills.
  *
- * Drop-in replacement for `readFileSync(join(SKILLS_DIR, 'aped-X.md'))`.
+ * Drop-in replacement for `readFileSync(join(SKILLS_DIR, 'cadenz-X.md'))`.
  */
 export function readSkillContent(skillsDir: string, skillName: string): string {
   const dirPath = join(skillsDir, skillName);

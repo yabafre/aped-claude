@@ -1,13 +1,13 @@
 // Codex projection — pure builders for the conventional OpenAI Codex project
-// surface. APED's canonical files live in .aped/aped-*/; Codex reads its skills
+// surface. Cadenz's canonical files live in .cadenz/cadenz-*/; Codex reads its skills
 // from .agents/skills/ (handled in symlinks.js) and its config from .codex/.
-// This module turns APED's already-wired Claude config (hooks + the aped-state
+// This module turns Cadenz's already-wired Claude config (hooks + the cadenz-state
 // MCP) into the Codex equivalents, mirroring the official migrate-to-codex
 // converter (the authority for this machine's Codex binary):
 //
-//   .codex/config.toml   personality + [mcp_servers.aped-*] + [features].codex_hooks
+//   .codex/config.toml   personality + [mcp_servers.cadenz-*] + [features].codex_hooks
 //   .codex/hooks.json     { hooks: { <Event>: [ { matcher?, hooks:[...] } ] } }
-//   AGENTS.md             provider-neutral APED routing/discipline block
+//   AGENTS.md             provider-neutral Cadenz routing/discipline block
 //
 // Everything here is pure (string in → string out, no fs). The fs entry point
 // is src/codex-manager.js. Two deliberate deviations from the literal spec,
@@ -107,18 +107,18 @@ function rewriteSessionStartMatcher(matcher) {
 }
 
 // ── Codex config.toml ────────────────────────────────────────────────────────
-// Generates / merges .codex/config.toml. APED owns exactly:
+// Generates / merges .codex/config.toml. Cadenz owns exactly:
 //   - top-level `personality = "friendly"` — written ONLY when generating the
 //     file from scratch (never flips a user's existing personality)
-//   - one [mcp_servers.<name>] table (+ optional .env sub-table) per APED-owned
-//     MCP server (the aped-* servers passed in `mcpServers`)
+//   - one [mcp_servers.<name>] table (+ optional .env sub-table) per Cadenz-owned
+//     MCP server (the cadenz-* servers passed in `mcpServers`)
 //   - `[features].codex_hooks = true` when convertible hooks exist
-// Unrelated keys (notify, projects, marketplaces, non-APED mcp_servers, other
+// Unrelated keys (notify, projects, marketplaces, non-Cadenz mcp_servers, other
 // [features] keys) are preserved verbatim. Merge is line/section based — no TOML
 // parser dependency — and is a fixed point (merge(merge(x)) === merge(x)).
 export function buildCodexConfigToml({ mcpServers = {}, hooksEnabled = false }, { existingToml = '' } = {}) {
-  const apedServerNames = Object.keys(mcpServers);
-  const mcpChunks = apedServerNames.map((name) => renderMcpServerToml(name, mcpServers[name]));
+  const cadenzServerNames = Object.keys(mcpServers);
+  const mcpChunks = cadenzServerNames.map((name) => renderMcpServerToml(name, mcpServers[name]));
 
   if (!existingToml || !existingToml.trim()) {
     // Order mirrors the merge path (personality → [features] → mcp tables) so a
@@ -130,15 +130,15 @@ export function buildCodexConfigToml({ mcpServers = {}, hooksEnabled = false }, 
     return `${chunks.join('\n\n')}\n`;
   }
 
-  return mergeCodexConfigToml(existingToml, { apedServerNames, mcpChunks, hooksEnabled });
+  return mergeCodexConfigToml(existingToml, { cadenzServerNames, mcpChunks, hooksEnabled });
 }
 
-function mergeCodexConfigToml(existingToml, { apedServerNames, mcpChunks, hooksEnabled }) {
+function mergeCodexConfigToml(existingToml, { cadenzServerNames, mcpChunks, hooksEnabled }) {
   const { preamble, sections } = parseTomlSections(existingToml);
 
-  // APED-managed mcp section names: [mcp_servers.<aped>] and its .env sub-table.
+  // Cadenz-managed mcp section names: [mcp_servers.<cadenz>] and its .env sub-table.
   const managed = new Set();
-  for (const name of apedServerNames) {
+  for (const name of cadenzServerNames) {
     managed.add(`mcp_servers.${name}`);
     managed.add(`mcp_servers.${name}.env`);
   }
@@ -170,7 +170,7 @@ function mergeCodexConfigToml(existingToml, { apedServerNames, mcpChunks, hooksE
 
 // Render one [mcp_servers.<name>] table (+ .env sub-table). The `mcp_servers`
 // path segment is literal; only the server-name segment is quoted when it is
-// not a valid TOML bare key (A-Za-z0-9_-). `aped-state` etc. stay bare.
+// not a valid TOML bare key (A-Za-z0-9_-). `cadenz-state` etc. stay bare.
 function renderMcpServerToml(name, cfg = {}) {
   const key = `mcp_servers.${tomlKey(name)}`;
   const lines = [`[${key}]`];
@@ -240,23 +240,23 @@ function tomlStringArray(values) {
 }
 
 // ── AGENTS.md ────────────────────────────────────────────────────────────────
-// Standalone, provider-neutral APED routing/discipline block for Codex (and any
+// Standalone, provider-neutral Cadenz routing/discipline block for Codex (and any
 // AGENTS.md reader). Used when no root CLAUDE.md exists to symlink to. Wrapped in
-// APED markers so a later sync can manage it without touching user content.
+// Cadenz markers so a later sync can manage it without touching user content.
 export function buildAgentsMd(config) {
-  const a = config.apedDir;
+  const a = config.cadenzDir;
   const o = config.outputDir;
   return `# AGENTS.md
 
-<!-- APED:START -->
-## APED Method — disciplined user-driven pipeline
+<!-- CADENZ:START -->
+## Cadenz — disciplined user-driven pipeline
 
 Pipeline: **Analyze → PRD → UX → Architecture → Epics → Story → Dev → Review**.
 
 ### Skill invocation
 
-If there is **even a 1% chance** an APED skill applies, invoke it. APED skills live in
-\`.agents/skills/aped-*/SKILL.md\` (Codex discovers them there); the runtime routes by each
+If there is **even a 1% chance** an Cadenz skill applies, invoke it. Cadenz skills live in
+\`.agents/skills/cadenz-*/SKILL.md\` (Codex discovers them there); the runtime routes by each
 skill's \`description:\`. Use natural-language phrases ("create the prd", "review this branch",
 "kick off dev") — do not paraphrase what you think the skill would say.
 
@@ -264,12 +264,12 @@ User instructions in \`AGENTS.md\` / \`CLAUDE.md\` or \`${a}/config.yaml\` overr
 
 Full catalog: \`${a}/skills/SKILL-INDEX.md\`.
 
-### APED rules
+### Cadenz rules
 
-- **No auto-chain.** Each skill ends with "Run aped-X when ready." Wait for the user.
+- **No auto-chain.** Each skill ends with "Run cadenz-X when ready." Wait for the user.
 - **Gates are mandatory.** When a skill says "⏸ HALT" or "⏸ GATE", wait for explicit user confirmation.
 - **Validate before persisting** to \`${o}/\`.
-- **Story-driven dev.** No code without a story file. Use \`aped-story\` first.
+- **Story-driven dev.** No code without a story file. Use \`cadenz-story\` first.
 
 ### State
 
@@ -278,9 +278,9 @@ Full catalog: \`${a}/skills/SKILL-INDEX.md\`.
 
 ### Codex notes
 
-- Skills live in \`.agents/skills/aped-*/\`. MCP + hooks config live in \`.codex/config.toml\` and \`.codex/hooks.json\`.
-- Codex runs PreToolUse / PostToolUse for shell (Bash) commands only, so APED hooks matched on
+- Skills live in \`.agents/skills/cadenz-*/\`. MCP + hooks config live in \`.codex/config.toml\` and \`.codex/hooks.json\`.
+- Codex runs PreToolUse / PostToolUse for shell (Bash) commands only, so Cadenz hooks matched on
   Write/Edit are advisory-inert under Codex — rely on the GREEN-gate discipline instead.
-<!-- APED:END -->
+<!-- CADENZ:END -->
 `;
 }

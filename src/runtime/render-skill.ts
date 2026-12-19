@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // JIT Skill Compiler with Dead-Branch Elimination & 5-Layer Override Resolution.
-// Compiles a skill template against resolved `.aped/custom/*.toml` overrides and
+// Compiles a skill template against resolved `.cadenz/custom/*.toml` overrides and
 // runtime flags (`--set route=oneshot`, `--set review=quick`) into an immutable
-// content-addressed snapshot under `<apedDir>/render/<skill>/<hash>/`.
+// content-addressed snapshot under `<cadenzDir>/render/<skill>/<hash>/`.
 // Dead branches (e.g. `{{#if route == "oneshot"}} ... {{/if}}`) are stripped cleanly
 // so zero dead tokens enter the agent context window.
 
@@ -16,7 +16,7 @@ import type { SkillCustomize } from './schemas.js';
 
 export interface RenderSkillOptions {
   projectRoot: string;
-  apedDir?: string;
+  cadenzDir?: string;
   skillName: string;
   templateContent: string;
   vars?: Record<string, string>;
@@ -63,7 +63,7 @@ function buildCustomizationInjection(resolved: SkillCustomize): string {
   const blocks: string[] = [];
   if (resolved.persistent_facts && resolved.persistent_facts.length > 0) {
     blocks.push(
-      '## Project Persistent Facts (from .aped/custom)\n' +
+      '## Project Persistent Facts (from .cadenz/custom)\n' +
         resolved.persistent_facts.map((f) => `- ${f}`).join('\n'),
     );
   }
@@ -111,10 +111,10 @@ function captureGitSnapshot(projectRoot: string): string {
 }
 
 export function renderSkill(opts: RenderSkillOptions): RenderSkillResult {
-  const apedDir = opts.apedDir ?? '.aped';
+  const cadenzDir = opts.cadenzDir ?? '.cadenz';
   const custom = resolveCustomization({
     projectRoot: opts.projectRoot,
-    apedDir,
+    cadenzDir,
     skillName: opts.skillName,
   });
 
@@ -139,7 +139,7 @@ export function renderSkill(opts: RenderSkillOptions): RenderSkillResult {
   let snapshotPath: string | undefined;
 
   if (opts.writeSnapshot) {
-    const outDir = join(opts.projectRoot, apedDir, 'render', opts.skillName, hash);
+    const outDir = join(opts.projectRoot, cadenzDir, 'render', opts.skillName, hash);
     mkdirSync(outDir, { recursive: true });
     snapshotPath = join(outDir, 'SKILL.rendered.md');
     if (!existsSync(snapshotPath)) {

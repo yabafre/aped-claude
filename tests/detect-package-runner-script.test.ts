@@ -11,14 +11,14 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scripts } from '../src/templates/scripts.js';
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
 const DETECT = ALL.find((s) => s.path.endsWith('detect-package-runner.sh'));
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-detect-pkg-'));
-  mkdirSync(join(root, APED_DIR, 'scripts'), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-detect-pkg-'));
+  mkdirSync(join(root, CADENZ_DIR, 'scripts'), { recursive: true });
   return root;
 }
 
@@ -43,12 +43,12 @@ describe('detect-package-runner.sh', () => {
   it('ships in the scripts manifest with executable=true', () => {
     expect(DETECT).toBeDefined();
     expect(DETECT!.executable).toBe(true);
-    expect(DETECT!.path).toBe(`${APED_DIR}/scripts/detect-package-runner.sh`);
+    expect(DETECT!.path).toBe(`${CADENZ_DIR}/scripts/detect-package-runner.sh`);
   });
 
   it('exits 2 with stderr ERROR when no package.json is present', () => {
     const script = installInto(sandbox);
-    const dir = mkdtempSync(join(tmpdir(), 'aped-detect-no-pkg-'));
+    const dir = mkdtempSync(join(tmpdir(), 'cadenz-detect-no-pkg-'));
     try {
       const r = run(script, dir);
       expect(r.code).toBe(2);
@@ -60,7 +60,7 @@ describe('detect-package-runner.sh', () => {
 
   it('returns "npm" when only package.json (no lockfile) is present', () => {
     const script = installInto(sandbox);
-    const dir = mkdtempSync(join(tmpdir(), 'aped-detect-npm-'));
+    const dir = mkdtempSync(join(tmpdir(), 'cadenz-detect-npm-'));
     try {
       writeFileSync(join(dir, 'package.json'), '{}');
       const r = run(script, dir);
@@ -73,7 +73,7 @@ describe('detect-package-runner.sh', () => {
 
   it('returns "bun" when bun.lockb is present', () => {
     const script = installInto(sandbox);
-    const dir = mkdtempSync(join(tmpdir(), 'aped-detect-bun-'));
+    const dir = mkdtempSync(join(tmpdir(), 'cadenz-detect-bun-'));
     try {
       writeFileSync(join(dir, 'package.json'), '{}');
       writeFileSync(join(dir, 'bun.lockb'), '');
@@ -87,7 +87,7 @@ describe('detect-package-runner.sh', () => {
 
   it('returns "pnpm" when pnpm-lock.yaml is present', () => {
     const script = installInto(sandbox);
-    const dir = mkdtempSync(join(tmpdir(), 'aped-detect-pnpm-'));
+    const dir = mkdtempSync(join(tmpdir(), 'cadenz-detect-pnpm-'));
     try {
       writeFileSync(join(dir, 'package.json'), '{}');
       writeFileSync(join(dir, 'pnpm-lock.yaml'), '');
@@ -101,7 +101,7 @@ describe('detect-package-runner.sh', () => {
 
   it('returns "yarn" when yarn.lock is present', () => {
     const script = installInto(sandbox);
-    const dir = mkdtempSync(join(tmpdir(), 'aped-detect-yarn-'));
+    const dir = mkdtempSync(join(tmpdir(), 'cadenz-detect-yarn-'));
     try {
       writeFileSync(join(dir, 'package.json'), '{}');
       writeFileSync(join(dir, 'yarn.lock'), '');
@@ -115,7 +115,7 @@ describe('detect-package-runner.sh', () => {
 
   it('precedence — bun > pnpm > yarn > npm when multiple lockfiles co-exist', () => {
     const script = installInto(sandbox);
-    const dir = mkdtempSync(join(tmpdir(), 'aped-detect-multi-'));
+    const dir = mkdtempSync(join(tmpdir(), 'cadenz-detect-multi-'));
     try {
       writeFileSync(join(dir, 'package.json'), '{}');
       writeFileSync(join(dir, 'package-lock.json'), '');
@@ -132,7 +132,7 @@ describe('detect-package-runner.sh', () => {
 
   it('defaults to current working directory when called without an argument', () => {
     const script = installInto(sandbox);
-    const dir = mkdtempSync(join(tmpdir(), 'aped-detect-cwd-'));
+    const dir = mkdtempSync(join(tmpdir(), 'cadenz-detect-cwd-'));
     try {
       writeFileSync(join(dir, 'package.json'), '{}');
       writeFileSync(join(dir, 'pnpm-lock.yaml'), '');
@@ -144,12 +144,12 @@ describe('detect-package-runner.sh', () => {
     }
   });
 
-  it('aped-ship and aped-dev reference the script (no "or equivalent" prose)', async () => {
+  it('cadenz-ship and cadenz-dev reference the script (no "or equivalent" prose)', async () => {
     const path = require('node:path');
     const { readSkillContent } = await import('./_helpers/resolve-skills.js');
     const skillsDir = path.join(__dirname, '..', 'src', 'templates', 'skills');
-    const ship = readSkillContent(skillsDir, 'aped-ship');
-    const dev = readSkillContent(skillsDir, 'aped-dev');
+    const ship = readSkillContent(skillsDir, 'cadenz-ship');
+    const dev = readSkillContent(skillsDir, 'cadenz-dev');
     expect(ship).toMatch(/detect-package-runner\.sh/);
     expect(dev).toMatch(/detect-package-runner\.sh/);
     // The bare "or equivalent" prose for typecheck/dev-server should be gone.

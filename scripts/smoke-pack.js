@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Pack-and-run smoke test. Builds the npm tarball, extracts it to a temp
 // directory, and exercises the CLI from the extracted tree exactly the way
-// a `npx aped-method` user would. Catches missing-file regressions in the
+// a `npx cadenz` user would. Catches missing-file regressions in the
 // `files` allowlist that plain `node bin/...` can't (since locally every
 // source file exists regardless of what would actually ship).
 import { spawnSync } from 'node:child_process';
@@ -56,8 +56,8 @@ function run(cmd, args, opts = {}) {
   return result.stdout;
 }
 
-const packDir = mkdtempSync(join(tmpdir(), 'aped-smoke-pack-'));
-const extractDir = mkdtempSync(join(tmpdir(), 'aped-smoke-extract-'));
+const packDir = mkdtempSync(join(tmpdir(), 'cadenz-smoke-pack-'));
+const extractDir = mkdtempSync(join(tmpdir(), 'cadenz-smoke-extract-'));
 
 try {
   // 1. Produce the exact tarball that `npm publish` would upload.
@@ -73,7 +73,7 @@ try {
 
   // 2.5 Assert tarball contains files load-bearing for opt-in features. Catches
   //     non-recursive globs in package.json `files` (e.g. `skills/*.md` not
-  //     covering `skills/aped-skills/*.md`, or visual-companion/ omitted).
+  //     covering `skills/cadenz-skills/*.md`, or visual-companion/ omitted).
   //     6.5.0 (B16): the skills + hooks portions of the list are derived from
   //     the source tree so adding a new skill/.md auto-extends coverage; only
   //     visual-companion/ stays hand-curated (no .md extension to glob on).
@@ -94,7 +94,7 @@ try {
   //     filenames per pattern (`SKILL.md`, `workflow.md`, `steps/*.md`) — so
   //     `.tmpl` is excluded by omission, not by a deny rule. This assertion
   //     is the load-bearing safeguard: a careless edit to package.json
-  //     (e.g. switching to `src/templates/skills/aped-*/**`) would otherwise
+  //     (e.g. switching to `src/templates/skills/cadenz-*/**`) would otherwise
   //     ship the templates silently.
   const tmplsInTarball = walkExt(extractDir, ['.tmpl']);
   if (tmplsInTarball.length) {
@@ -116,20 +116,20 @@ try {
 
   // 4. Run the CLI as a user would — this triggers full ESM import
   //    resolution, so any file missing from the `files` allowlist blows up.
-  const bin = join(extractDir, 'bin', 'aped-method.js');
+  const bin = join(extractDir, 'bin', 'cadenz.js');
   run('node', [bin, '--version']);
   run('node', [bin, '--help'], { stdio: ['ignore', 'ignore', 'pipe'] });
 
   // 5. doctor exercises subcommands.js — will fail-fast if the file is not
   //    in the tarball (precisely the bug that shipped in 3.7.2). Note that
-  //    doctor exits non-zero when the cwd has no APED install, so we
+  //    doctor exits non-zero when the cwd has no Cadenz install, so we
   //    don't assert on status here; only on import resolution success.
   const doctor = spawnSync('node', [bin, 'doctor'], {
     cwd: tmpdir(),
     encoding: 'utf8',
   });
   if (doctor.error || /Cannot find module|ERR_MODULE_NOT_FOUND/.test(doctor.stderr || '')) {
-    console.error('[smoke:pack] `aped-method doctor` failed to load — likely a missing file in the tarball.');
+    console.error('[smoke:pack] `cadenz doctor` failed to load — likely a missing file in the tarball.');
     console.error(doctor.stderr);
     process.exit(1);
   }

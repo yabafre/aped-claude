@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// APED post-edit TypeScript quality hook. Opt-in via
-// `aped-method post-edit-typescript`. Runs prettier --write and eslint --fix
+// Cadenz post-edit TypeScript quality hook. Opt-in via
+// `cadenz post-edit-typescript`. Runs prettier --write and eslint --fix
 // on .ts/.tsx/.mts/.cts files inside the project only, and only when those
 // binaries are already resolvable locally — never installs, never blocks.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -69,7 +69,7 @@ process.stdin.on('end', () => {
   process.stdout.write(JSON.stringify({
     hookSpecificOutput: {
       hookEventName: 'PostToolUse',
-      additionalContext: 'APED TypeScript quality hook ran on ' + absolutePath + ': ' + actions.join(', '),
+      additionalContext: 'Cadenz TypeScript quality hook ran on ' + absolutePath + ': ' + actions.join(', '),
     },
   }) + '\n');
 });

@@ -38,16 +38,16 @@ const skillFiles = SKILL_MD_PATHS.map((p) => ({
 // Update this list if a future skill ships a procedural sub-Iron-Laws list
 // that should NOT cite ETHOS.md.
 const INLINE_ALLOWLIST = new Set([
-  'aped-review/steps/step-05-finalize.md',
+  'cadenz-review/steps/step-05-finalize.md',
 ]);
 
 describe('ETHOS citation lint (6.5.0 — B1)', () => {
   it('exposes all expected skill anchors', () => {
     expect(ANCHORS.size).toBeGreaterThanOrEqual(13);
     // Spot-check a few load-bearing ones.
-    expect(ANCHORS.has('aped-dev')).toBe(true);
-    expect(ANCHORS.has('aped-review')).toBe(true);
-    expect(ANCHORS.has('aped-story')).toBe(true);
+    expect(ANCHORS.has('cadenz-dev')).toBe(true);
+    expect(ANCHORS.has('cadenz-review')).toBe(true);
+    expect(ANCHORS.has('cadenz-story')).toBe(true);
   });
 
   it('every Iron Law section in a skill file cites a valid ETHOS.md anchor (or is inline-allowlisted)', () => {
@@ -101,7 +101,7 @@ describe('ETHOS citation lint (6.5.0 — B1)', () => {
       // Pull the first 400 chars after the Iron Law heading and only run
       // drift check if the FIRST bold phrase there starts ALL-CAPS (i.e. is
       // a verdict, not arbitrary inline bold like "**Title**" elsewhere).
-      // Multi-law skills (aped-design-twice / aped-pre-mortem / aped-triage)
+      // Multi-law skills (cadenz-design-twice / cadenz-pre-mortem / cadenz-triage)
       // use a citation + summary form with no leading verdict — they skip
       // here naturally because the first **bold** after the heading is the
       // citation link text "**ETHOS.md** § ..." which doesn't start ALL-CAPS.

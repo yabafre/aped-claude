@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# APED visual-companion server (opt-in via `aped-method visual-companion`).
+# Cadenz visual-companion server (opt-in via `cadenz visual-companion`).
 #
-# Lightweight, dependency-free HTTP server for the /aped-brainstorm visual
+# Lightweight, dependency-free HTTP server for the /cadenz-brainstorm visual
 # companion. Serves frame-template.html at `/`, accepts choice events at
 # `/events`, watches a content directory and reloads the latest fragment.
 #
@@ -14,8 +14,8 @@
 #
 # Defaults:
 #   --port         3737 (or BRAINSTORM_PORT env, or config.yaml visual_companion.port)
-#   --state-dir    .aped/visual-companion/state    (events appended here)
-#   --content-dir  .aped/visual-companion/content  (HTML fragments served here)
+#   --state-dir    .cadenz/visual-companion/state    (events appended here)
+#   --content-dir  .cadenz/visual-companion/content  (HTML fragments served here)
 #
 # The server writes click events to <state-dir>/events as JSONL:
 #   {"choice":"<value>","ts":<unix-millis>}
@@ -54,7 +54,7 @@ if [[ -z "$PORT" ]]; then
 fi
 
 if [[ -z "$PORT" ]]; then
-  for cfg in "$PROJECT_ROOT/.aped/config.yaml" "$PROJECT_ROOT/aped/config.yaml"; do
+  for cfg in "$PROJECT_ROOT/.cadenz/config.yaml" "$PROJECT_ROOT/cadenz/config.yaml"; do
     if [[ -f "$cfg" ]]; then
       # Find `visual_companion:` block, extract `port:` at 2-space indent.
       cfg_port=$(awk '
@@ -76,10 +76,10 @@ fi
 PORT="${PORT:-3737}"
 
 if [[ -z "$STATE_DIR" ]]; then
-  STATE_DIR="$PROJECT_ROOT/.aped/visual-companion/state"
+  STATE_DIR="$PROJECT_ROOT/.cadenz/visual-companion/state"
 fi
 if [[ -z "$CONTENT_DIR" ]]; then
-  CONTENT_DIR="$PROJECT_ROOT/.aped/visual-companion/content"
+  CONTENT_DIR="$PROJECT_ROOT/.cadenz/visual-companion/content"
 fi
 
 mkdir -p "$STATE_DIR" "$CONTENT_DIR"
@@ -100,10 +100,10 @@ fi
 
 echo "{\"type\":\"server-starting\",\"port\":$PORT,\"state_dir\":\"$STATE_DIR\",\"content_dir\":\"$CONTENT_DIR\"}"
 
-export APED_VC_PORT="$PORT"
-export APED_VC_STATE_DIR="$STATE_DIR"
-export APED_VC_CONTENT_DIR="$CONTENT_DIR"
-export APED_VC_FRAME_TEMPLATE="$FRAME_TEMPLATE"
+export CADENZ_VC_PORT="$PORT"
+export CADENZ_VC_STATE_DIR="$STATE_DIR"
+export CADENZ_VC_CONTENT_DIR="$CONTENT_DIR"
+export CADENZ_VC_FRAME_TEMPLATE="$FRAME_TEMPLATE"
 
 # Inline python server. Kept here so the bash wrapper stays the only
 # entrypoint and we don't need a sibling .py file. This server:
@@ -119,10 +119,10 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-PORT = int(os.environ.get("APED_VC_PORT", "3737"))
-STATE_DIR = os.environ["APED_VC_STATE_DIR"]
-CONTENT_DIR = os.environ["APED_VC_CONTENT_DIR"]
-FRAME_TEMPLATE = os.environ["APED_VC_FRAME_TEMPLATE"]
+PORT = int(os.environ.get("CADENZ_VC_PORT", "3737"))
+STATE_DIR = os.environ["CADENZ_VC_STATE_DIR"]
+CONTENT_DIR = os.environ["CADENZ_VC_CONTENT_DIR"]
+FRAME_TEMPLATE = os.environ["CADENZ_VC_FRAME_TEMPLATE"]
 
 with open(FRAME_TEMPLATE, "r", encoding="utf-8") as f:
     FRAME_HTML = f.read()

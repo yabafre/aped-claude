@@ -1,5 +1,5 @@
 // step-io-contract-lint (v6.0.0+) — enforces typed I/O frontmatter on every
-// step file under aped-*/steps/. Aligns APED with Anthropic's "code execution
+// step file under cadenz-*/steps/. Aligns Cadenz with Anthropic's "code execution
 // with MCP" pattern (typed tools as first-class citizens) and Carlini's "be
 // strict about machine-readable contracts" lesson. The frontmatter declares
 // what the step reads and writes so future tooling (audit, MCP, dependency
@@ -14,7 +14,7 @@ const SKILLS_DIR = join(import.meta.dirname, '..', 'src', 'templates', 'skills')
 function listStepFiles() {
   const out = [];
   for (const skill of readdirSync(SKILLS_DIR)) {
-    if (!skill.startsWith('aped-') || skill === 'aped-skills') continue;
+    if (!skill.startsWith('cadenz-') || skill === 'cadenz-skills') continue;
     const stepsDir = join(SKILLS_DIR, skill, 'steps');
     if (!existsSync(stepsDir)) continue;
     for (const f of readdirSync(stepsDir).sort()) {
@@ -38,7 +38,7 @@ describe('step I/O contract lint (v6.0.0)', () => {
 
   it('discovers step files in decomposed phase skills', () => {
     // Sanity floor — asserts decomposition exists, not a specific count.
-    // Loosened in 6.2.0 after aped-review slim redesign (12 → 5 steps).
+    // Loosened in 6.2.0 after cadenz-review slim redesign (12 → 5 steps).
     expect(steps.length).toBeGreaterThanOrEqual(70);
   });
 
@@ -79,7 +79,7 @@ describe('step I/O contract lint (v6.0.0)', () => {
         // Quick sanity scan: any quoted entry under reads:/writes: should match
         // a known prefix. Not exhaustive — just catches typos.
         const validPrefixes = [
-          '{{OUTPUT_DIR}}', '{{APED_DIR}}',
+          '{{OUTPUT_DIR}}', '{{CADENZ_DIR}}',
           'state.yaml', 'config.yaml',
           'git/', 'tasks', 'subagent/', 'mcp/', 'ticket/', 'pr/',
           'src/', 'tests/', 'docs/',

@@ -2,7 +2,7 @@
 // Skill template generator. Walks src/templates/skills/**/*.tmpl, resolves
 // {{PLACEHOLDER}} and {{PLACEHOLDER:arg1:arg2}} tokens via RESOLVERS, and
 // writes a sibling .md alongside each .tmpl. Scaffold-time placeholders
-// ({{APED_DIR}}, {{OUTPUT_DIR}}, {{CLI_VERSION}}) pass through untouched —
+// ({{CADENZ_DIR}}, {{OUTPUT_DIR}}, {{CLI_VERSION}}) pass through untouched —
 // they get resolved later by src/templates/skills.js:substitute() at install
 // time. Unknown placeholders fail loudly with file:line.
 //
@@ -21,10 +21,10 @@ const REPO_ROOT = join(__dirname, '..');
 const SKILLS_DIR = join(REPO_ROOT, 'src/templates/skills');
 
 const ACTIVATION_GUARD_BODY =
-  '**Activation guard (6.2.0):** Before any other action, run `bash {{APED_DIR}}/scripts/check-enabled.sh`. If it exits non-zero, print "APED disabled — run aped-method enable" and HALT.';
+  '**Activation guard (6.2.0):** Before any other action, run `bash {{CADENZ_DIR}}/scripts/check-enabled.sh`. If it exits non-zero, print "Cadenz disabled — run cadenz enable" and HALT.';
 
 const CONFIG_PREAMBLE_BODY = [
-  'Before any other action, read `{{APED_DIR}}/config.yaml` and resolve:',
+  'Before any other action, read `{{CADENZ_DIR}}/config.yaml` and resolve:',
   '- `{user_name}` — for greeting and direct address',
   '- `{communication_language}` — for ALL conversation with the user',
   '- `{document_output_language}` — for artefacts written under `{{OUTPUT_DIR}}/`',
@@ -32,7 +32,7 @@ const CONFIG_PREAMBLE_BODY = [
   '',
   '✅ YOU MUST speak `{communication_language}` in EVERY message to the user — progress lines, tool preambles, summaries, and questions all included. This overrides your default; never narrate in English when `{communication_language}` is not English.',
   '✅ YOU MUST write artefact content in `{document_output_language}`.',
-  '✅ If `{{APED_DIR}}/config.yaml` is missing or unreadable, HALT and tell the user to run `npx aped-method`.',
+  '✅ If `{{CADENZ_DIR}}/config.yaml` is missing or unreadable, HALT and tell the user to run `npx cadenz`.',
 ].join('\n');
 
 const LANGUAGE_DIRECTIVE_BODY = [
@@ -66,7 +66,7 @@ export const RESOLVERS = {
       );
     }
     return (
-      'Read `{{APED_DIR}}/config.yaml` and resolve `{user_name}` / ' +
+      'Read `{{CADENZ_DIR}}/config.yaml` and resolve `{user_name}` / ' +
       '`{communication_language}` / `{document_output_language}`. ' +
       '✅ YOU MUST speak `{communication_language}` in every message to the user ' +
       '(including short progress lines — this overrides your English default) and write `' +
@@ -80,7 +80,7 @@ export const RESOLVERS = {
   },
 };
 
-const SCAFFOLD_TIME_ALLOWLIST = new Set(['APED_DIR', 'OUTPUT_DIR', 'CLI_VERSION']);
+const SCAFFOLD_TIME_ALLOWLIST = new Set(['CADENZ_DIR', 'OUTPUT_DIR', 'CLI_VERSION']);
 
 // At least 2 uppercase chars to avoid colliding with user-prose template
 // tokens like {{N}} / {{M}} that some skills emit verbatim in example output.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// APED verify-claims — PostToolUse advisory hook (opt-in).
+// Cadenz verify-claims — PostToolUse advisory hook (opt-in).
 //
 // Scans the most recent Bash tool response for forbidden completion phrases
 // ("should work", "looks good", "Done!", etc.) and emits an advisory when a
@@ -83,12 +83,12 @@ function projectRoot() {
   }
 }
 
-// Read the verify_claims block from APED config. Same shape and parser as
+// Read the verify_claims block from Cadenz config. Same shape and parser as
 // the placeholder lint kill switch.
 function readConfig(root) {
   const candidates = [
-    join(root, '{{APED_DIR}}', 'config.yaml'),
-    join(root, '.aped', 'config.yaml'),
+    join(root, '{{CADENZ_DIR}}', 'config.yaml'),
+    join(root, '.cadenz', 'config.yaml'),
   ];
   for (const path of candidates) {
     if (!existsSync(path)) continue;

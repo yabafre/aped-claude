@@ -32,8 +32,8 @@ addFormatsFn(ajv);
 const validate = ajv.compile(schema);
 
 const baseConfig = {
-  apedDir: '.aped',
-  outputDir: 'docs/aped',
+  cadenzDir: '.cadenz',
+  outputDir: 'docs/cadenz',
   projectName: 'demo',
   authorName: 'tester',
   communicationLang: 'english',
@@ -45,7 +45,7 @@ const baseConfig = {
 
 function getSeededState(overrides = {}) {
   const cfgFiles = configFiles({ ...baseConfig, ...overrides });
-  const stateFile = cfgFiles.find((f) => f.path === 'docs/aped/state.yaml');
+  const stateFile = cfgFiles.find((f) => f.path === 'docs/cadenz/state.yaml');
   if (!stateFile) throw new Error('seeded state.yaml not found in configFiles');
   return yaml.load(stateFile.content);
 }
@@ -127,7 +127,7 @@ describe('state.yaml.schema.v4 — drift fields are rejected', () => {
 
 // The runtime-written transient story fields are deliberately allow-listed:
 // stripping them would make the schema reject the engine's own output. See
-// mark-story-done (completed_at) and aped-sprint deferred-sync bookkeeping
+// mark-story-done (completed_at) and cadenz-sprint deferred-sync bookkeeping
 // (ticket_sync_status / ticket_sync_error) in sync-state.sh.
 describe('state.yaml.schema.v4 — runtime-written story fields validate clean', () => {
   it('accepts a done story carrying completed_at (mark-story-done output)', () => {
@@ -216,15 +216,15 @@ describe('state.yaml.schema.v4 — provider-shape latitude on ticket_sync', () =
     expect(validate(state), JSON.stringify(validate.errors, null, 2)).toBe(true);
   });
 
-  it('accepts aped-ux step-07 state shape and aped-arch step-09 ID arrays (#77, #81)', () => {
+  it('accepts cadenz-ux step-07 state shape and cadenz-arch step-09 ID arrays (#77, #81)', () => {
     const state = getSeededState();
     state.pipeline.phases.ux = {
       status: 'done',
-      output: 'docs/aped/ux/',
+      output: 'docs/cadenz/ux/',
     };
     state.pipeline.phases.architecture = {
       status: 'done',
-      output: 'docs/aped/architecture.md',
+      output: 'docs/cadenz/architecture.md',
       watch_items: ['W-1', 'W-2'],
       residual_gaps: ['G-1'],
       epic_zero_stories: ['E0.1'],

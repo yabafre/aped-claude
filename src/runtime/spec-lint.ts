@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic EARS + ASD-STE100 + Placeholder Spec Linter for APED v7.
+// Deterministic EARS + ASD-STE100 + Placeholder Spec Linter for Cadenz v7.
 // Fence-aware markdown parser checking requirement clauses without LLM guesswork.
 
 import { readFileSync } from 'node:fs';

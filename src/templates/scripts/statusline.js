@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// APED statusline. Installed via `aped-method statusline`. Reads the APED
+// Cadenz statusline. Installed via `cadenz statusline`. Reads the Cadenz
 // state.yaml and git branch to render a compact phase / epic / story /
 // review / worktrees / branch line. Best-effort YAML parsing via regex;
 // degrades silently when state is missing or malformed.

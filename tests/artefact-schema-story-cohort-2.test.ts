@@ -11,10 +11,10 @@ import { references } from '../src/templates/references.js';
 // implicitly valid under another. Verifies required L3 missing + invented L3
 // + optional L4 absent (empty Findings block tolerated).
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
-const ALL_REFS = references({ apedDir: APED_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
+const ALL_REFS = references({ cadenzDir: CADENZ_DIR });
 
 function findScript(suffix: any) {
   const s = ALL_SCRIPTS.find((x) => x.path.endsWith(suffix));
@@ -28,9 +28,9 @@ function findRef(suffix: any) {
 }
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-cohort2-test-'));
-  mkdirSync(join(root, APED_DIR, 'scripts', 'lib'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'data'), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-cohort2-test-'));
+  mkdirSync(join(root, CADENZ_DIR, 'scripts', 'lib'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'data'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR, 'stories'), { recursive: true });
   const validator = findScript('scripts/validate-story.sh');
   const walker = findScript('scripts/lib/markdown-schema-walk.mjs');
@@ -44,7 +44,7 @@ function setupSandbox() {
 function run(root: any, storyRelPath: any) {
   const r = spawnSync(
     'bash',
-    [join(root, APED_DIR, 'scripts', 'validate-story.sh'), join(root, storyRelPath)],
+    [join(root, CADENZ_DIR, 'scripts', 'validate-story.sh'), join(root, storyRelPath)],
     { encoding: 'utf8' },
   );
   return { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };

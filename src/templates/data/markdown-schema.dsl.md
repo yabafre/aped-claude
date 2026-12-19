@@ -1,6 +1,6 @@
 # Markdown Schema DSL
 
-Structural contract for APED markdown artefacts. One JSON manifest per artefact;
+Structural contract for Cadenz markdown artefacts. One JSON manifest per artefact;
 one validator script per manifest; one shared Node walker behind them.
 
 Designed for "walk markdown headings + check section content" — narrow on purpose.
@@ -14,14 +14,14 @@ allowlist for direct children, coexists with `sub_sections[]`).
 
 JSON parity with `state.yaml.schema.v3.json` (chantier S, 6.2.0). Walker is
 `scripts/lib/markdown-schema-walk.mjs` (Node companion — Node is already required
-to run aped-method itself; zero npm runtime deps).
+to run cadenz itself; zero npm runtime deps).
 
 ## Manifest shape
 
 ```json
 {
   "artefact_name": "story",
-  "description": "Single-story spec consumed by aped-dev / aped-review.",
+  "description": "Single-story spec consumed by cadenz-dev / cadenz-review.",
   "version": 1,
 
   "top_level": [

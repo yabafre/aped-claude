@@ -12,10 +12,10 @@ import { references } from '../src/templates/references.js';
 // at L3 under Phase 4). Oracle (oracle-arch.sh) keeps ADR/Component
 // field-content semantics; this walker owns structural drift only.
 
-const APED_DIR = '.aped';
-const OUTPUT_DIR = 'aped-output';
-const ALL_SCRIPTS = scripts({ apedDir: APED_DIR, outputDir: OUTPUT_DIR });
-const ALL_REFS = references({ apedDir: APED_DIR });
+const CADENZ_DIR = '.cadenz';
+const OUTPUT_DIR = 'cadenz-output';
+const ALL_SCRIPTS = scripts({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
+const ALL_REFS = references({ cadenzDir: CADENZ_DIR });
 
 function findScript(suffix: any) {
   const s = ALL_SCRIPTS.find((x) => x.path.endsWith(suffix));
@@ -29,11 +29,11 @@ function findRef(suffix: any) {
 }
 
 function setupSandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'aped-arch-schema-test-'));
-  mkdirSync(join(root, APED_DIR, 'scripts', 'lib'), { recursive: true });
-  mkdirSync(join(root, APED_DIR, 'data'), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'cadenz-arch-schema-test-'));
+  mkdirSync(join(root, CADENZ_DIR, 'scripts', 'lib'), { recursive: true });
+  mkdirSync(join(root, CADENZ_DIR, 'data'), { recursive: true });
   mkdirSync(join(root, OUTPUT_DIR), { recursive: true });
-  const validator = findScript(`${APED_DIR}/scripts/validate-architecture.sh`);
+  const validator = findScript(`${CADENZ_DIR}/scripts/validate-architecture.sh`);
   const walker = findScript('scripts/lib/markdown-schema-walk.mjs');
   const schema = findRef('data/architecture.schema.json');
   writeFileSync(join(root, validator.path), validator.content);
@@ -52,7 +52,7 @@ function run(root: any, validatorPath: any, archRelPath: any) {
   return { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-// Conformant fixture mirrors aped-arch/step-01-init.md skeleton (6.11.0):
+// Conformant fixture mirrors cadenz-arch/step-01-init.md skeleton (6.11.0):
 // 9 Phase L2 + fixed L3 under Phase 2/3/4. Phase 2b is required:false so
 // we include it to exercise the open L3 case below; absence is also OK.
 const ARCH_CONFORMANT = `---
