@@ -111,7 +111,7 @@ For the best experience, install [workmux](https://github.com/raine/workmux) (`b
 ```bash
 cadenz rt <cmd>            # run bundled TypeScript/Zod runtime (state, custom-config,
                            # render-skill, progress, spec-lint, ui-lint, merge-findings,
-                           # git-evidence, recon-citations, find-polluter, eval)
+                           # git-evidence, recon-citations, find-polluter, eval, run)
 cadenz eval                # run deterministic harness/skill/spec/UI evals (pass@k & pass^k)
 cadenz audit-harness       # audit CLAUDE.md/AGENTS.md budget, permissions, safe-bash & TOML
 cadenz add-design-skills   # compose external skills.sh design packs (unslop, ui-taste,
@@ -155,7 +155,7 @@ Each opt-in subcommand also accepts `--uninstall` to remove its installed bits.
 
 `cadenz` ships **45 skills** as directories under `src/templates/skills/aped-*/`. Invoke them by name via Claude Code's Skill tool, or — recommended — let the runtime route automatically by using a phrase that matches the skill's `description:` (e.g. "create the prd", "run an architecture review", "kick off dev", "run deep recon", "forge this idea").
 
-Each skill is a directory: `SKILL.md` (entry), optional `workflow.md` (phases), optional `steps/step-NN-*.md` (micro-steps). The 10 phase skills (`aped-analyze`, `aped-prd`, `aped-ux`, `aped-arch`, `aped-epics`, `aped-story`, `aped-dev`, `aped-review`, `aped-debug`, `aped-brainstorm`) are fully decomposed into 5–10 steps each; 9 medium skills carry `SKILL.md` + `workflow.md`; the other 25 (including the 8 new v7 skills: `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`) ship as lean `SKILL.md` entries.
+Each skill is a directory: `SKILL.md` (entry), optional `workflow.md` (phases), optional `steps/step-NN-*.md` (micro-steps). The 10 phase skills (`aped-analyze`, `aped-prd`, `aped-ux`, `aped-arch`, `aped-epics`, `aped-story`, `aped-dev`, `aped-review`, `aped-debug`, `aped-brainstorm`) are fully decomposed into 5–10 steps each; 9 medium skills carry `SKILL.md` + `workflow.md`; the other 26 (including the 9 new v7 skills: `aped-facilitate`, `aped-customize`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`) ship as lean `SKILL.md` entries.
 
 Why decompose: Claude only loads the slice relevant to the current step instead of paging through a 600-line monolith. Same thesis as Anthropic's [code-execution-with-MCP](https://www.anthropic.com/engineering/code-execution-with-mcp) (progressive disclosure of typed tools).
 
@@ -167,8 +167,10 @@ Beyond `npx cadenz` (install / update / fresh), the CLI ships maintenance and ha
 
 - `cadenz doctor` — verify scaffold, hooks, state, skills, symlinks, optional binaries.
 - `cadenz audit-harness` — audit `CLAUDE.md`/`AGENTS.md` line budget, scoped permissions hygiene, `safe-bash`, and `.aped/custom/*.toml` validity (7.0.0+).
-- `cadenz rt <cmd>` — invoke any of the 11 deterministic TypeScript/Zod engines bundled in `.aped/scripts/aped-rt.mjs` (7.0.0+).
+- `cadenz rt <cmd>` — invoke any of the 12 deterministic TypeScript/Zod engines bundled in `.aped/scripts/aped-rt.mjs` (7.0.0+; `run` loop-runner added in 7.1.0).
+- `cadenz run <story>` — drive fresh-context autonomous iterations via `claude -p` or `codex exec` with `--verify`, `--dry-run`, 3-strike circuit breaker, and JSONL event logs (7.1.0+).
 - `cadenz eval` — run deterministic routing, frontmatter, spec, and anti-slop evals with `pass@k` & `pass^k` metrics (7.0.0+).
+- `cadenz state [--write]` — render `state.yaml` as a human-readable Markdown digest (stdout or `STATE.md` at project root).
 - `cadenz symlink` — repair cross-tool skill symlinks (`.claude/skills/`, `.opencode/skills/`, `.agents/skills/`; sweeps legacy `.codex/skills/` links).
 - `cadenz codex` — project the conventional OpenAI Codex surface (skills → `.agents/skills/`, MCP + hooks → `.codex/config.toml` / `.codex/hooks.json`, plus a root `AGENTS.md`). Runs automatically on install / `--update` when a `.codex/` or `.agents/` marker exists; this is the on-demand re-run. 6.14.0+.
 - `cadenz disable` / `enable` / `status` — kill-switch APED routing in a project (6.2.0+). See [Disable APED in a project](#disable-aped-in-a-project-620) below for the full mechanics.
@@ -269,7 +271,7 @@ flowchart TD
   seq --> done
 ```
 
-Every optimization above is **opt-in** — pick the ones that match a real pain you're feeling, not a theoretical risk. The default install ships only the **3 core hooks** (`guardrail.sh`, `upstream-lock.sh`, `safe-bash.js`), native `.claude/agents/` + `.claude/rules/`, `aped-rt.mjs`, and 44 skills routed by description-matching. Layer on the rest as the project grows.
+Every optimization above is **opt-in** — pick the ones that match a real pain you're feeling, not a theoretical risk. The default install ships only the **3 core hooks** (`guardrail.sh`, `upstream-lock.sh`, `safe-bash.js`), native `.claude/agents/` + `.claude/rules/`, `aped-rt.mjs`, and **45 skills** routed by description-matching. Layer on the rest as the project grows.
 
 ## What gets scaffolded
 
@@ -284,7 +286,7 @@ Every optimization above is **opt-in** — pick the ones that match a real pain 
 │   ├── upstream-lock.sh            # PreToolUse hook (deny upstream writes during sprint, core)
 │   └── safe-bash.js                # PreToolUse Bash safety hook (core in v7)
 ├── scripts/
-│   ├── aped-rt.mjs                 # Zero-dep bundled TypeScript/Zod runtime (11 engines, v7)
+│   ├── aped-rt.mjs                 # Zero-dep bundled TypeScript/Zod runtime (12 engines, v7)
 │   ├── aped-review/merge-findings.mjs # Root-cause finding deduplicator
 │   ├── sprint-dispatch.sh          # Creates worktree + branch + marker (branches from umbrella)
 │   ├── worktree-cleanup.sh         # Removes worktree, optionally deletes branch
@@ -294,6 +296,7 @@ Every optimization above is **opt-in** — pick the ones that match a real pain 
 │   ├── check-active-worktrees.sh   # Reconciles state.yaml ↔ disk; surfaces drift
 │   └── log.sh                      # JSONL audit log (.aped/logs/sprint-{date}.jsonl)
 ├── templates/                      # Document templates (brief, PRD, epics, story, quick-spec)
+│   └── facilitate/                 # 6 declarative document-as-state templates (intent/prd/arch/adr/security/spec, v7.1)
 ├── aped-analyze/                   # Research personas (Mary/Derek/Tom)
 │   ├── SKILL.md
 │   ├── scripts/validate-brief.sh
@@ -325,6 +328,7 @@ Every optimization above is **opt-in** — pick the ones that match a real pain 
 ├── aped-debug/                     # 4-phase systematic debugging (Reproduce → Trace → Fix-with-test → Verify)
 ├── aped-discuss-epic/              # SPIDR-led per-epic decisions (6.9.0+, between epics + story)
 ├── aped-facilitate/                # Adaptive coaching engine with document-as-state gates (v7)
+├── aped-customize/                 # 5-layer .aped/custom/*.toml manager & custom skill scaffolder (v7.1)
 ├── aped-build/                     # Unified single-story plan → code → review → verify loop (v7)
 ├── aped-build-auto/                # Headless/unattended build runner for orchestrators & CI (v7)
 ├── aped-orchestrate/               # Multi-story DAG coordinator over JSONL event logs (v7)
@@ -477,12 +481,13 @@ Install explicitly when the pain matches. None are required; all accept `--unins
 | `cadenz task-completed` | `TaskCompleted` exit-code-2 verification gate — blocks premature task completion without fresh test/build evidence (v7.0+) | Enforcing gate. |
 | `cadenz auto-format` | `PostToolUse` auto-formatter — runs Biome / Prettier / Ruff / gofmt on touched files when installed (v7.0+) | Silent no-op otherwise. |
 | `cadenz ui-lint-hook` | `PostToolUse` anti-slop UI/A11y linter — runs `aped-rt.mjs ui-lint` on `.css`/`.tsx`/`.jsx` edits (v7.0+) | Advisory. |
+| `cadenz stop-verify` | `Stop` exit-code-2 verification loop — blocks stopping before fresh test/build proof (with `stop_hook_active` guard, v7.1+) | Enforcing gate. |
+| `cadenz subagent-stop` | `SubagentStop` evidence-contract advisory — reminds review/audit subagents to return cited evidence (v7.1+) | Advisory. |
 | `cadenz verify-claims` | `PostToolUse` Bash advisory — flags "should work" / "looks good" / "Done!" without evidence (test output, exit 0, ✓ / PASS) | Advisory. Config: `verify_claims.enabled`. |
-| `cadenz allowed-paths-scope` | `PreToolUse` advisory — warns when Write/Edit targets a file outside the active skill's `allowed-paths` frontmatter (5.1.0+) | Advisory. |
 | `cadenz tdd-red-marker` | `PostToolUse` advisory — warns when production-code edits follow a test edit without a `Confirmed RED:` token (5.2.0+) | TDD discipline. |
 | `cadenz commit-gate` | `PostToolUse` advisory — warns after 5+ uncommitted file changes (5.5.0+) | One commit per GREEN. |
 | `cadenz worktree-scope` | `PreToolUse` advisory — warns when edits resolve outside the active worktree root in parallel-sprint mode | Advisory. |
-| `cadenz context-monitor` | `PostToolUse` advisory — emits `CONTEXT WARNING` (≤35%) / `CONTEXT CRITICAL` (≤25%) advisories to the agent (6.7.0+) | Disable via `hooks.context_monitor: false`. |
+| `cadenz context-monitor` | `PostToolUse` advisory — emits `CONTEXT WARNING` (≤35%) / `CONTEXT CRITICAL` (≤25%); supports Dumb Zone FIC mode (`APED_DUMB_ZONE_MODE=1` → 55% / 40%, v7.1+) | Disable via `hooks.context_monitor: false`. |
 | `cadenz prompt-injection` | `PostToolUse` advisory — scans `Read` output for override phrases, invisible-unicode, Unicode tag-blocks (6.8.0+) | `[LOW]` / `[HIGH]` advisory, debounced 60s. |
 | `cadenz post-edit-typescript` | `PostToolUse` — runs `prettier --write` / `eslint --fix` on TS files when binaries are present | Silent no-op otherwise. |
 | `cadenz statusline` | Claude Code statusline — model · context bar · phase · epic · story · review queue · worktrees · git | Prompts before overwriting an existing statusline. |
@@ -513,6 +518,17 @@ npx cadenz --help
 ```
 
 Flags honour `NO_COLOR` / `FORCE_COLOR`. Exit codes are meaningful: `0` success, `1` user error, `2` internal error, `130` user cancellation.
+
+## Architecture & Development
+
+The `cadenz` CLI (`src/core/*.ts`), bundled Zod runtime (`src/runtime/*.ts`), and full 93-file Vitest suite (`tests/**/*.ts`) are written in **strict TypeScript** (`strict: true`, `noUncheckedIndexedAccess: true`), compiled with `tsup` (`dist/core/*.js` + `dist/runtime/aped-rt.mjs`). Scaffolded payload files under `src/templates/` stay plain JS/Shell/Markdown so target user repositories need only Node ≥ 20 with zero build step.
+
+```bash
+npm run build        # Compile dist/core/*.js + dist/runtime/aped-rt.mjs via tsup
+npm run typecheck    # Strict tsc --noEmit across src/, tsup.config.ts, and all tests/**/*.ts
+npm test             # Run all 93 Vitest test suites (2,260+ tests)
+npm run smoke        # CLI smoke + npm pack tarball verification
+```
 
 ## Changelog
 

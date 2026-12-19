@@ -5,7 +5,7 @@ tags: [aped, workflow, phases, reference]
 
 # cadenz / APED — Phases
 
-Detail of every phase in the pipeline: **command**, **persona(s) involved**, **expected input**, **produced output**, **validation gate**. `cadenz` ships **44 skills** as of v7.0.1. Since v6.0.0, every phase skill is a directory (`aped-X/SKILL.md` + `workflow.md` + `steps/step-NN-*.md`) — Claude only loads the slice relevant to the active step.
+Detail of every phase in the pipeline: **command**, **persona(s) involved**, **expected input**, **produced output**, **validation gate**. `cadenz` ships **45 skills** as of v7.3.0. Since v6.0.0, every phase skill is a directory (`aped-X/SKILL.md` + `workflow.md` + `steps/step-NN-*.md`) — Claude only loads the slice relevant to the active step.
 
 > 🔗 Overview: [Workflow](./aped-workflow.md) · Personas & Native Agents: [Personas](./aped-personas.md) · Quickstart: [Quickstart](./aped-quickstart.md)
 
@@ -163,13 +163,16 @@ Detail of every phase in the pipeline: **command**, **persona(s) involved**, **e
 
 ## v7 AI-Native SDLC & Orchestration Skills (7.0.0+)
 
-Eight new skills ship in `cadenz` v7.0+ powered by `.aped/scripts/aped-rt.mjs` and the 6 native `.claude/agents/aped-*.md` subagents:
+Nine new skills ship in `cadenz` v7.0+ powered by `.aped/scripts/aped-rt.mjs` and the 6 native `.claude/agents/aped-*.md` subagents:
 
 ### `aped-facilitate`
-- **Purpose**: adaptive coaching engine that turns raw goals into structured deliverables using document-as-state `<!-- open -->` gates verified by `aped-rt.mjs progress`.
+- **Purpose**: adaptive coaching engine that turns raw goals into structured deliverables using 6 declarative document-as-state templates (`.aped/templates/facilitate/{intent,prd,arch,adr,security,spec}.md`) and `<!-- open -->` gates verified by `aped-rt.mjs progress`.
+
+### `aped-customize` (7.1.0+)
+- **Purpose**: manages the 5-layer `.aped/custom/*.toml` override stack (team + personal, global + per-skill, Zod-validated) and scaffolds project-local custom skills (`--new-skill`).
 
 ### `aped-build` & `aped-build-auto`
-- **Purpose**: unified single-story / feature end-to-end loop (`plan → implement → review → verify` with fresh evidence). `aped-build` is interactive; `aped-build-auto` runs unattended for orchestrators and CI pipelines.
+- **Purpose**: unified single-story / feature end-to-end loop (`plan → implement → review → verify` with fresh evidence). `aped-build` is interactive; `aped-build-auto` runs unattended for orchestrators, CI pipelines, and `cadenz run <story>`.
 
 ### `aped-orchestrate`
 - **Purpose**: multi-story DAG coordinator reading conflict-free JSONL event logs via `aped-rt.mjs state` to dispatch independent stories in parallel without `state.yaml` merge conflicts.
@@ -352,7 +355,7 @@ Cumulative changes from Tier 4 (3.11.0) and Tier 5+6 (3.12.0). Only deltas from 
 - 🛡️ **Spec-reviewer dispatch** (since 3.11.0) — Phase 4/5 dispatches an adversarial subagent on the brainstorm spec output before the user gate (the original Tier 4 implementation; replicated to PRD/UX/Epics/Analyze in 3.12.0).
 - 📊 **Optional visual companion** (since 3.11.0) — opt-in `aped-method visual-companion` ships a bash + python3 HTTP server (default port 3737) for browser-based mockup/diagram rendering.
 
-### `aped-claude`
+### `aped-claude` (3.11+ Skill Invocation Discipline delta)
 - 📜 **Section 7 — Skill Invocation Discipline** (since 3.11.0) — the `## APED Block Template` injected into the project's CLAUDE.md contains the **1% rule** (verbatim from Superpowers' `using-superpowers`) + 12-row rationalization table + instruction priority (user > APED skills > defaults) + skill priority order (process first, implementation second). Section 8 cheat sheet uses bare skill names; the legacy slash-command subsection was replaced by a "Skill invocation (post-4.0.0)" note in 4.0.0.
 
 ### Maintenance (outside Claude Code)
@@ -465,9 +468,9 @@ All oracles exit 0 (pass) / 1 (findings, non-blocking) / 2 (structural failure, 
 - **`aped-design-twice`** (5.3.0): competing-designs generator with trade-off matrix.
 - **`aped-grill`** (5.4.0): adversarial stress-test beyond standard review.
 
-### Skill count
+### Historical skill count (5.x → 6.0)
 
-APED ships **35 skills** as of v6.0.0 (up from 25 in v3.12.0). v6.0.0 keeps the existing 33 unchanged structurally and adds one new — `aped-glossary` — bringing the count to 34.
+APED shipped **35 skills** at v6.0.0 (up from 25 at v3.12.0; `cadenz` v7.3.0 now ships **45 skills** — see the v7 section above and [docs/skills-classification.md](./skills-classification.md)).
 
 ---
 
