@@ -43,7 +43,7 @@ jobs:
       - name: Guardrail generates valid bash + JSON
         run: |
           node -e "
-            import('./src/templates/guardrail.js').then(m => {
+            import('./dist/templates/guardrail.js').then(m => {
               const files = m.guardrail({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
               process.stdout.write(files[0].content);
             });

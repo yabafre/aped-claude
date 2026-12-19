@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.0] - 2026-12-19
+
+### Added
+
+- **Non-regressive v7.5 skill simplification (`retired.toml` + 20 canonical skills / 25 compatibility aliases).** Introduced `src/templates/skills/retired.toml` (scaffolded to `.cadenz/retired.toml`) cleanly partitioning all 45 skills into 20 canonical AI-native SDLC skills and 25 superseded compatibility aliases with `since = "7.5.0"` and `remove_in = "8.0.0"`, plus legacy pre-7.3 `aped-*` cleanup entries.
+- **Automatic model-routing deduplication without regressions.** All 25 superseded compatibility skills now declare `disable-model-invocation: true`, `superseded-by: <canonical>`, and a compatibility banner — cutting the model's auto-routing catalog from 45 to 20 canonical skills immediately while keeping explicit `/cadenz-<alias>` invocations working throughout v7.x.
+- **Canonical-only installs, safe custom-override migration & pruning (`--canonical-only`, `--prune-retired`, `cadenz skills`).** Added `src/core/retired-skills.ts`, `skills.mode: compat | canonical` in `config.yaml`, `cadenz --canonical-only`, `cadenz --update --prune-retired`, and `cadenz skills [--canonical | --retired | --prune-retired | --dry-run | --json]`. Upgrading or pruning automatically migrates `.cadenz/custom/<old>/` and `.cadenz/custom/<old>.toml` overrides to the canonical skill name (skipping conflicts without data loss) before removing retired directories and symlinks.
+- **Doctor & Unhobble audit lifecycle checks.** `cadenz doctor` (`retired-skills`) and `cadenz audit-harness --unhobble` (`harness-substrate:auto-routable-retired-skills`) now detect any superseded skill accidentally left auto-routable or custom overrides still parked under a retired skill name.
+
 ## [7.4.0] - 2026-12-19
 
 ### Added

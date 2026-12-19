@@ -12,6 +12,10 @@ license: MIT
 metadata:
   author: yabafre
   version: {{CLI_VERSION}}
+disable-model-invocation: true
+superseded-by: cadenz-forge
 ---
+
+> **Compatibility alias (v7.5):** Superseded by `cadenz-forge`. Automatic model routing is disabled (`disable-model-invocation: true`); explicit `/cadenz-brainstorm` invocation remains supported through v7.x and is scheduled for retirement in v8.0 (see `{{CADENZ_DIR}}/retired.toml`).
 
 Follow the instructions in `{{CADENZ_DIR}}/cadenz-brainstorm/workflow.md`.

@@ -288,6 +288,42 @@ export function runUnhobbleAudit(opts: {
     });
   }
 
+  // Check retired skills accidentally left auto-routable (missing disable-model-invocation: true)
+  const retiredTomlPath = join(opts.projectRoot, cadenzDir, 'retired.toml');
+  if (existsSync(retiredTomlPath)) {
+    try {
+      const tomlRaw = readFileSync(retiredTomlPath, 'utf-8');
+      const renamedBlock = tomlRaw.match(/^renamed\s*=\s*\[([\s\S]*?)^\]/m)?.[1] ?? '';
+      const retiredNames: string[] = [];
+      for (const line of renamedBlock.split('\n')) {
+        const from = line.match(/from\s*=\s*"([^"]+)"/)?.[1];
+        if (from) retiredNames.push(from);
+      }
+      const autoRoutableRetired: string[] = [];
+      for (const name of retiredNames) {
+        const skillMd = join(opts.projectRoot, cadenzDir, name, 'SKILL.md');
+        if (!existsSync(skillMd)) continue;
+        const skillContent = readFileSync(skillMd, 'utf-8');
+        const fm = skillContent.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+        if (!/^disable-model-invocation:\s*true\s*$/m.test(fm)) {
+          autoRoutableRetired.push(name);
+        }
+      }
+      if (autoRoutableRetired.length > 0) {
+        findings.push({
+          id: 'harness-substrate:auto-routable-retired-skills',
+          severity: 'MEDIUM',
+          category: 'harness-substrate',
+          file: `${cadenzDir}/retired.toml`,
+          message: `${autoRoutableRetired.length} superseded skill(s) remain auto-routable without \`disable-model-invocation: true\` (${autoRoutableRetired.slice(0, 4).join(', ')}).`,
+          suggestion: 'Run `cadenz --update` to disable auto-routing on compat aliases or `cadenz --update --prune-retired` for canonical-only mode.',
+        });
+      }
+    } catch {
+      // ignore malformed retired.toml
+    }
+  }
+
   // Check orphan "* 2.*" duplicate files in cadenzDir or .claude
   for (const scanDir of [join(opts.projectRoot, cadenzDir), join(opts.projectRoot, '.claude')]) {
     if (!existsSync(scanDir)) continue;

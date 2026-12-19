@@ -34,6 +34,7 @@ export interface TemplateConfig {
   cliVersion?: string;
   copy?: boolean;
   copySkills?: boolean;
+  canonicalOnly?: boolean;
   skillSymlinks?: boolean | string[];
   codex?: boolean;
   [key: string]: unknown;

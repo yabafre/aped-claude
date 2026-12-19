@@ -6,8 +6,12 @@ allowed-tools: "Read Edit Write Bash Grep Glob"
 allowed-paths:
   write: ["{{OUTPUT_DIR}}/**", "{{CADENZ_DIR}}/**"]
   read-only: ["src/**", "tests/**", "package.json"]
+disable-model-invocation: true
+superseded-by: cadenz-from-ticket
 ---
 <!-- AUTO-GENERATED from SKILL.md.tmpl. Edits will be overwritten. Run: npm run gen:skill-docs -->
+
+> **Compatibility alias (v7.5):** Superseded by `cadenz-from-ticket`. Automatic model routing is disabled (`disable-model-invocation: true`); explicit `/cadenz-triage` invocation remains supported through v7.x and is scheduled for retirement in v8.0 (see `{{CADENZ_DIR}}/retired.toml`).
 
 **Activation guard (6.2.0):** Before any other action, run `bash {{CADENZ_DIR}}/scripts/check-enabled.sh`. If it exits non-zero, print "Cadenz disabled — run cadenz enable" and HALT.
 

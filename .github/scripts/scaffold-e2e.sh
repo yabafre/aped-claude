@@ -4,7 +4,7 @@
 # to the repo checkout.
 set -euo pipefail
 
-BIN="${GITHUB_WORKSPACE:-$(pwd)}/bin/cadenz.js"
+BIN="${GITHUB_WORKSPACE:-$(pwd)}/dist/bin/cadenz.js"
 if [[ ! -f "$BIN" ]]; then
   echo "::error::CLI entry point not found: $BIN" >&2
   exit 1

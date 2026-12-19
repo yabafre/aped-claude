@@ -1,4 +1,4 @@
-import { skills, sharedSkillDocs } from './skills.js';
+import { skills, sharedSkillDocs, retiredManifest } from './skills.js';
 import { scripts } from './scripts.js';
 import { references } from './references.js';
 import { configFiles } from './config.js';
@@ -18,6 +18,7 @@ export function getTemplates(config: TemplateConfig): TemplateEntry[] {
     ...ethos(config),
     ...skills(config),
     ...sharedSkillDocs(config),
+    ...retiredManifest(config),
     ...symlinks(config),
     ...scripts(config),
     ...references(config),

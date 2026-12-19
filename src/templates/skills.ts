@@ -28,6 +28,21 @@ import { join } from 'node:path';
 import { TEMPLATES_SRC_DIR, type FileTemplateEntry, type TemplateConfig } from './resolve-root.js';
 
 const SKILLS_DIR = join(TEMPLATES_SRC_DIR, 'skills');
+const RETIRED_TOML_PATH = join(SKILLS_DIR, 'retired.toml');
+
+function readCanonicalSkillSet(): Set<string> {
+  if (!existsSync(RETIRED_TOML_PATH)) return new Set();
+  const raw = readFileSync(RETIRED_TOML_PATH, 'utf-8');
+  const m = raw.match(/^canonical\s*=\s*\[([\s\S]*?)^\]/m);
+  if (!m || !m[1]) return new Set();
+  const out = new Set<string>();
+  for (const line of m[1].split('\n')) {
+    const clean = line.replace(/#.*$/, '').trim();
+    const hit = clean.match(/^"([^"]+)"\s*,?$/);
+    if (hit && hit[1]) out.add(hit[1]);
+  }
+  return out;
+}
 
 function substitute(content: string, c: TemplateConfig): string {
   return content
@@ -101,16 +116,29 @@ function walkSkillDir(skillDir: string): SkillFileEntry[] {
 // Same shape as before: [{ path, content }, ...].
 // Exported for fixture-based testing; production callers should use `skills(c)`.
 export function skillsFromDir(c: TemplateConfig, dir: string): FileTemplateEntry[] {
-  return listSkillEntries(dir).flatMap(({ name, files }) =>
-    files.map((f) => ({
-      path: `${c.cadenzDir}/${name}/${f.relPath}`,
-      content: substitute(readFileSync(f.source, 'utf-8'), c),
-    })),
-  );
+  const canonicalFilter = c.canonicalOnly === true ? readCanonicalSkillSet() : null;
+  return listSkillEntries(dir)
+    .filter(({ name }) => !canonicalFilter || canonicalFilter.size === 0 || canonicalFilter.has(name))
+    .flatMap(({ name, files }) =>
+      files.map((f) => ({
+        path: `${c.cadenzDir}/${name}/${f.relPath}`,
+        content: substitute(readFileSync(f.source, 'utf-8'), c),
+      })),
+    );
 }
 
 export function skills(c: TemplateConfig): FileTemplateEntry[] {
   return skillsFromDir(c, SKILLS_DIR);
+}
+
+export function retiredManifest(c: TemplateConfig): FileTemplateEntry[] {
+  if (!existsSync(RETIRED_TOML_PATH)) return [];
+  return [
+    {
+      path: `${c.cadenzDir}/retired.toml`,
+      content: readFileSync(RETIRED_TOML_PATH, 'utf-8'),
+    },
+  ];
 }
 
 const SHARED_SKILL_DOCS = ['writing-discipline.md'];

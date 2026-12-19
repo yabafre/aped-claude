@@ -12,7 +12,7 @@
 [![Node](https://img.shields.io/node/v/cadenz.svg?style=flat-square)](https://nodejs.org)
 [![License](https://img.shields.io/github/license/yabafre/cadenz?style=flat-square)](./LICENSE)
 
-**Harness-First AI-Native SDLC for Claude Code & Codex.** `cadenz` scaffolds 45 skills, a zero-dependency TypeScript/Zod runtime (`cadenz-rt.mjs`), native `.claude/agents/`, path-scoped `.claude/rules/`, core security/coherence hooks, anti-slop UX playbooks, and conflict-free multi-worktree orchestration into any [Claude Code](https://claude.ai/download) or Codex project.
+**Harness-First AI-Native SDLC for Claude Code & Codex.** `cadenz` scaffolds **45 skills** (20 canonical + 25 non-auto-routed compatibility aliases tracked in `retired.toml`, prunable via `--canonical-only` / `--prune-retired`), a zero-dependency TypeScript/Zod runtime (`cadenz-rt.mjs`), native `.claude/agents/`, path-scoped `.claude/rules/`, core security/coherence hooks, anti-slop UX playbooks, and conflict-free multi-worktree orchestration into any [Claude Code](https://claude.ai/download) or Codex project.
 
 Cross-tool ready: skills are symlinked (or copied via `--copy` on Windows) to `.claude/skills/`, `.opencode/skills/`, and `.agents/skills/` — one source of truth, every agent sees the same scaffold. With a `.codex/` (or `.agents/`) marker present, `cadenz` also projects a conventional OpenAI Codex surface: `.agents/skills/`, `.codex/config.toml`, `.codex/hooks.json`, and a root `AGENTS.md`.
 
