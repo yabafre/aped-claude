@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.3.2] - 2026-12-19
+
 ### Changed
 
 - **Complete `cadenz` naming unification across all skills, runtime, CLI, hooks, MCP, env vars, and docs.** Renamed all 45 skills (`cadenz-*`), reference bundle (`cadenz-skills`), 6 native subagents (`.claude/agents/cadenz-*.md`), bundled runtime (`src/runtime/cadenz-rt.ts` → `dist/runtime/cadenz-rt.mjs`), default engine/output directories (`.cadenz/`, `docs/cadenz/`), config keys (`cadenz_version`, `cadenz_path`, `cadenz.enabled`), HTML markers (`<!-- CADENZ:START -->` / `<!-- CADENZ:END -->`), environment variables (`CADENZ_*`), MCP servers (`cadenz-state-server.mjs`, `cadenz-ticket-server.mjs`, tools `cadenz_state.*` / `cadenz_ticket.*` / `cadenz_context.*` / `cadenz_validate.*`), scripts (`cadenz-review/`), documentation (`docs/cadenz-*.md`), and all 93 TypeScript test suites.
