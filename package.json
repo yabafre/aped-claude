@@ -1,6 +1,6 @@
 {
   "name": "cadenz",
-  "version": "7.6.1",
+  "version": "7.6.2",
   "type": "module",
   "description": "cadenz — Harness-First AI-Native SDLC orchestrator, 100% strict TypeScript/Zod runtime, conflict-free JSONL state, anti-slop UX engine, and multi-agent guardrails for Claude Code and Codex",
   "bin": {

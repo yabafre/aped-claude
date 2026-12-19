@@ -18,6 +18,7 @@ import {
   readFileSync,
   rmdirSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -301,14 +302,201 @@ export interface MigrationReport {
   phase: PhaseName;
 }
 
+export interface CleanStateYamlReport {
+  changed: boolean;
+  dryRun: boolean;
+  totalRemoved: number;
+  removedByField: Record<string, number>;
+}
+
+const LEGACY_STATE_OUT_OF_SCHEMA_FIELDS = ['reviewed_at', 'source'] as const;
+
+function stripInlineComment(line: string): string {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle) inDouble = !inDouble;
+    else if (ch === '#' && !inSingle && !inDouble) {
+      if (i === 0 || /\s/.test(line[i - 1]!)) return line.slice(0, i);
+    }
+  }
+  return line;
+}
+
+function unquoteYaml(v: string): string {
+  const t = v.trim();
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+    return t.slice(1, -1);
+  }
+  return t;
+}
+
+function normalizeStoryStatus(raw: string): StoryStatus | undefined {
+  const lower = unquoteYaml(raw).toLowerCase().trim();
+  const direct = STORY_STATUS_ENUM.safeParse(lower);
+  if (direct.success) return direct.data;
+  const aliases: Record<string, StoryStatus> = {
+    'review-done': 'done',
+    complete: 'done',
+    completed: 'done',
+    'in_progress': 'in-progress',
+    wip: 'in-progress',
+    dev: 'in-progress',
+    'in_review': 'review',
+    'in-review': 'review',
+    ready: 'ready-for-dev',
+    backlog: 'pending',
+    todo: 'pending',
+    draft: 'pending',
+  };
+  return aliases[lower];
+}
+
+// Split a YAML flow mapping body (inside `{ ... }`) into top-level `key: value` pairs,
+// respecting nested `[ ... ]`, `{ ... }`, and single/double quoted strings.
+function parseYamlFlowObject(flowBody: string): Record<string, string> {
+  const inner = flowBody.trim().replace(/^\{/, '').replace(/\}$/, '').trim();
+  const entries: string[] = [];
+  let cur = '';
+  let depthBracket = 0;
+  let depthBrace = 0;
+  let inSingle = false;
+  let inDouble = false;
+
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i]!;
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle) inDouble = !inDouble;
+    else if (!inSingle && !inDouble) {
+      if (ch === '[') depthBracket++;
+      else if (ch === ']') depthBracket = Math.max(0, depthBracket - 1);
+      else if (ch === '{') depthBrace++;
+      else if (ch === '}') depthBrace = Math.max(0, depthBrace - 1);
+      else if (ch === ',' && depthBracket === 0 && depthBrace === 0) {
+        if (cur.trim()) entries.push(cur.trim());
+        cur = '';
+        continue;
+      }
+    }
+    cur += ch;
+  }
+  if (cur.trim()) entries.push(cur.trim());
+
+  const out: Record<string, string> = {};
+  for (const item of entries) {
+    const colonIdx = item.indexOf(':');
+    if (colonIdx <= 0) continue;
+    const key = unquoteYaml(item.slice(0, colonIdx)).trim();
+    const val = item.slice(colonIdx + 1).trim();
+    if (key) out[key] = val;
+  }
+  return out;
+}
+
+function parseYamlArray(rawVal: string): string[] {
+  const trimmed = rawVal.trim();
+  if (!trimmed.startsWith('[')) return [];
+  const inner = trimmed.replace(/^\[/, '').replace(/\]$/, '').trim();
+  if (!inner) return [];
+  return inner
+    .split(',')
+    .map((s) => unquoteYaml(s))
+    .filter(Boolean);
+}
+
+// Deterministically removes known out-of-schema legacy fields (e.g. `reviewed_at`, `source`)
+// from state.yaml story entries (supports both block-style lines and inline `{ ... }` flow maps).
+export function cleanLegacyStateYaml(
+  yamlPath: string,
+  options: { dryRun?: boolean; fields?: readonly string[] } = {},
+): CleanStateYamlReport {
+  const dryRun = options.dryRun === true;
+  const fields = new Set<string>(options.fields ?? LEGACY_STATE_OUT_OF_SCHEMA_FIELDS);
+  if (!existsSync(yamlPath)) {
+    return { changed: false, dryRun, totalRemoved: 0, removedByField: {} };
+  }
+
+  const raw = readFileSync(yamlPath, 'utf-8');
+  const lines = raw.split('\n');
+  const outLines: string[] = [];
+  const removedByField: Record<string, number> = {};
+  let totalRemoved = 0;
+
+  let inStories = false;
+  let storiesBaseIndent = -1;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const indent = trimmed ? line.search(/\S/) : -1;
+
+    if (!inStories) {
+      if (/^\s*stories:\s*$/.test(line)) {
+        inStories = true;
+        storiesBaseIndent = indent;
+      }
+      outLines.push(line);
+      continue;
+    }
+
+    if (trimmed && !trimmed.startsWith('#') && indent <= storiesBaseIndent) {
+      inStories = false;
+      outLines.push(line);
+      continue;
+    }
+
+    // Case 1: block-style out-of-schema field line (e.g. `      reviewed_at: "2026-10-01"`)
+    const blockField = line.match(/^\s+([a-zA-Z0-9_-]+):\s*/);
+    if (blockField && blockField[1] && fields.has(blockField[1]) && !line.includes('{')) {
+      removedByField[blockField[1]] = (removedByField[blockField[1]] ?? 0) + 1;
+      totalRemoved++;
+      continue;
+    }
+
+    // Case 2: inline flow mapping on a story line (e.g. `  11-7-sync: { status: done, reviewed_at: ..., source: linear }`)
+    const flowMatch = line.match(/^(\s*(?:["'][^"']+["']|[a-zA-Z0-9._-]+):\s*)\{([\s\S]*)\}(\s*(?:#.*)?)$/);
+    if (flowMatch && flowMatch[1] !== undefined && flowMatch[2] !== undefined) {
+      const parsed = parseYamlFlowObject(`{${flowMatch[2]}}`);
+      const keptPairs: string[] = [];
+      let lineChanged = false;
+      for (const [k, v] of Object.entries(parsed)) {
+        if (fields.has(k)) {
+          removedByField[k] = (removedByField[k] ?? 0) + 1;
+          totalRemoved++;
+          lineChanged = true;
+        } else {
+          keptPairs.push(`${k}: ${v}`);
+        }
+      }
+      if (lineChanged) {
+        outLines.push(`${flowMatch[1]}{ ${keptPairs.join(', ')} }${flowMatch[3] ?? ''}`);
+        continue;
+      }
+    }
+
+    outLines.push(line);
+  }
+
+  const next = outLines.join('\n');
+  const changed = next !== raw;
+  if (changed && !dryRun) {
+    writeFileSync(yamlPath, next, 'utf-8');
+  }
+
+  return { changed, dryRun, totalRemoved, removedByField };
+}
+
 // Pure zero-dependency migrator from legacy state.yaml into append-only JSONL
-// (`events/_pipeline.jsonl` + `events/<story>.jsonl`). Idempotent per story.
+// (`events/_pipeline.jsonl` + `events/<story>.jsonl`). Supports block mappings,
+// inline YAML flow mappings (`1-1-auth: { status: done, ... }`), multi-line
+// flow mappings, quoted keys, scalar shorthands, and block `depends_on` lists.
+// Idempotent per story.
 export function migrateYamlToJsonl(yamlPath: string, eventsDir: string): MigrationReport {
   if (!existsSync(yamlPath)) {
     return { migrated: false, pipelineEventsWritten: 0, storyEventsWritten: 0, skippedExistingStories: [], phase: 'none' };
   }
   const raw = readFileSync(yamlPath, 'utf-8');
-  const unquote = (v: string): string => v.trim().replace(/^["']|["']$/g, '');
 
   const projectMatch = raw.match(/^\s*project:\s*(.+)$/m);
   const phaseMatch = raw.match(/^\s*current_phase:\s*(.+)$/m);
@@ -317,13 +505,13 @@ export function migrateYamlToJsonl(yamlPath: string, eventsDir: string): Migrati
   const modeMatch = raw.match(/^\s*mode:\s*(parallel|sequential)\b/m);
   const scopeMatch = raw.match(/^\s*scope_change_active:\s*(true|false)\b/m);
 
-  const rawPhase = phaseMatch ? unquote(phaseMatch[1]!) : 'none';
+  const rawPhase = phaseMatch ? unquoteYaml(stripInlineComment(phaseMatch[1]!)) : 'none';
   const phaseParsed = PHASE_ENUM.safeParse(rawPhase);
   const phase: PhaseName = phaseParsed.success ? phaseParsed.data : 'none';
 
-  const rawEpic = epicMatch ? unquote(epicMatch[1]!) : '';
+  const rawEpic = epicMatch ? unquoteYaml(stripInlineComment(epicMatch[1]!)) : '';
   const epicVal = rawEpic && rawEpic !== 'null' ? (/^\d+$/.test(rawEpic) ? Number.parseInt(rawEpic, 10) : rawEpic) : null;
-  const rawUmbrella = umbrellaMatch ? unquote(umbrellaMatch[1]!) : '';
+  const rawUmbrella = umbrellaMatch ? unquoteYaml(stripInlineComment(umbrellaMatch[1]!)) : '';
   const umbrellaVal = rawUmbrella && rawUmbrella !== 'null' ? rawUmbrella : null;
 
   let pipelineEventsWritten = 0;
@@ -331,7 +519,7 @@ export function migrateYamlToJsonl(yamlPath: string, eventsDir: string): Migrati
   if (!existingPipeline.some((e) => e.kind === 'migrated_from_yaml')) {
     appendPipelineEvent(eventsDir, {
       kind: 'migrated_from_yaml',
-      project: projectMatch ? unquote(projectMatch[1]!) : '',
+      project: projectMatch ? unquoteYaml(stripInlineComment(projectMatch[1]!)) : '',
       phase,
       epic: epicVal,
       umbrella_branch: umbrellaVal,
@@ -342,34 +530,67 @@ export function migrateYamlToJsonl(yamlPath: string, eventsDir: string): Migrati
     pipelineEventsWritten = 1;
   }
 
-  // Parse sprint.stories block if present (indented map of storyKey -> fields)
   const existingState = computeState(eventsDir);
   let storyEventsWritten = 0;
   const skippedExistingStories: string[] = [];
 
-  const storiesSection = raw.match(/^(\s*)stories:\s*\n([\s\S]*)/m);
+  const storiesSection = raw.match(/^([ \t]*)stories:[ \t]*(?:#.*)?\n([\s\S]*)/m);
   if (storiesSection) {
     const baseIndent = storiesSection[1]!.length;
     const lines = storiesSection[2]!.split('\n');
+    let storyIndent: number | null = null;
     let currentKey: string | null = null;
+    let inDependsList = false;
     let currentStory: {
       status?: StoryStatus;
+      epic?: number | string;
       branch?: string | null;
       worktree?: string | null;
       ticket?: string | null;
       depends_on: string[];
+      ts?: string;
     } | null = null;
+
+    const applyField = (
+      target: NonNullable<typeof currentStory>,
+      fk: string,
+      fv: string,
+    ): void => {
+      const cleanVal = unquoteYaml(stripInlineComment(fv));
+      if (fk === 'status') {
+        const normalized = normalizeStoryStatus(cleanVal);
+        if (normalized) target.status = normalized;
+      } else if (fk === 'epic' && cleanVal && cleanVal !== 'null') {
+        target.epic = /^\d+$/.test(cleanVal) ? Number.parseInt(cleanVal, 10) : cleanVal;
+      } else if (fk === 'branch' && cleanVal && cleanVal !== 'null') {
+        target.branch = cleanVal;
+      } else if (fk === 'worktree' && cleanVal && cleanVal !== 'null') {
+        target.worktree = cleanVal;
+      } else if (fk === 'ticket' && cleanVal && cleanVal !== 'null') {
+        target.ticket = cleanVal;
+      } else if ((fk === 'completed_at' || fk === 'started_at') && cleanVal && cleanVal !== 'null') {
+        if (/^\d{4}-\d{2}-\d{2}/.test(cleanVal) && !target.ts) {
+          target.ts = cleanVal.includes('T') ? cleanVal : `${cleanVal}T00:00:00.000Z`;
+        }
+      } else if (fk === 'depends_on' && fv.includes('[')) {
+        target.depends_on = parseYamlArray(stripInlineComment(fv));
+      }
+    };
 
     const flush = () => {
       if (!currentKey || !currentStory) return;
       if (existingState.stories[currentKey]) {
         skippedExistingStories.push(currentKey);
+        currentKey = null;
+        currentStory = null;
         return;
       }
       appendStoryEvent(eventsDir, {
+        ...(currentStory.ts ? { ts: currentStory.ts } : {}),
         story: currentKey,
         kind: currentStory.status === 'done' ? 'done' : 'status',
         status: currentStory.status ?? 'pending',
+        ...(currentStory.epic !== undefined ? { epic: currentStory.epic } : {}),
         branch: currentStory.branch ?? null,
         worktree: currentStory.worktree ?? null,
         ticket: currentStory.ticket ?? null,
@@ -377,40 +598,73 @@ export function migrateYamlToJsonl(yamlPath: string, eventsDir: string): Migrati
         note: 'Migrated from state.yaml',
       });
       storyEventsWritten += 1;
+      currentKey = null;
+      currentStory = null;
     };
 
-    for (const line of lines) {
-      if (!line.trim() || line.trim().startsWith('#')) continue;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i]!;
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
       const indent = line.search(/\S/);
       if (indent <= baseIndent) break;
-      const keyMatch = line.match(/^(\s+)([a-zA-Z0-9._-]+):\s*(.*)$/);
-      if (keyMatch && indent === baseIndent + 2 && !keyMatch[3]?.trim()) {
+
+      if (storyIndent === null) storyIndent = indent;
+
+      // Story-level entry (at storyIndent)
+      if (indent === storyIndent) {
+        inDependsList = false;
+        const keyMatch = line.match(/^\s*(?:"([^"]+)"|'([^']+)'|([a-zA-Z0-9._-]+)):\s*(.*)$/);
+        if (!keyMatch) continue;
+        const key = keyMatch[1] ?? keyMatch[2] ?? keyMatch[3]!;
+        let rest = stripInlineComment(keyMatch[4] ?? '').trim();
+
         flush();
-        currentKey = keyMatch[2]!;
+        currentKey = key;
         currentStory = { depends_on: [] };
+
+        if (!rest) {
+          // Block mapping follows on subsequent indented lines
+          continue;
+        }
+
+        if (rest.startsWith('{')) {
+          // Inline (or multi-line) YAML flow mapping
+          let flowBuf = rest;
+          while (!flowBuf.includes('}') && i + 1 < lines.length) {
+            i++;
+            flowBuf += ' ' + stripInlineComment(lines[i]!).trim();
+          }
+          const fields = parseYamlFlowObject(flowBuf);
+          for (const [fk, fv] of Object.entries(fields)) {
+            applyField(currentStory, fk, fv);
+          }
+          flush();
+          continue;
+        }
+
+        // Scalar status shorthand: e.g. `1-1-auth: done`
+        const scalarStatus = normalizeStoryStatus(rest);
+        if (scalarStatus) currentStory.status = scalarStatus;
+        flush();
         continue;
       }
+
       if (!currentStory) continue;
-      const fieldMatch = line.match(/^\s+([a-z_]+):\s*(.*)$/);
-      if (fieldMatch) {
-        const [, fk, fv] = fieldMatch;
-        const val = unquote(fv!);
-        if (fk === 'status') {
-          const parsed = STORY_STATUS_ENUM.safeParse(val);
-          if (parsed.success) currentStory.status = parsed.data;
-        } else if (fk === 'branch' && val && val !== 'null') {
-          currentStory.branch = val;
-        } else if (fk === 'worktree' && val && val !== 'null') {
-          currentStory.worktree = val;
-        } else if (fk === 'ticket' && val && val !== 'null') {
-          currentStory.ticket = val;
-        } else if (fk === 'depends_on' && fv!.includes('[')) {
-          const inner = fv!.replace(/^\[|\]$/g, '');
-          currentStory.depends_on = inner
-            .split(',')
-            .map((s) => unquote(s))
-            .filter(Boolean);
-        }
+
+      // Block-style list item under `depends_on:`
+      if (inDependsList && trimmed.startsWith('-')) {
+        const dep = unquoteYaml(stripInlineComment(trimmed.slice(1)));
+        if (dep) currentStory.depends_on.push(dep);
+        continue;
+      }
+
+      const fieldMatch = line.match(/^\s+([a-zA-Z0-9_-]+):\s*(.*)$/);
+      if (fieldMatch && fieldMatch[1]) {
+        const fk = fieldMatch[1];
+        const fv = fieldMatch[2] ?? '';
+        inDependsList = fk === 'depends_on' && !stripInlineComment(fv).trim();
+        applyField(currentStory, fk, fv);
       }
     }
     flush();
