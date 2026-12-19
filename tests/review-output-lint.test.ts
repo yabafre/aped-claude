@@ -1,7 +1,7 @@
 // review-output-lint (4.18.0) — locks the YAML schema for cadenz-review
 // Stage 1.5 fan-out merged output + tests merge-findings.mjs logic.
 import { describe, it, expect } from 'vitest';
-import { mergeFindings } from '../src/templates/scripts/cadenz-review/merge-findings.mjs';
+import { mergeFindings } from '../src/templates/scripts/cadenz-review/merge-findings.js';
 
 const SAMPLE_INPUT = `---
 reviewer: hannah

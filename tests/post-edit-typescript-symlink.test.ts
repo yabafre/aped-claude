@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const HOOK = join(__dirname, '..', 'src', 'templates', 'hooks', 'post-edit-typescript.js');
+const HOOK = join(__dirname, '..', 'dist', 'templates', 'hooks', 'post-edit-typescript.js');
 
 function runHook(payload: any, projectDir: any) {
   return spawnSync('node', [HOOK], {

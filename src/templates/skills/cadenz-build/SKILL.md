@@ -47,15 +47,16 @@ Implements a bounded story, feature, or bug fix end to end: clarify → plan con
    ```
 4. Invoke `cadenz-code-simplifier` on `git diff --name-only` to eliminate duplication and shallow wrappers while keeping all tests green.
 
-## Step 3 — Cascading Review Loopback (max 5 iterations)
-1. Save diff to a temp file and dispatch `cadenz-blind-hunter`, `cadenz-edge-case-hunter`, `cadenz-verify-app` (plus `cadenz-ui-auditor` for frontend) in one parallel turn, passing file paths (never inline diff blobs).
-2. Merge findings deterministically:
+## Step 3 — Cascading Review Loopback & Verifier Voting (max 5 iterations)
+1. Run deterministic anti-gaming diff check first:
    ```bash
-   node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs merge-findings <raw-findings.json>
+   node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs verify-diff
    ```
-3. Classify survivors:
+2. Save diff to a temp file and dispatch `cadenz-blind-hunter`, `cadenz-edge-case-hunter`, `cadenz-verify-app` (plus `cadenz-ui-auditor` for frontend) in one parallel turn, passing file paths (never inline diff blobs) and reading `REVIEW.md` from the immutable base branch.
+3. Run dependent post-hunt verification via `cadenz-verifier-voter` over the merged candidate findings (`cadenz-rt.mjs merge-findings`) to disprove false positives, preserve multi-lens overlap as signal, and tag survivors as `Important`, `Nit`, or `Pre-existing` in `## Review Triage Log`.
+4. Classify survivors:
    - `intent_gap`: revert and ⏸ HALT to human.
    - `bad_plan`: extract `KEEP` instructions, revert, amend non-frozen plan sections, log in `## Plan Change Log`, re-implement.
-   - `patch`: apply surgical fix, re-run verification.
-   - `defer`: record in plan frontmatter (never mutate a shared backlog file from a worktree).
-4. Record story completion event via `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs state append --story <key> --kind done --status done`, present summary, and stop.
+   - `patch`: apply surgical fix in the same implementation context, re-run verification.
+   - `defer`: record `Pre-existing` or deferred items in `{{OUTPUT_DIR}}/deferred-work.md` (or plan frontmatter inside a worktree).
+5. Preview PR risk tier via `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs approvals`, record story completion event via `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs state append --story <key> --kind done --status done`, present summary, and stop.

@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync, rmSync, mkdirSync, existsSync, readFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const HOOK = join(import.meta.dirname, '..', 'src', 'templates', 'hooks', 'context-monitor.js');
+const HOOK = join(import.meta.dirname, '..', 'dist', 'templates', 'hooks', 'context-monitor.js');
 
 function makeTranscript(dir: any, usedTokens: any) {
   const path = join(dir, 'transcript.jsonl');

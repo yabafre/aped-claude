@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const HOOK = join(__dirname, '..', 'src', 'templates', 'hooks', 'worktree-scope.js');
+const HOOK = join(__dirname, '..', 'dist', 'templates', 'hooks', 'worktree-scope.js');
 
 function runHook(payload: any, projectDir: any) {
   return spawnSync('node', [HOOK], {

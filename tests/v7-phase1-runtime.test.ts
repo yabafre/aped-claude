@@ -16,10 +16,10 @@ import { verifyCitations } from '../src/runtime/recon-citations.js';
 import { collectGitEvidence } from '../src/runtime/git-evidence.js';
 import { guardrail } from '../src/templates/guardrail.js';
 import { buildSkillSymlinkEntries } from '../src/templates/symlinks.js';
-import { computeOrphans } from '../src/index.js';
+import { computeOrphans } from '../src/core/index.js';
 
 const PKG_ROOT = join(import.meta.dirname, '..');
-const BIN = join(PKG_ROOT, 'bin', 'cadenz.js');
+const BIN = join(PKG_ROOT, 'dist', 'bin', 'cadenz.js');
 const RT_BIN = join(PKG_ROOT, 'dist', 'runtime', 'cadenz-rt.mjs');
 
 describe('Cadenz v7 Phase 1 — Strict TypeScript + Zod runtime engine', () => {

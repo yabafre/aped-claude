@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync, rmSync, mkdirSync, existsSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const HOOK = join(import.meta.dirname, '..', 'src', 'templates', 'hooks', 'prompt-injection.js');
+const HOOK = join(import.meta.dirname, '..', 'dist', 'templates', 'hooks', 'prompt-injection.js');
 
 function runHook({
   cwd,

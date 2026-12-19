@@ -95,9 +95,70 @@ export const StateV5Schema = z.object({
   umbrella_branch: z.string().nullable().default(null),
   scope_change_active: z.boolean().default(false),
   mode: z.enum(['parallel', 'sequential']).default('parallel'),
+  corrections_count: z.number().int().nonnegative().default(0),
   stories: z.record(z.string(), ComputedStoryStateSchema).default({}),
 });
 export type StateV5 = z.infer<typeof StateV5Schema>;
+
+// Append-only pipeline metadata event record (`<outputDir>/events/_pipeline.jsonl`).
+export const PipelineEventSchema = z.object({
+  id: z.string().min(1),
+  ts: z.string().min(1),
+  kind: z.enum([
+    'project_init',
+    'phase_change',
+    'epic_set',
+    'umbrella_set',
+    'scope_change',
+    'mode_set',
+    'correction',
+    'migrated_from_yaml',
+  ]),
+  project: z.string().optional(),
+  phase: PHASE_ENUM.optional(),
+  epic: z.union([z.number().int().nonnegative(), z.string()]).nullable().optional(),
+  umbrella_branch: z.string().nullable().optional(),
+  scope_change_active: z.boolean().optional(),
+  mode: z.enum(['parallel', 'sequential']).optional(),
+  note: z.string().optional(),
+  actor: z.string().optional(),
+});
+export type PipelineEvent = z.infer<typeof PipelineEventSchema>;
+
+// Unattended harness issue telemetry (`<outputDir>/events/harness-issues.jsonl`).
+export const HarnessIssueSchema = z.object({
+  id: z.string().min(1),
+  ts: z.string().min(1),
+  kind: z.enum([
+    'missing-file',
+    'auth-credential',
+    'tool-failure',
+    'env-broken',
+    'flaky-test',
+    'permission-blocked',
+    'other',
+  ]),
+  story: z.string().optional(),
+  summary: z.string().min(1),
+  command: z.string().optional(),
+  evidence: z.string().optional(),
+});
+export type HarnessIssue = z.infer<typeof HarnessIssueSchema>;
+
+// Autonomous run & SDLC telemetry (`<outputDir>/events/metrics.jsonl`).
+export const RunMetricSchema = z.object({
+  id: z.string().min(1),
+  ts: z.string().min(1),
+  story: z.string().min(1),
+  runner: z.enum(['claude', 'codex']),
+  status: z.enum(['complete', 'blocked', 'dry-run']),
+  iterations: z.number().int().nonnegative(),
+  duration_ms: z.number().int().nonnegative(),
+  failure_signature: z.string().nullable().default(null),
+  effort: z.enum(['low', 'medium', 'high']).optional(),
+  model: z.string().optional(),
+});
+export type RunMetric = z.infer<typeof RunMetricSchema>;
 
 // 5-layer customization schema (sparse .cadenz/custom/*.toml overrides).
 export const KeyedLensOverrideSchema = z.object({

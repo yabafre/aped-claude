@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { disableCadenz, enableCadenz, statusCadenz } from '../src/disable.js';
+import { disableCadenz, enableCadenz, statusCadenz } from '../src/core/disable.js';
 import { scripts } from '../src/templates/scripts.js';
 
 // 6.2.0 contract — `cadenz disable / enable / status` must be

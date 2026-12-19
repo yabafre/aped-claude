@@ -27,11 +27,13 @@ Single coaching engine for structured engineering deliverables (`intent.md`, `pr
    ```
 3. Check `{{OUTPUT_DIR}}/glossary.md` and `{{OUTPUT_DIR}}/lessons.md` if present (missing files are signal, not error).
 
-## Step 2 — Mode & Document-as-State Setup
-Choose mode (`freeform` default, `step`, `fast`, or `headless`):
-- Initialize target document with `##` sections carrying `<!-- open -->` markers.
-- Sections intentionally deferred use `<!-- settled out: <reason> -->`.
-- Requirement clauses (`FR-*`, `NFR-*`, `REQ-*`, `AC-*`) use active EARS syntax (`When/While/If ..., <system> shall ...`), one `shall` per clause, <= 25 words, and verifiable metrics.
+## Step 2 — Artifact Lifespan & Document-as-State Setup
+Classify lifespan first:
+- **Ephemeral / Midput (`--mode=midput`)**: short-lived decision picker (design choices with diagram, evidence, and recommendation), review brief, or throwaway prototype. No ongoing upkeep; once acted on, discard or promote its layout into a reusable custom skill.
+- **Living Artifact (`freeform` default, `step`, `fast`, or `headless`)**: maintained deliverable (`intent.md`, `prd.md`, `architecture.md`, `adr-*.md`, `security-review.md`, `spec.md`) with a named owner or refresh cadence.
+  - Initialize target document with `##` sections carrying `<!-- open -->` markers.
+  - Sections intentionally deferred use `<!-- settled out: <reason> -->`.
+  - Requirement clauses (`FR-*`, `NFR-*`, `REQ-*`, `AC-*`) use active EARS syntax (`When/While/If ..., <system> shall ...`), one `shall` per clause, <= 25 words, and verifiable metrics.
 
 ## Step 3 — Deterministic Phase Gate
 After updating sections, check progress via:

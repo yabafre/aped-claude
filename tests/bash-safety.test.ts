@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { classifyBashCommand, BASH_RULES } from '../src/bash-safety.js';
+import { classifyBashCommand, BASH_RULES } from '../src/core/bash-safety.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const SAFE_BASH_HOOK = join(__dirname, '..', 'src', 'templates', 'hooks', 'safe-bash.js');
+const SAFE_BASH_HOOK = join(__dirname, '..', 'dist', 'templates', 'hooks', 'safe-bash.js');
 
 describe('classifyBashCommand — neutral cases', () => {
   it('returns null for everyday commands', () => {

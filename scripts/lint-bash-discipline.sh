@@ -65,7 +65,7 @@ TMP_SCAFFOLD=$(mktemp -d -t cadenz-lint-scaffold.XXXXXX 2>/dev/null || mktemp -d
 trap "rm -rf '$TMP_SCAFFOLD' 2>/dev/null || true" EXIT INT TERM
 
 if ! node --input-type=module -e "
-  import { scripts } from '$SCRIPT_DIR/src/templates/scripts.js';
+  import { scripts } from '$SCRIPT_DIR/dist/templates/scripts.js';
   import { mkdirSync, writeFileSync } from 'node:fs';
   import { dirname, join } from 'node:path';
   const list = scripts({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });

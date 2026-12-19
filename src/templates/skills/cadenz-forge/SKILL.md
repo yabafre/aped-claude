@@ -23,7 +23,7 @@ Stress-tests a half-formed idea before investing engineering cycles in specs or 
 - **Zero praise or sycophancy**: never flatter the premise; probe the load-bearing assumptions first.
 - **Dual-voice turn**: combine 1 technical/architectural lens + 1 skeptical outsider/user lens, synthesized into **one** focused, dependency-ordered question per turn.
 - Support live mode switches requested by the user: `"attack this"`, `"defend this"`, `"switch roles"`.
-- Check `{{OUTPUT_DIR}}/out-of-scope/` and `{{OUTPUT_DIR}}/lessons.md` if present to surface previously rejected ideas or known pitfalls early.
+- Check `{{CADENZ_DIR}}/.out-of-scope/` and `{{OUTPUT_DIR}}/lessons.md` if present to surface previously rejected ideas or known pitfalls early.
 
 ## Terminal Verdicts (3 First-Class Outcomes)
 Write a concise record to `{{OUTPUT_DIR}}/forge/<slug>.md` with one explicit status:

@@ -37,9 +37,9 @@ describe('contextMonitorTemplates (6.7.0 install template)', () => {
     expect(hook!.content).not.toMatch(/\{\{CADENZ_DIR\}\}/);
     expect(hook!.content).not.toMatch(/\{\{OUTPUT_DIR\}\}/);
     // Both resolved paths show up — the hook joins them at runtime via path.join.
-    expect(hook!.content).toContain("'cadenz'");
-    expect(hook!.content).toContain("'docs/cadenz'");
-    expect(hook!.content).toContain("'state.yaml'");
+    expect(hook!.content).toMatch(/['"]cadenz['"]/);
+    expect(hook!.content).toMatch(/['"]docs\/cadenz['"]/);
+    expect(hook!.content).toMatch(/['"]state\.yaml['"]/);
   });
 
   it('registers on every tool call (broad matcher — context burns everywhere)', () => {
@@ -63,7 +63,7 @@ describe('contextMonitorTemplates (6.7.0 install template)', () => {
     const tpls = contextMonitorTemplates({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
     const hook = tpls.find((t) => t.path === `${CADENZ_DIR}/hooks/context-monitor.js`);
     expect(hook!.content).toContain('1m context');
-    expect(hook!.content).toContain('1_000_000');
-    expect(hook!.content).toContain('200_000');
+    expect(hook!.content).toMatch(/1_000_000|1e6|1000000/);
+    expect(hook!.content).toMatch(/200_000|2e5|200000/);
   });
 });

@@ -8,6 +8,7 @@ Security patches are issued for the latest `7.x` minor releases. Legacy `cadenz`
 
 | Version  | Supported          |
 | -------- | ------------------ |
+| 7.4.x   | :white_check_mark: |
 | 7.3.x   | :white_check_mark: |
 | 7.2.x   | :white_check_mark: |
 | 7.1.x   | :white_check_mark: |
@@ -90,7 +91,7 @@ Cadenz ships an opt-in `safe-bash` hook (install via `cadenz safe-bash`) that ch
 - observe runtime state (env vars, earlier commands in the same shell)
 - replace OS-level isolation (containers, seccomp, user separation)
 
-Crafted commands bypass the regex matcher in one line. The rule set in `src/core/bash-safety.ts` and the mirrored list inside `src/templates/hooks/safe-bash.js` are deliberately narrow to keep false positives low at the cost of false negatives. If you need an adversarial defense, use a container or a dedicated user account — do not treat the hook as one.
+Crafted commands bypass the regex matcher in one line. The rule set in `src/core/bash-safety.ts` and the mirrored list inside `src/templates/hooks/safe-bash.ts` are deliberately narrow to keep false positives low at the cost of false negatives. If you need an adversarial defense, use a container or a dedicated user account — do not treat the hook as one.
 
 ## Supply chain
 

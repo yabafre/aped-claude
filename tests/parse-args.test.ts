@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseArgs } from '../src/index.js';
+import { parseArgs } from '../src/core/index.js';
 
 // parseArgs reads from position 2 of the array (node, script, ...flags), so
 // every test prefixes two placeholder strings.

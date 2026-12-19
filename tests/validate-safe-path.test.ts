@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateSafePath, UserError } from '../src/index.js';
+import { validateSafePath, UserError } from '../src/core/index.js';
 
 describe('validateSafePath', () => {
   it('passes undefined/null/empty through unchanged', () => {

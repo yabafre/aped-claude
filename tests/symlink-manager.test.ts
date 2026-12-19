@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync, existsSync, readlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inspectSkillSymlinks, repairSkillSymlinks } from '../src/symlink-manager.js';
+import { inspectSkillSymlinks, repairSkillSymlinks } from '../src/core/symlink-manager.js';
 import { deriveSkillNames } from '../src/templates/symlinks.js';
 
 let dir: any;

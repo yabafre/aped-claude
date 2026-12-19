@@ -23,7 +23,123 @@ export interface EvalSuiteReport {
   passRate: number;
   passAtK: number;
   passPowK: number;
+  /** True only when multi-trial observations were supplied; false for single-shot static checks. */
+  multiTrialGrounded: boolean;
   checks: EvalCheckResult[];
+}
+
+export interface AbTrialObservation {
+  passed: boolean;
+  tokens: number;
+  costUsd?: number;
+  durationMs?: number;
+}
+
+export interface AbSkillComparison {
+  baselinePassRate: number;
+  withSkillPassRate: number;
+  accuracyDelta: number;
+  tokenDeltaPct: number;
+  costDeltaPct: number;
+  latencyDeltaPct: number;
+  verdict: 'KEEP' | 'SIMPLIFY' | 'REMOVE';
+  reason: string;
+}
+
+// Compare a skill against vanilla baseline across paired trial observations
+// (with-vs-without skill eval). Flags skills that inflate token/cost overhead
+// without measurable accuracy improvement.
+export function compareAbEvalRuns(
+  baseline: AbTrialObservation[],
+  withSkill: AbTrialObservation[],
+): AbSkillComparison {
+  const rate = (arr: AbTrialObservation[]) =>
+    arr.length === 0 ? 0 : arr.filter((t) => t.passed).length / arr.length;
+  const avg = (arr: number[]) => (arr.length === 0 ? 0 : arr.reduce((a, b) => a + b, 0) / arr.length);
+  const pctDelta = (baseVal: number, nextVal: number) =>
+    baseVal <= 0 ? 0 : Number((((nextVal - baseVal) / baseVal) * 100).toFixed(1));
+
+  const baselinePassRate = Number(rate(baseline).toFixed(4));
+  const withSkillPassRate = Number(rate(withSkill).toFixed(4));
+  const accuracyDelta = Number((withSkillPassRate - baselinePassRate).toFixed(4));
+
+  const tokenDeltaPct = pctDelta(
+    avg(baseline.map((t) => t.tokens)),
+    avg(withSkill.map((t) => t.tokens)),
+  );
+  const costDeltaPct = pctDelta(
+    avg(baseline.map((t) => t.costUsd ?? 0)),
+    avg(withSkill.map((t) => t.costUsd ?? 0)),
+  );
+  const latencyDeltaPct = pctDelta(
+    avg(baseline.map((t) => t.durationMs ?? 0)),
+    avg(withSkill.map((t) => t.durationMs ?? 0)),
+  );
+
+  let verdict: AbSkillComparison['verdict'] = 'KEEP';
+  let reason = 'Skill improves task accuracy with acceptable overhead.';
+  if (accuracyDelta <= 0 && (tokenDeltaPct > 15 || costDeltaPct > 15)) {
+    verdict = 'REMOVE';
+    reason = `No accuracy gain (${accuracyDelta}) while increasing tokens by ${tokenDeltaPct}% / cost by ${costDeltaPct}%.`;
+  } else if (accuracyDelta < 0) {
+    verdict = 'REMOVE';
+    reason = `Skill regressed accuracy by ${Math.abs(accuracyDelta * 100).toFixed(1)} points vs vanilla baseline.`;
+  } else if (accuracyDelta === 0 || tokenDeltaPct > 40) {
+    verdict = 'SIMPLIFY';
+    reason = `Marginal gain (${accuracyDelta}) or high token overhead (${tokenDeltaPct}%) — trim scaffolding and re-evaluate.`;
+  }
+
+  return {
+    baselinePassRate,
+    withSkillPassRate,
+    accuracyDelta,
+    tokenDeltaPct,
+    costDeltaPct,
+    latencyDeltaPct,
+    verdict,
+    reason,
+  };
+}
+
+export interface ReviewStageIncident {
+  id: string;
+  caughtByRawHunters: boolean;
+  survivedVerifierVoting: boolean;
+  reportedInFinalReview: boolean;
+}
+
+export interface ReviewStageRecallReport {
+  totalIncidents: number;
+  rawHunterRecall: number;
+  postVerifierRecall: number;
+  finalReviewRecall: number;
+  verifierDropRate: number;
+}
+
+// Measure review recall separately at each stage so drops introduced by
+// verifier voting are never masked inside a single end-to-end score.
+export function computeReviewRecallByStage(incidents: ReviewStageIncident[]): ReviewStageRecallReport {
+  const n = incidents.length;
+  if (n === 0) {
+    return {
+      totalIncidents: 0,
+      rawHunterRecall: 0,
+      postVerifierRecall: 0,
+      finalReviewRecall: 0,
+      verifierDropRate: 0,
+    };
+  }
+  const rawCaught = incidents.filter((i) => i.caughtByRawHunters).length;
+  const postVer = incidents.filter((i) => i.survivedVerifierVoting).length;
+  const finalCaught = incidents.filter((i) => i.reportedInFinalReview).length;
+  const droppedByVerifier = incidents.filter((i) => i.caughtByRawHunters && !i.survivedVerifierVoting).length;
+  return {
+    totalIncidents: n,
+    rawHunterRecall: Number((rawCaught / n).toFixed(4)),
+    postVerifierRecall: Number((postVer / n).toFixed(4)),
+    finalReviewRecall: Number((finalCaught / n).toFixed(4)),
+    verifierDropRate: rawCaught === 0 ? 0 : Number((droppedByVerifier / rawCaught).toFixed(4)),
+  };
 }
 
 // Compute unbiased pass@k (probability at least 1 of k trials succeeds) and
@@ -149,6 +265,7 @@ export function runHarnessEvals(opts: {
     passRate,
     passAtK,
     passPowK,
+    multiTrialGrounded: false,
     checks,
   };
 }

@@ -8,16 +8,21 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { z } from 'zod';
-import { appendStoryEvent } from './state.js';
+import { appendRunMetric, appendStoryEvent } from './state.js';
 
 export const LoopRunnerOptionsSchema = z.object({
   story: z.string().min(1),
   cwd: z.string().min(1),
   outputDir: z.string().default('docs/cadenz'),
+  cadenzDir: z.string().default('.cadenz'),
   runner: z.enum(['claude', 'codex']).default('claude'),
   maxIterations: z.number().int().min(1).max(20).default(5),
   circuitBreakerLimit: z.number().int().min(1).max(10).default(3),
   verifyCmd: z.string().optional(),
+  permissionMode: z.enum(['auto', 'acceptEdits', 'bypassPermissions']).optional(),
+  effort: z.enum(['low', 'medium', 'high']).optional(),
+  model: z.string().optional(),
+  maxTurns: z.number().int().min(1).max(200).optional(),
   dryRun: z.boolean().default(false),
 });
 
@@ -64,19 +69,33 @@ export function buildRunnerCommand(
   iteration: number,
   maxIterations: number,
   lastFailure?: string,
+  extra?: {
+    cadenzDir?: string;
+    permissionMode?: 'auto' | 'acceptEdits' | 'bypassPermissions';
+    effort?: 'low' | 'medium' | 'high';
+    model?: string;
+    maxTurns?: number;
+  },
 ): { bin: string; args: string[] } {
+  const cadenzDir = extra?.cadenzDir ?? '.cadenz';
   const feedback = lastFailure
     ? ` Previous iteration failed with: ${lastFailure.slice(0, 300)}.`
     : '';
   const prompt =
     `Run cadenz-build-auto for story ${story} (fresh-context iteration ${iteration}/${maxIterations}).` +
     feedback +
-    ' Follow TDD Confirmed RED, verify with tests, and stop cleanly.';
+    ' Follow TDD Confirmed RED, verify with tests, and stop cleanly.' +
+    ` If you hit an environment, missing-file, credential, or tool defect, report it via \`node ${cadenzDir}/scripts/cadenz-rt.mjs report-issue --story ${story} --kind <kind> --summary "<reason>"\`.`;
 
   if (runner === 'codex') {
     return { bin: 'codex', args: ['exec', prompt] };
   }
-  return { bin: 'claude', args: ['-p', prompt] };
+  const args: string[] = ['-p', prompt];
+  if (extra?.permissionMode) args.push('--permission-mode', extra.permissionMode);
+  if (extra?.effort) args.push('--effort', extra.effort);
+  if (extra?.model) args.push('--model', extra.model);
+  if (extra?.maxTurns) args.push('--max-turns', String(extra.maxTurns));
+  return { bin: 'claude', args };
 }
 
 const defaultExecutor: CommandExecutor = (bin, args, cwd) => {
@@ -93,7 +112,14 @@ export function runFreshContextLoop(
   executor: CommandExecutor = defaultExecutor,
 ): LoopRunnerResult {
   const opts = LoopRunnerOptionsSchema.parse(rawOpts);
-  const preview = buildRunnerCommand(opts.runner, opts.story, 1, opts.maxIterations);
+  const cmdExtra = {
+    cadenzDir: opts.cadenzDir,
+    permissionMode: opts.permissionMode,
+    effort: opts.effort,
+    model: opts.model,
+    maxTurns: opts.maxTurns,
+  };
+  const preview = buildRunnerCommand(opts.runner, opts.story, 1, opts.maxIterations, undefined, cmdExtra);
 
   if (opts.dryRun) {
     return {
@@ -106,6 +132,7 @@ export function runFreshContextLoop(
     };
   }
 
+  const startedMs = Date.now();
   const eventsDir = join(opts.cwd, opts.outputDir, 'events');
   const iterations: IterationOutcome[] = [];
   let consecutiveSameFailure = 0;
@@ -120,7 +147,7 @@ export function runFreshContextLoop(
   });
 
   for (let i = 1; i <= opts.maxIterations; i++) {
-    const cmd = buildRunnerCommand(opts.runner, opts.story, i, opts.maxIterations, lastFailureText || undefined);
+    const cmd = buildRunnerCommand(opts.runner, opts.story, i, opts.maxIterations, lastFailureText || undefined, cmdExtra);
     const runRes = executor(cmd.bin, cmd.args, opts.cwd);
 
     let verifyExitCode: number | null = null;
@@ -146,6 +173,16 @@ export function runFreshContextLoop(
         kind: 'done',
         status: 'done',
         note: `Completed in ${i}/${opts.maxIterations} iteration(s) via ${opts.runner}`,
+      });
+      appendRunMetric(eventsDir, {
+        story: opts.story,
+        runner: opts.runner,
+        status: 'complete',
+        iterations: i,
+        duration_ms: Date.now() - startedMs,
+        failure_signature: null,
+        ...(opts.effort ? { effort: opts.effort } : {}),
+        ...(opts.model ? { model: opts.model } : {}),
       });
       return {
         story: opts.story,
@@ -187,6 +224,16 @@ export function runFreshContextLoop(
         status: 'blocked',
         note: reason,
       });
+      appendRunMetric(eventsDir, {
+        story: opts.story,
+        runner: opts.runner,
+        status: 'blocked',
+        iterations: i,
+        duration_ms: Date.now() - startedMs,
+        failure_signature: sig,
+        ...(opts.effort ? { effort: opts.effort } : {}),
+        ...(opts.model ? { model: opts.model } : {}),
+      });
       return {
         story: opts.story,
         runner: opts.runner,
@@ -204,6 +251,16 @@ export function runFreshContextLoop(
     kind: 'blocked',
     status: 'blocked',
     note: reason,
+  });
+  appendRunMetric(eventsDir, {
+    story: opts.story,
+    runner: opts.runner,
+    status: 'blocked',
+    iterations: opts.maxIterations,
+    duration_ms: Date.now() - startedMs,
+    failure_signature: lastSig,
+    ...(opts.effort ? { effort: opts.effort } : {}),
+    ...(opts.model ? { model: opts.model } : {}),
   });
   return {
     story: opts.story,

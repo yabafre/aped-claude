@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mergeSettings } from '../src/index.js';
+import { mergeSettings } from '../src/core/index.js';
 
 let dir: any;
 let settingsPath: any;

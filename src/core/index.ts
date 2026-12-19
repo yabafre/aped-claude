@@ -65,6 +65,8 @@ export interface ParsedArgs {
   local?: boolean;
   copy?: boolean;
   write?: boolean;
+  migrate?: boolean;
+  unhobble?: boolean;
   project?: string;
   projectName?: string;
   author?: string;
@@ -221,6 +223,9 @@ const SUBCOMMANDS = new Set<string>([
   'subagent-stop',
   'run',
   'eval',
+  'dream',
+  'approvals',
+  'verify-diff',
 ]);
 
 // Subcommands that take a second positional action (e.g. `sync-logs prune`).
@@ -262,6 +267,14 @@ const VALID_ARG_KEYS = new Set<string>([
   'provider',
   // Subcommand-scoped (state): --write persists the digest to STATE.md.
   'write',
+  'migrate',
+  'unhobble',
+  'base',
+  'files',
+  'permissionMode',
+  'effort',
+  'model',
+  'maxTurns',
   // v7.0 / v7.1 flags: --copy, --skills, --apply, --strict, --range, loop-runner flags.
   'copy',
   'skills',
@@ -290,7 +303,10 @@ V7 HARNESS SUBCOMMANDS
                           render-skill, progress, spec-lint, ui-lint, merge-findings,
                           git-evidence, recon-citations, find-polluter, eval)
   eval                    Run deterministic harness/skill/spec/UI evals (pass@k & pass^k)
-  audit-harness           Audit CLAUDE.md/AGENTS.md budget, permissions, safe-bash & custom TOML
+  audit-harness           Audit CLAUDE.md/AGENTS.md budget, unhobble checks, permissions, safe-bash & custom TOML
+  dream                   4-tier offline memory consolidation, rule-promotion candidates & stale-path pruning
+  approvals               Evaluate .claude/approvals.yml risk tiers (immutable base branch, observe|enforce)
+  verify-diff             Audit git diff for anti-gaming test patterns and review/approval policy tampering
   add-design-skills       Compose external skills.sh design packs (unslop, ui-taste,
                           frontend-design, web-design-guidelines, impeccable)
   compact-hooks           Install PreCompact + PostCompact recovery hooks (--uninstall)
@@ -363,7 +379,7 @@ CORE SUBCOMMANDS
                           .codex/hooks.json, plus a root AGENTS.md. Runs
                           automatically on install / --update when a .codex/ or
                           .agents/ marker exists; this is the on-demand re-run.
-  state [--write]         Render cadenz/state.yaml as a human-readable
+  state [--write|--migrate] Render JSONL state (events/*.jsonl) as Markdown digest or migrate legacy state.yaml.
                           Markdown digest of pipeline state (current phase,
                           subphase, watch/gap/E0 counts, corrections total).
                           Default: stdout. --write: persist to STATE.md at
@@ -528,6 +544,9 @@ function parseArgs(argv: string[]): ParsedArgs {
     if (arg === '--copy') { args.copy = true; continue; }
     // 6.12.0 — boolean flag for `state --write`.
     if (arg === '--write') { args.write = true; continue; }
+    // v7.4 — boolean flags for `state --migrate` and `audit-harness --unhobble`.
+    if (arg === '--migrate') { args.migrate = true; continue; }
+    if (arg === '--unhobble') { args.unhobble = true; continue; }
     const match = arg.match(/^--([a-z][a-z0-9-]*)=(.*)$/i);
     if (match && match[1] !== undefined && match[2] !== undefined) {
       const key = match[1].replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase());

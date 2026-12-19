@@ -1,7 +1,7 @@
 ---
 name: cadenz-customize
 keep-coding-instructions: true
-description: 'Use when user says "customize cadenz", "customize cadenz", "override a skill", "add custom rule", "custom toml", "new custom skill", or invokes cadenz-customize. Manages 5-layer .cadenz/custom/*.toml overrides and scaffolds custom project skills without mutating engine files.'
+description: 'Use when user says "customize cadenz", "override a skill", "add custom rule", "custom toml", "new custom skill", or invokes cadenz-customize. Manages 5-layer .cadenz/custom/*.toml overrides and scaffolds custom project skills without mutating engine files.'
 allowed-tools: "Read Write Edit Glob Grep Bash"
 allowed-paths:
   write: ["{{CADENZ_DIR}}/custom/**", ".claude/rules/**", "{{OUTPUT_DIR}}/REVIEW.md"]

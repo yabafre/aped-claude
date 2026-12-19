@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inspectInstallation } from '../src/doctor.js';
+import { inspectInstallation } from '../src/core/doctor.js';
 import { deriveSkillNames } from '../src/templates/symlinks.js';
 
 let dir: any;

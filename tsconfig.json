@@ -12,13 +12,14 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "allowJs": true,
+    "allowJs": false,
     "checkJs": false,
     "noEmit": true,
     "types": ["node"]
   },
   "include": [
     "src/**/*.ts",
+    "scripts/**/*.ts",
     "tsup.config.ts",
     "tests/**/*.ts"
   ],

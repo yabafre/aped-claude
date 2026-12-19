@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 async function loadDispatch() {
-  const mod = await import('../src/templates/mcp/cadenz-ticket-server.mjs');
+  const mod = await import('../src/templates/mcp/cadenz-ticket-server.js');
   return mod.dispatch;
 }
 

@@ -7,7 +7,7 @@ import { computeReliabilityMetrics, runHarnessEvals } from '../src/runtime/eval-
 import { getTemplates } from '../src/templates/index.js';
 
 const PKG_ROOT = join(import.meta.dirname, '..');
-const BIN = join(PKG_ROOT, 'bin', 'cadenz.js');
+const BIN = join(PKG_ROOT, 'dist', 'bin', 'cadenz.js');
 
 describe('Cadenz v7 Phase 3 — AI-Native SDLC skills, Evals & cadenz SVG brand kit', () => {
   let dir: string;

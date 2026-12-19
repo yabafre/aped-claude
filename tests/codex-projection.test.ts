@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, readFileSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { projectCodexSurface } from '../src/codex-manager.js';
+import { projectCodexSurface } from '../src/core/codex-manager.js';
 
 let dir: any;
 const config = { cadenzDir: '.cadenz', outputDir: 'docs/cadenz', skillSymlinks: ['.agents/skills'] };

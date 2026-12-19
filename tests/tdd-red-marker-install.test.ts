@@ -13,7 +13,7 @@ describe('tddRedMarkerTemplates (4.10.0 install template)', () => {
     const hook = tpls.find((t) => t.path === `${CADENZ_DIR}/hooks/tdd-red-marker.js`);
     expect(hook).toBeDefined();
     expect(hook!.executable).toBe(true);
-    expect(hook!.content).toMatch(/Pocock workshop discipline/);
+    expect(hook!.content).toMatch(/Pocock's TDD discipline/);
     expect(hook!.content).toMatch(/Confirmed RED:/);
 
     const settings = tpls.find((t) => t.path === '.claude/settings.local.json');

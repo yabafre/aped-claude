@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const SERVER = join(__dirname, '..', 'src', 'templates', 'mcp', 'cadenz-state-server.mjs');
+const SERVER = join(__dirname, '..', 'dist', 'templates', 'mcp', 'cadenz-state-server.mjs');
 
 function setupSandbox(stateContent?: any) {
   const root = mkdtempSync(join(tmpdir(), 'cadenz-mcp-test-'));

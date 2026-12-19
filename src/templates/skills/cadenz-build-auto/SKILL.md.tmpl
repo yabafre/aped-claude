@@ -24,11 +24,12 @@ Executes a single approved story end to end with zero interactive prompts, desig
 - **Immutable `<intent-contract>`**: never alter acceptance criteria or boundaries. If an `intent_gap` is detected, save a `.patch` beside the plan, revert working tree changes, record `blocked` via `cadenz-rt.mjs state append --story <key> --kind blocked --status blocked`, and HALT with a structured JSON result.
 - **Multi-worker safe state**: append events ONLY to `{{OUTPUT_DIR}}/events/<story-key>.jsonl` via `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs state append` and record deferred items in the story plan frontmatter — never mutate shared sprint files.
 - **Circuit breaker**: halt `blocked` after 3 identical test failures or when `max_iterations` (default `5`) is reached.
+- **Harness defect reporting**: if an environment, missing-file, credential, or tool defect blocks progress, log it via `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs report-issue --story <key> --kind <kind> --summary "<reason>"` so `cadenz dream` and `cadenz audit-harness` surface it.
 
 ## Execution Sequence
 1. Read `<story-file>`, `{{OUTPUT_DIR}}/epics-context/epic-{N}-context.md` (if present), and `{{OUTPUT_DIR}}/lessons.md`.
 2. Verify plan contract completeness (if `--halt-after-plan` was passed, write plan, set `ready-for-dev`, and exit cleanly).
 3. Implement with TDD (`Confirmed RED:` witness) inside the isolated worktree.
-4. Run `cadenz-code-simplifier`, then run `cadenz-verify-app` (default-FAIL) + `cadenz-blind-hunter` + `cadenz-edge-case-hunter` (and `cadenz-ui-auditor` if UI touched).
+4. Run `cadenz-code-simplifier` and `node {{CADENZ_DIR}}/scripts/cadenz-rt.mjs verify-diff`, then run `cadenz-verify-app` (default-FAIL) + `cadenz-blind-hunter` + `cadenz-edge-case-hunter` (and `cadenz-ui-auditor` if UI touched), followed by `cadenz-verifier-voter` to eliminate false positives.
 5. **Fresh-context loop (`--loop`)**: if verification fails and iteration < `max_iterations`, compact the exact failing test/review ledger into the plan's `## Plan Change Log` and invoke the next clean iteration with a fresh context window.
 6. Verify clean `git status`, append `done` event via `cadenz-rt.mjs state append`, and emit final JSON status (`complete` | `ready-for-dev` | `blocked`).

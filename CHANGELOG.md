@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.4.0] - 2026-12-19
+
+### Added
+
+- **100% pure TypeScript repository (`allowJs: false`, zero `.js`/`.mjs` source files).** Migrated all 16 template builders (`src/templates/*.ts`, `src/templates/providers/*.ts`), 16 hook scripts (`src/templates/hooks/*.ts`), 2 template scripts (`statusline.ts`, `merge-findings.ts`), 3 MCP modules (`src/templates/mcp/*.ts`), CLI entrypoint (`src/bin/cadenz.ts`), and repo build/smoke scripts (`scripts/gen-skill-docs.ts`, `scripts/smoke-pack.ts`) to strict TypeScript compiled via `tsup` into `dist/`. Removed all 7 legacy `src/*.js` re-export shims and `bin/cadenz.js`.
+- **Unified conflict-free JSONL state (`docs/cadenz/events/*.jsonl`) & zero-`yq` migration.** Added `_pipeline.jsonl` pipeline event tracking (`appendPipelineEvent`, `phase`, `correction`), `migrateYamlToJsonl()` (`cadenz state --migrate`), and `renderStateMarkdown()` (`cadenz state [--write]` directly from JSONL without `yq`/`bash`). Fresh scaffolds initialize `state.backend: "jsonl"` and `events/_pipeline.jsonl`.
+- **Unhobble Prompt & Harness Audit (`cadenz audit-harness [--unhobble]`, `cadenz-rt unhobble-audit`).** Scans `CLAUDE.md`, `AGENTS.md`, `.claude/rules/`, `.claude/agents/`, and `.claude/settings.local.json` for ALL-CAPS booster density, reasoning scaffolds, verification rituals, static directory dumps, `CLAUDE.md`/`AGENTS.md` duplication, PostToolUse hook storms, missing deny rules, legacy YAML state, and orphan duplicate files, plus classifies prose rules into `deny-rule` / `hook` / `ci-check` / `prose-judgment`.
+- **Risk-Based PR Approvals (`cadenz approvals`, `.claude/approvals.yml`).** Evaluates Tier `0 / 1 / 2` human approval policies strictly from the immutable base branch (`git show <base>:.claude/approvals.yml`), starting in `mode: observe` before switching to `mode: enforce`, with diff-shape hashing and policy-tampering escalation.
+- **Anti-Gaming Diff Verifier (`cadenz verify-diff`).** Audits git diffs for skipped/focused tests, flaky sleeps, net assertion removals, swallowed exits, and `REVIEW.md`/`.claude/approvals.yml` tampering.
+- **4-Tier Offline Memory Consolidation (`cadenz dream`).** Reconciles `events/*.jsonl`, `harness-issues.jsonl`, `metrics.jsonl`, `lessons.md`, and `deferred-work.md` to surface `>= 2`-story `REVIEW.md` rule candidates (for 3-pass disproval), stale path references for pruning, and run bottleneck summaries.
+- **7th native subagent (`cadenz-verifier-voter.md`) + A/B Skill Evals + Unattended Telemetry.** Added post-hunt verifier-voter lens (`Important` / `Nit` / `Pre-existing` + `## Review Triage Log`), `compareAbEvalRuns()` (`KEEP` / `SIMPLIFY` / `REMOVE`) and `computeReviewRecallByStage()` in `eval-runner.ts`, `cadenz-rt report-issue`, `events/metrics.jsonl`, and headless `--permission-mode` / `--effort` / `--model` / `--max-turns` flags in `loop-runner.ts`.
+
+### Fixed
+
+- Removed 211 untracked `" 2."` duplicate files that could leak into scaffolds and npm tarballs.
+- Fixed `allowed-paths-scope` hook crash (`import { minimatch } from 'node:path'`), `post-task-completed` `run-tests.sh` path, `stop-verify` running tests on clean Q&A turns, `context-monitor` 1M window detection for Opus/Sonnet/Fable 5, `commit-gate` 3-mode (`off | observe | enforce`) + 2-strike deadlock escape hatch, `cadenz-customize` optional `--skill` & duplicate trigger, `cadenz-forge` `.out-of-scope/` path, and `cadenz-claude` stale `state.yaml` / story-only contradictions.
+
 ## [7.3.2] - 2026-12-19
 
 ### Changed

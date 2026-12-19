@@ -1,21 +1,16 @@
 import { defineConfig } from 'tsup';
 
-const rewriteCoreTemplateImports = {
-  name: 'rewrite-core-template-imports',
+const keepRelativeExternal = {
+  name: 'keep-relative-external',
   setup(build: {
     onResolve: (
       options: { filter: RegExp },
       callback: (args: { path: string }) => { path: string; external: boolean } | undefined,
     ) => void;
   }) {
-    // From `dist/core/<name>.js`, `src/templates/*.js` lives at `../../src/templates/*.js`.
-    // Keep template modules external so `import.meta.url`-relative skill/data reads stay anchored in `src/templates/`.
-    build.onResolve({ filter: /^\.\.\/templates\/.+\.js$/ }, (args) => ({
-      path: args.path.replace(/^\.\.\/templates\//, '../../src/templates/'),
-      external: true,
-    }));
-    // Keep sibling `src/core/*.js` imports external so compiled modules share one copy in `dist/core/`.
-    build.onResolve({ filter: /^\.\/[^/]+\.js$/ }, (args) => ({
+    // Keep sibling and cross-directory relative ESM imports external so dist/ mirrors src/
+    // cleanly and modules share a single runtime instance.
+    build.onResolve({ filter: /^\.\.?\/.+\.(?:m?js)$/ }, (args) => ({
       path: args.path,
       external: true,
     }));
@@ -23,9 +18,7 @@ const rewriteCoreTemplateImports = {
 };
 
 export default defineConfig([
-  // Unified self-contained zero-dependency runtime CLI (`dist/runtime/cadenz-rt.mjs`)
-  // scaffolded into user projects at `.cadenz/scripts/cadenz-rt.mjs`. Bundles Zod once
-  // and minifies so user repos need only Node >= 20 (zero npm install, zero Python/uv/yq/jq).
+  // 1. Unified self-contained zero-dependency runtime CLI (`dist/runtime/cadenz-rt.mjs`)
   {
     entry: {
       'cadenz-rt': 'src/runtime/cadenz-rt.ts',
@@ -44,8 +37,26 @@ export default defineConfig([
       return { js: '.mjs' };
     },
   },
-  // Strict TypeScript core CLI modules compiled to `dist/core/*.js`, re-exported
-  // via 1-line ESM shims in `src/*.js` for 100% backwards compatibility.
+  // 2. CLI entrypoint (`dist/bin/cadenz.js`)
+  {
+    entry: {
+      cadenz: 'src/bin/cadenz.ts',
+    },
+    outDir: 'dist/bin',
+    format: ['esm'],
+    platform: 'node',
+    target: 'node20',
+    splitting: false,
+    sourcemap: false,
+    minify: false,
+    clean: true,
+    bundle: true,
+    esbuildPlugins: [keepRelativeExternal],
+    outExtension() {
+      return { js: '.js' };
+    },
+  },
+  // 3. Strict TypeScript core CLI modules (`dist/core/*.js`)
   {
     entry: {
       index: 'src/core/index.ts',
@@ -65,9 +76,119 @@ export default defineConfig([
     minify: false,
     clean: true,
     bundle: true,
-    esbuildPlugins: [rewriteCoreTemplateImports],
+    esbuildPlugins: [keepRelativeExternal],
     outExtension() {
       return { js: '.js' };
+    },
+  },
+  // 4. Strict TypeScript template builders (`dist/templates/*.js` & `providers/*.js`)
+  {
+    entry: {
+      index: 'src/templates/index.ts',
+      'resolve-root': 'src/templates/resolve-root.ts',
+      agents: 'src/templates/agents.ts',
+      checklists: 'src/templates/checklists.ts',
+      codex: 'src/templates/codex.ts',
+      config: 'src/templates/config.ts',
+      ethos: 'src/templates/ethos.ts',
+      'facilitate-templates': 'src/templates/facilitate-templates.ts',
+      guardrail: 'src/templates/guardrail.ts',
+      'optional-features': 'src/templates/optional-features.ts',
+      references: 'src/templates/references.ts',
+      rules: 'src/templates/rules.ts',
+      scripts: 'src/templates/scripts.ts',
+      skills: 'src/templates/skills.ts',
+      symlinks: 'src/templates/symlinks.ts',
+      'providers/git-provider': 'src/templates/providers/git-provider.ts',
+      'providers/issue-tracker': 'src/templates/providers/issue-tracker.ts',
+    },
+    outDir: 'dist/templates',
+    format: ['esm'],
+    platform: 'node',
+    target: 'node20',
+    splitting: false,
+    sourcemap: false,
+    minify: false,
+    clean: false,
+    bundle: true,
+    esbuildPlugins: [keepRelativeExternal],
+    outExtension() {
+      return { js: '.js' };
+    },
+  },
+  // 5. Compiled standalone hooks & statusline scaffolded into user projects (`dist/templates/hooks/*.js`, `scripts/statusline.js`)
+  {
+    entry: {
+      'hooks/allowed-paths-scope': 'src/templates/hooks/allowed-paths-scope.ts',
+      'hooks/commit-gate': 'src/templates/hooks/commit-gate.ts',
+      'hooks/context-monitor': 'src/templates/hooks/context-monitor.ts',
+      'hooks/post-compact': 'src/templates/hooks/post-compact.ts',
+      'hooks/post-edit-format': 'src/templates/hooks/post-edit-format.ts',
+      'hooks/post-edit-typescript': 'src/templates/hooks/post-edit-typescript.ts',
+      'hooks/post-edit-ui-lint': 'src/templates/hooks/post-edit-ui-lint.ts',
+      'hooks/post-task-completed': 'src/templates/hooks/post-task-completed.ts',
+      'hooks/pre-compact': 'src/templates/hooks/pre-compact.ts',
+      'hooks/prompt-injection': 'src/templates/hooks/prompt-injection.ts',
+      'hooks/safe-bash': 'src/templates/hooks/safe-bash.ts',
+      'hooks/stop-verify': 'src/templates/hooks/stop-verify.ts',
+      'hooks/subagent-stop': 'src/templates/hooks/subagent-stop.ts',
+      'hooks/tdd-red-marker': 'src/templates/hooks/tdd-red-marker.ts',
+      'hooks/verify-claims': 'src/templates/hooks/verify-claims.ts',
+      'hooks/worktree-scope': 'src/templates/hooks/worktree-scope.ts',
+      'scripts/statusline': 'src/templates/scripts/statusline.ts',
+    },
+    outDir: 'dist/templates',
+    format: ['esm'],
+    platform: 'node',
+    target: 'node20',
+    splitting: false,
+    sourcemap: false,
+    minify: false,
+    clean: false,
+    bundle: true,
+    esbuildPlugins: [keepRelativeExternal],
+    outExtension() {
+      return { js: '.js' };
+    },
+  },
+  // 6. Compiled `.mjs` template payloads (MCP servers & review merger)
+  {
+    entry: {
+      'scripts/cadenz-review/merge-findings': 'src/templates/scripts/cadenz-review/merge-findings.ts',
+      'mcp/cadenz-state-server': 'src/templates/mcp/cadenz-state-server.ts',
+      'mcp/cadenz-ticket-server': 'src/templates/mcp/cadenz-ticket-server.ts',
+      'mcp/state-schema': 'src/templates/mcp/state-schema.ts',
+    },
+    outDir: 'dist/templates',
+    format: ['esm'],
+    platform: 'node',
+    target: 'node20',
+    splitting: false,
+    sourcemap: false,
+    minify: false,
+    clean: false,
+    bundle: true,
+    outExtension() {
+      return { js: '.mjs' };
+    },
+  },
+  // 7. Repo build/check scripts (`dist/scripts/*.mjs`)
+  {
+    entry: {
+      'gen-skill-docs': 'scripts/gen-skill-docs.ts',
+      'smoke-pack': 'scripts/smoke-pack.ts',
+    },
+    outDir: 'dist/scripts',
+    format: ['esm'],
+    platform: 'node',
+    target: 'node20',
+    splitting: false,
+    sourcemap: false,
+    minify: false,
+    clean: true,
+    bundle: true,
+    outExtension() {
+      return { js: '.mjs' };
     },
   },
 ]);

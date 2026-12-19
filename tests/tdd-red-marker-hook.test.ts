@@ -10,7 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const HOOK = join(__dirname, '..', 'src', 'templates', 'hooks', 'tdd-red-marker.js');
+const HOOK = join(__dirname, '..', 'dist', 'templates', 'hooks', 'tdd-red-marker.js');
 
 function runHook(payload: any) {
   return spawnSync('node', [HOOK], {

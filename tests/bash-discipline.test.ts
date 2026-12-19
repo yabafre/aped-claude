@@ -25,15 +25,15 @@ function collectShFiles() {
 }
 
 function extractEmbeddedScripts() {
-  const scriptsJs = join(ROOT, 'src', 'templates', 'scripts.js');
-  if (!existsSync(scriptsJs)) return [];
-  const content = readFileSync(scriptsJs, 'utf-8');
+  const scriptsTs = join(ROOT, 'src', 'templates', 'scripts.ts');
+  if (!existsSync(scriptsTs)) return [];
+  const content = readFileSync(scriptsTs, 'utf-8');
   const scripts = [];
   const regex = /content:\s*`([\s\S]*?)`/g;
   let m;
   while ((m = regex.exec(content)) !== null) {
     if (m[1]!.includes('#!/usr/bin/env bash') || m[1]!.includes('set -euo pipefail')) {
-      scripts.push({ name: `scripts.js:offset${m.index}`, content: m[1]! });
+      scripts.push({ name: `scripts.ts:offset${m.index}`, content: m[1]! });
     }
   }
   return scripts;
@@ -57,7 +57,7 @@ describe('bash discipline — standalone .sh files (4.14.0)', () => {
   }
 });
 
-describe('bash discipline — embedded scripts in scripts.js (4.14.0)', () => {
+describe('bash discipline — embedded scripts in scripts.ts (4.14.0)', () => {
   for (const { name, content } of EMBEDDED) {
     it(`${name} does not use grep -c in arithmetic context`, () => {
       const lines = content!.split('\n');

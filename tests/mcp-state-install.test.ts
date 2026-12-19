@@ -13,7 +13,7 @@ describe('mcpStateTemplates (4.13.0 install template)', () => {
     const server = tpls.find((t) => t.path === `${CADENZ_DIR}/mcp/cadenz-state-server.mjs`);
     expect(server).toBeDefined();
     expect(server!.executable).toBe(true);
-    expect(server!.content).toMatch(/Cadenz state MCP server/);
+    expect(server!.content).toMatch(/cadenz-state-server/);
     expect(server!.content).toMatch(/cadenz_state\.get/);
     expect(server!.content).toMatch(/cadenz_state\.update/);
     expect(server!.content).toMatch(/cadenz_validate\.phase/);
@@ -54,15 +54,15 @@ describe('mcpStateTemplates (4.13.0 install template)', () => {
     // v5.2.0: constants moved to state-schema.mjs (single source of truth).
     const schema = tpls.find((t) => t.path === `${CADENZ_DIR}/mcp/state-schema.mjs`);
     expect(schema, 'state-schema.mjs template must exist').toBeDefined();
-    expect(schema!.content).toMatch(/'schema_version'/);
-    expect(schema!.content).toMatch(/'pipeline'/);
-    expect(schema!.content).toMatch(/'sprint'/);
-    expect(schema!.content).toMatch(/'corrections_pointer'/);
+    expect(schema!.content).toMatch(/['"]schema_version['"]/);
+    expect(schema!.content).toMatch(/['"]pipeline['"]/);
+    expect(schema!.content).toMatch(/['"]sprint['"]/);
+    expect(schema!.content).toMatch(/['"]corrections_pointer['"]/);
   });
 
   it('protocol version locked to spec-compatible value', () => {
     const tpls = mcpStateTemplates({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
     const server = tpls.find((t) => t.path === `${CADENZ_DIR}/mcp/cadenz-state-server.mjs`);
-    expect(server!.content).toMatch(/PROTOCOL_VERSION = '2024-11-05'/);
+    expect(server!.content).toMatch(/PROTOCOL_VERSION = ['"]2024-11-05['"]/);
   });
 });

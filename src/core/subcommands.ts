@@ -126,7 +126,50 @@ export async function runSubcommand(command: string, args: ParsedArgs): Promise<
   }
 
   if (command === 'audit-harness') {
-    runAuditHarnessSubcommand(config);
+    runAuditHarnessSubcommand(config, args);
+    return;
+  }
+
+  if (command === 'dream') {
+    const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
+    const bundledScript = resolveBundledRtScript();
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'dream', '--root', process.cwd(), '--output-dir', config.outputDir],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
+  if (command === 'approvals') {
+    const idx = process.argv.indexOf('approvals');
+    const forwardArgs = idx !== -1 ? process.argv.slice(idx + 1) : [];
+    const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
+    const bundledScript = resolveBundledRtScript();
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'approvals', '--cwd', process.cwd(), ...forwardArgs],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
+  if (command === 'verify-diff') {
+    const idx = process.argv.indexOf('verify-diff');
+    const forwardArgs = idx !== -1 ? process.argv.slice(idx + 1) : [];
+    const localScript = join(process.cwd(), config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
+    const bundledScript = resolveBundledRtScript();
+    const scriptPath = existsSync(localScript) ? localScript : bundledScript;
+    const r = spawnSync(
+      process.execPath,
+      [scriptPath, 'verify-diff', '--cwd', process.cwd(), ...forwardArgs],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
     return;
   }
 
@@ -431,7 +474,7 @@ function runRuntimeSubcommand(config: CadenzConfig): void {
   }
 }
 
-function runAuditHarnessSubcommand(config: CadenzConfig): void {
+function runAuditHarnessSubcommand(config: CadenzConfig, args: Partial<ParsedArgs> = {}): void {
   p.intro(`${color.green(color.bold('Cadenz Harness Audit'))} ${color.dim(`v${CLI_VERSION}`)}`);
   const cwd = process.cwd();
   const findings: HarnessFinding[] = [];
@@ -514,6 +557,56 @@ function runAuditHarnessSubcommand(config: CadenzConfig): void {
     });
   }
 
+  // 4. Unhobble prompt & harness anti-pattern audit (v7.4)
+  const auditRt = existsSync(rtPath) ? rtPath : resolveBundledRtScript();
+  if (existsSync(auditRt)) {
+    const unhobbleRes = spawnSync(
+      process.execPath,
+      [auditRt, 'unhobble-audit', '--root', cwd, '--cadenz-dir', config.cadenzDir, '--output-dir', config.outputDir],
+      { encoding: 'utf-8' },
+    );
+    if (unhobbleRes.stdout) {
+      try {
+        const rep = JSON.parse(unhobbleRes.stdout) as {
+          ok: boolean;
+          boosterCount: number;
+          boosterDensityPer1k: number;
+          findings: Array<{ severity: string; category: string; file: string; message: string; suggestion: string }>;
+          hardRules: Array<{ file: string; line: number; recommendedLayer: string }>;
+        };
+        if (rep.findings.length === 0) {
+          findings.push({
+            status: 'pass',
+            label: 'Unhobble prompt/harness audit',
+            message: `Clean (${rep.boosterCount} boosters, ${rep.boosterDensityPer1k}/1k lines).`,
+          });
+        } else {
+          for (const uf of rep.findings) {
+            findings.push({
+              status: uf.severity === 'HIGH' ? 'fail' : 'warn',
+              label: `Unhobble [${uf.category}]`,
+              message: `${uf.message} → ${uf.suggestion}`,
+            });
+          }
+        }
+        if (args.unhobble && rep.hardRules.length > 0) {
+          const byLayer: Record<string, number> = {};
+          for (const hr of rep.hardRules) {
+            byLayer[hr.recommendedLayer] = (byLayer[hr.recommendedLayer] ?? 0) + 1;
+          }
+          const summary = Object.entries(byLayer).map(([k, v]) => `${k}:${v}`).join(', ');
+          findings.push({
+            status: 'pass',
+            label: 'Hard-rule classifier',
+            message: `${rep.hardRules.length} prose rule(s) classified (${summary}).`,
+          });
+        }
+      } catch {
+        // Ignore unparseable output
+      }
+    }
+  }
+
   let hasFail = false;
   for (const f of findings) {
     const icon = f.status === 'pass' ? color.green('✓') : f.status === 'warn' ? color.yellow('!') : color.red('x');
@@ -577,7 +670,45 @@ function runAddDesignSkillsSubcommand(args: Partial<ParsedArgs> = {}): void {
 }
 
 function runStateSubcommand(config: CadenzConfig, args: Partial<ParsedArgs> = {}): void {
-  const scriptPath = join(process.cwd(), config.cadenzDir, 'scripts', 'digest-state.sh');
+  const cwd = process.cwd();
+  const localRt = join(cwd, config.cadenzDir, 'scripts', 'cadenz-rt.mjs');
+  const bundledRt = resolveBundledRtScript();
+  const rtPath = existsSync(localRt) ? localRt : bundledRt;
+
+  if (args.migrate === true) {
+    if (!existsSync(rtPath)) {
+      throw new UserError('cadenz-rt.mjs not found — run `npm run build` or `cadenz --update`.');
+    }
+    const r = spawnSync(
+      process.execPath,
+      [rtPath, 'state', 'migrate', '--root', cwd, '--cadenz-dir', config.cadenzDir, '--output-dir', config.outputDir],
+      { stdio: 'inherit' },
+    );
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
+  // JSONL-first (v7.4+): render STATE.md directly from events/*.jsonl without yq/bash.
+  const eventsDir = join(cwd, config.outputDir, 'events');
+  if (existsSync(eventsDir) && existsSync(rtPath)) {
+    const rtArgs = [
+      rtPath,
+      'state',
+      'digest',
+      '--root',
+      cwd,
+      '--cadenz-dir',
+      config.cadenzDir,
+      '--output-dir',
+      config.outputDir,
+      ...(args.write === true ? ['--write'] : []),
+    ];
+    const r = spawnSync(process.execPath, rtArgs, { stdio: 'inherit' });
+    if (r.status !== 0) process.exitCode = r.status ?? 1;
+    return;
+  }
+
+  const scriptPath = join(cwd, config.cadenzDir, 'scripts', 'digest-state.sh');
   if (!existsSync(scriptPath)) {
     throw new UserError(
       `digest-state.sh not found at ${scriptPath}. Run \`npx cadenz --update\` to install it.`,

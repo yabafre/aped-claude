@@ -111,9 +111,14 @@ For the best experience, install [workmux](https://github.com/raine/workmux) (`b
 ```bash
 cadenz rt <cmd>            # run bundled TypeScript/Zod runtime (state, custom-config,
                            # render-skill, progress, spec-lint, ui-lint, merge-findings,
-                           # git-evidence, recon-citations, find-polluter, eval, run)
-cadenz eval                # run deterministic harness/skill/spec/UI evals (pass@k & pass^k)
-cadenz audit-harness       # audit CLAUDE.md/AGENTS.md budget, permissions, safe-bash & TOML
+                           # git-evidence, recon-citations, find-polluter, eval, run,
+                           # unhobble-audit, verify-diff, approvals, dream, report-issue)
+cadenz eval                # run deterministic harness/skill/spec/UI evals & A/B skill comparisons
+cadenz audit-harness       # audit CLAUDE.md/AGENTS.md budget, unhobble checks, permissions, safe-bash & TOML
+cadenz dream               # 4-tier offline memory consolidation, rule-promotion candidates & stale-path pruning (7.4+)
+cadenz approvals           # evaluate base-branch .claude/approvals.yml risk tiers (observe|enforce, 7.4+)
+cadenz verify-diff         # anti-gaming test diff verifier & review/approval policy tamper detector (7.4+)
+cadenz state [--migrate]   # render JSONL state (events/*.jsonl) as STATE.md or migrate legacy state.yaml (7.4+)
 cadenz add-design-skills   # compose external skills.sh design packs (unslop, ui-taste,
                            # frontend-design, web-design-guidelines, impeccable)
 cadenz compact-hooks       # install PreCompact + PostCompact context recovery hooks
@@ -166,11 +171,14 @@ For the full taxonomy (small / medium / phase-decomposed, opt-in defaults, hard 
 Beyond `npx cadenz` (install / update / fresh), the CLI ships maintenance and harness subcommands:
 
 - `cadenz doctor` — verify scaffold, hooks, state, skills, symlinks, optional binaries.
-- `cadenz audit-harness` — audit `CLAUDE.md`/`AGENTS.md` line budget, scoped permissions hygiene, `safe-bash`, and `.cadenz/custom/*.toml` validity (7.0.0+).
-- `cadenz rt <cmd>` — invoke any of the 12 deterministic TypeScript/Zod engines bundled in `.cadenz/scripts/cadenz-rt.mjs` (7.0.0+; `run` loop-runner added in 7.1.0).
-- `cadenz run <story>` — drive fresh-context autonomous iterations via `claude -p` or `codex exec` with `--verify`, `--dry-run`, 3-strike circuit breaker, and JSONL event logs (7.1.0+).
-- `cadenz eval` — run deterministic routing, frontmatter, spec, and anti-slop evals with `pass@k` & `pass^k` metrics (7.0.0+).
-- `cadenz state [--write]` — render `state.yaml` as a human-readable Markdown digest (stdout or `STATE.md` at project root).
+- `cadenz audit-harness [--unhobble]` — audit `CLAUDE.md`/`AGENTS.md` line budget, prompt/harness unhobble anti-patterns, hard-rule classification, permissions hygiene, `safe-bash`, and `.cadenz/custom/*.toml` validity (7.0.0+; `--unhobble` added in 7.4.0).
+- `cadenz rt <cmd>` — invoke any of the 17 deterministic TypeScript/Zod engines bundled in `.cadenz/scripts/cadenz-rt.mjs` (7.0.0+; `unhobble-audit`, `verify-diff`, `approvals`, `dream`, `report-issue` added in 7.4.0).
+- `cadenz dream` — offline 4-tier memory consolidation, `>=2`-story `REVIEW.md` rule-promotion candidates, stale-path pruning, and autonomous run bottleneck telemetry (7.4.0+).
+- `cadenz approvals` — evaluate `.claude/approvals.yml` risk tiers (`0`/`1`/`2` humans, `mode: observe|enforce`) strictly from the immutable base branch (7.4.0+).
+- `cadenz verify-diff` — audit git diffs for skipped/focused tests, flaky sleeps, stripped assertions, and `REVIEW.md`/`.claude/approvals.yml` tampering (7.4.0+).
+- `cadenz run <story>` — drive fresh-context autonomous iterations via `claude -p` or `codex exec` with `--permission-mode`, `--effort`, `--verify`, `--dry-run`, 3-strike circuit breaker, `report-issue`, and `events/metrics.jsonl` telemetry (7.1.0+).
+- `cadenz eval` — run deterministic routing, frontmatter, spec, anti-slop evals, A/B with-vs-without skill comparisons, and stage-separated review recall (7.0.0+).
+- `cadenz state [--write|--migrate]` — render conflict-free JSONL state (`events/*.jsonl`) as a human-readable Markdown digest (stdout or `STATE.md`), or migrate legacy `state.yaml` to JSONL without `yq` (7.4.0+).
 - `cadenz symlink` — repair cross-tool skill symlinks (`.claude/skills/`, `.opencode/skills/`, `.agents/skills/`; sweeps legacy `.codex/skills/` links).
 - `cadenz codex` — project the conventional OpenAI Codex surface (skills → `.agents/skills/`, MCP + hooks → `.codex/config.toml` / `.codex/hooks.json`, plus a root `AGENTS.md`). Runs automatically on install / `--update` when a `.codex/` or `.agents/` marker exists; this is the on-demand re-run. 6.14.0+.
 - `cadenz disable` / `enable` / `status` — kill-switch Cadenz routing in a project (6.2.0+). See [Disable Cadenz in a project](#disable-cadenz-in-a-project-620) below for the full mechanics.

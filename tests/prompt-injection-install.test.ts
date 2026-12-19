@@ -33,7 +33,7 @@ describe('promptInjectionTemplates (6.8.0 install template)', () => {
     const hook = tpls.find((t) => t.path === 'cadenz/hooks/prompt-injection.js');
     expect(hook).toBeDefined();
     expect(hook!.content).not.toMatch(/\{\{CADENZ_DIR\}\}/);
-    expect(hook!.content).toContain("'cadenz'");
+    expect(hook!.content).toMatch(/['"]cadenz['"]/);
   });
 
   it('uses broad PostToolUse matcher (hook filters on tool_name internally)', () => {
@@ -48,13 +48,15 @@ describe('promptInjectionTemplates (6.8.0 install template)', () => {
     const hook = tpls.find((t) => t.path === `${CADENZ_DIR}/hooks/prompt-injection.js`);
     expect(hook!.content).toMatch(/prompt_injection:\\s\*false/);
     const localIdx = hook!.content.indexOf('config.local.yaml');
-    const teamIdx = hook!.content.indexOf("'config.yaml'");
+    const teamIdx = hook!.content.search(/['"]config\.yaml['"]/);
+    expect(localIdx).toBeGreaterThan(-1);
+    expect(teamIdx).toBeGreaterThan(-1);
     expect(localIdx).toBeLessThan(teamIdx);
   });
 
   it('hook scans only Read tool output (tool_name === Read gate)', () => {
     const tpls = promptInjectionTemplates({ cadenzDir: CADENZ_DIR, outputDir: OUTPUT_DIR });
     const hook = tpls.find((t) => t.path === `${CADENZ_DIR}/hooks/prompt-injection.js`);
-    expect(hook!.content).toMatch(/data\.tool_name !== 'Read'/);
+    expect(hook!.content).toMatch(/data\.tool_name !== ['"]Read['"]/);
   });
 });

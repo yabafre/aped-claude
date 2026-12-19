@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { semverCompare } from '../src/index.js';
+import { semverCompare } from '../src/core/index.js';
 
 describe('semverCompare', () => {
   it('returns 0 for identical versions', () => {

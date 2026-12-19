@@ -2,7 +2,7 @@
 // bodies, assert error behaviour for malformed placeholders, and cover the
 // frontmatter detection edge cases (CRLF, mid-file HR).
 import { describe, it, expect } from 'vitest';
-import { renderTemplate, RESOLVERS } from '../scripts/gen-skill-docs.mjs';
+import { renderTemplate, RESOLVERS } from '../scripts/gen-skill-docs.js';
 
 const CTX = { name: 'X', file: 'test.tmpl', line: 1 };
 

@@ -13,11 +13,20 @@
 //   cadenz-rt recon-citations <markdown-file> [--cwd <repo>]
 //   cadenz-rt find-polluter --target <test> <candidates...>
 
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveCustomization } from './custom-config.js';
-import { appendStoryEvent, computeState, nextReadyStories, withStateLock } from './state.js';
+import {
+  appendHarnessIssue,
+  appendPipelineEvent,
+  appendStoryEvent,
+  computeState,
+  migrateYamlToJsonl,
+  nextReadyStories,
+  renderStateMarkdown,
+  withStateLock,
+} from './state.js';
 import { renderSkill } from './render-skill.js';
 import { analyzeProgress } from './progress.js';
 import { lintSpecMarkdown } from './spec-lint.js';
@@ -28,8 +37,12 @@ import { verifyCitations } from './recon-citations.js';
 import { bisectPolluter } from './find-polluter.js';
 import { runHarnessEvals } from './eval-runner.js';
 import { runFreshContextLoop } from './loop-runner.js';
+import { runUnhobbleAudit } from './unhobble-audit.js';
+import { verifyDiffIntegrity } from './verify-diff.js';
+import { evaluateApprovals, loadApprovalsPolicy } from './approvals.js';
+import { runDreamConsolidation } from './dream.js';
 import { spawnSync } from 'node:child_process';
-import type { StoryEvent } from './schemas.js';
+import type { HarnessIssue, PhaseName, StoryEvent } from './schemas.js';
 
 export const RUNTIME_COMMANDS = [
   'state',
@@ -44,6 +57,11 @@ export const RUNTIME_COMMANDS = [
   'find-polluter',
   'eval',
   'run',
+  'unhobble-audit',
+  'verify-diff',
+  'approvals',
+  'dream',
+  'report-issue',
 ] as const;
 
 export function runRuntimeCli(argv: string[]): number {
@@ -69,6 +87,8 @@ export function runRuntimeCli(argv: string[]): number {
         let branch: string | undefined;
         let worktree: string | undefined;
         let dependsOn: string[] | undefined;
+        let phase: PhaseName | undefined;
+        let writeFile = false;
 
         for (let i = 1; i < args.length; i++) {
           const a = args[i]!;
@@ -78,9 +98,11 @@ export function runRuntimeCli(argv: string[]): number {
           else if (a === '--story' && args[i + 1]) story = args[++i]!;
           else if (a === '--kind' && args[i + 1]) kind = args[++i]! as StoryEvent['kind'];
           else if (a === '--status' && args[i + 1]) status = args[++i]! as StoryEvent['status'];
+          else if (a === '--phase' && args[i + 1]) phase = args[++i]! as PhaseName;
           else if (a === '--note' && args[i + 1]) note = args[++i]!;
           else if (a === '--branch' && args[i + 1]) branch = args[++i]!;
           else if (a === '--worktree' && args[i + 1]) worktree = args[++i]!;
+          else if (a === '--write') writeFile = true;
           else if (a === '--depends-on' && args[i + 1]) {
             dependsOn = args[++i]!.split(',').map((s) => s.trim()).filter(Boolean);
           }
@@ -94,8 +116,33 @@ export function runRuntimeCli(argv: string[]): number {
           process.stdout.write(JSON.stringify({ ok: true, event }, null, 2) + '\n');
           return 0;
         }
+        if (action === 'phase') {
+          if (!phase) throw new Error('--phase <name> is required for state phase');
+          const event = withStateLock(projectRoot, cadenzDir, () =>
+            appendPipelineEvent(eventsDir, { kind: 'phase_change', phase, note }),
+          );
+          process.stdout.write(JSON.stringify({ ok: true, event }, null, 2) + '\n');
+          return 0;
+        }
+        if (action === 'migrate') {
+          const yamlPath = join(projectRoot, outputDir, 'state.yaml');
+          const report = withStateLock(projectRoot, cadenzDir, () => migrateYamlToJsonl(yamlPath, eventsDir));
+          process.stdout.write(JSON.stringify({ ok: true, ...report }, null, 2) + '\n');
+          return 0;
+        }
         const state = computeState(eventsDir);
         const ready = nextReadyStories(state);
+        if (action === 'digest') {
+          const md = renderStateMarkdown(state, ready);
+          if (writeFile) {
+            const outPath = join(projectRoot, 'STATE.md');
+            writeFileSync(outPath, md, 'utf-8');
+            process.stderr.write(`Wrote ${outPath}\n`);
+          } else {
+            process.stdout.write(md);
+          }
+          return 0;
+        }
         process.stdout.write(
           JSON.stringify(action === 'next' ? { ok: true, ready } : { ok: true, state, ready }, null, 2) + '\n',
         );
@@ -103,7 +150,7 @@ export function runRuntimeCli(argv: string[]): number {
       }
 
       case 'custom-config': {
-        let skillName = '';
+        let skillName = 'global';
         let projectRoot = process.cwd();
         let cadenzDir = '.cadenz';
         let defaultsPath: string | undefined;
@@ -116,7 +163,6 @@ export function runRuntimeCli(argv: string[]): number {
           else if (a === '--defaults' && args[i + 1]) defaultsPath = args[++i]!;
           else if (a === '--lenient') strict = false;
         }
-        if (!skillName) throw new Error('--skill <name> is required');
         const res = resolveCustomization({ projectRoot, cadenzDir, skillName, defaultsPath, strict });
         process.stdout.write(JSON.stringify({ ok: true, ...res }, null, 2) + '\n');
         return 0;
@@ -263,16 +309,22 @@ export function runRuntimeCli(argv: string[]): number {
         let story = '';
         let cwd = process.cwd();
         let outputDir = 'docs/cadenz';
+        let cadenzDir = '.cadenz';
         let runner: 'claude' | 'codex' = 'claude';
         let maxIterations = 5;
         let circuitBreakerLimit = 3;
         let verifyCmd: string | undefined;
+        let permissionMode: 'auto' | 'acceptEdits' | 'bypassPermissions' | undefined;
+        let effort: 'low' | 'medium' | 'high' | undefined;
+        let model: string | undefined;
+        let maxTurns: number | undefined;
         let dryRun = false;
         for (let i = 0; i < args.length; i++) {
           const a = args[i]!;
           if (a === '--story' && args[i + 1]) story = args[++i]!;
           else if (a === '--cwd' && args[i + 1]) cwd = args[++i]!;
           else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+          else if (a === '--cadenz-dir' && args[i + 1]) cadenzDir = args[++i]!;
           else if (a === '--runner' && args[i + 1]) {
             const val = args[++i]!;
             if (val === 'claude' || val === 'codex') runner = val;
@@ -281,6 +333,14 @@ export function runRuntimeCli(argv: string[]): number {
           } else if (a === '--circuit-breaker' && args[i + 1]) {
             circuitBreakerLimit = Number.parseInt(args[++i]!, 10) || 3;
           } else if (a === '--verify' && args[i + 1]) verifyCmd = args[++i]!;
+          else if (a === '--permission-mode' && args[i + 1]) {
+            const val = args[++i]!;
+            if (val === 'auto' || val === 'acceptEdits' || val === 'bypassPermissions') permissionMode = val;
+          } else if (a === '--effort' && args[i + 1]) {
+            const val = args[++i]!;
+            if (val === 'low' || val === 'medium' || val === 'high') effort = val;
+          } else if (a === '--model' && args[i + 1]) model = args[++i]!;
+          else if (a === '--max-turns' && args[i + 1]) maxTurns = Number.parseInt(args[++i]!, 10) || undefined;
           else if (a === '--dry-run') dryRun = true;
           else if (!a.startsWith('-') && !story) story = a;
         }
@@ -289,14 +349,125 @@ export function runRuntimeCli(argv: string[]): number {
           story,
           cwd,
           outputDir,
+          cadenzDir,
           runner,
           maxIterations,
           circuitBreakerLimit,
           ...(verifyCmd ? { verifyCmd } : {}),
+          ...(permissionMode ? { permissionMode } : {}),
+          ...(effort ? { effort } : {}),
+          ...(model ? { model } : {}),
+          ...(maxTurns ? { maxTurns } : {}),
           dryRun,
         });
         process.stdout.write(JSON.stringify(result, null, 2) + '\n');
         return result.status === 'blocked' ? 1 : 0;
+      }
+
+      case 'unhobble-audit': {
+        let projectRoot = process.cwd();
+        let cadenzDir = '.cadenz';
+        let outputDir = 'docs/cadenz';
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--root' && args[i + 1]) projectRoot = args[++i]!;
+          else if (a === '--cadenz-dir' && args[i + 1]) cadenzDir = args[++i]!;
+          else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+        }
+        const report = runUnhobbleAudit({ projectRoot, cadenzDir, outputDir });
+        process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+        return report.ok ? 0 : 1;
+      }
+
+      case 'verify-diff': {
+        let diffFile = '';
+        let baseBranch = '';
+        let cwd = process.cwd();
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--diff' && args[i + 1]) diffFile = args[++i]!;
+          else if (a === '--base' && args[i + 1]) baseBranch = args[++i]!;
+          else if (a === '--cwd' && args[i + 1]) cwd = args[++i]!;
+          else if (!a.startsWith('-') && !diffFile) diffFile = a;
+        }
+        let diffText = '';
+        if (diffFile) {
+          diffText = readFileSync(diffFile, 'utf-8');
+        } else if (baseBranch) {
+          const r = spawnSync('git', ['diff', `${baseBranch}...HEAD`], { cwd, encoding: 'utf-8', maxBuffer: 20 * 1024 * 1024 });
+          diffText = r.stdout ?? '';
+        } else {
+          const r = spawnSync('git', ['diff', 'HEAD'], { cwd, encoding: 'utf-8', maxBuffer: 20 * 1024 * 1024 });
+          diffText = r.stdout ?? '';
+        }
+        const report = verifyDiffIntegrity(diffText);
+        process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+        return report.ok ? 0 : 1;
+      }
+
+      case 'approvals': {
+        let cwd = process.cwd();
+        let baseBranch = 'main';
+        const files: string[] = [];
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--cwd' && args[i + 1]) cwd = args[++i]!;
+          else if (a === '--base' && args[i + 1]) baseBranch = args[++i]!;
+          else if (a === '--files' && args[i + 1]) {
+            files.push(...args[++i]!.split(',').map((s) => s.trim()).filter(Boolean));
+          } else if (!a.startsWith('-')) {
+            files.push(a);
+          }
+        }
+        const changedFiles =
+          files.length > 0
+            ? files
+            : (spawnSync('git', ['diff', '--name-only', `${baseBranch}...HEAD`], { cwd, encoding: 'utf-8' }).stdout ?? '')
+                .split('\n')
+                .map((s) => s.trim())
+                .filter(Boolean);
+        const { policy, source } = loadApprovalsPolicy({ cwd, baseBranch });
+        const result = evaluateApprovals({ changedFiles, policy, policySource: source });
+        process.stdout.write(JSON.stringify({ ok: !result.wouldBlockMerge, ...result }, null, 2) + '\n');
+        return result.wouldBlockMerge ? 1 : 0;
+      }
+
+      case 'dream': {
+        let projectRoot = process.cwd();
+        let outputDir = 'docs/cadenz';
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--root' && args[i + 1]) projectRoot = args[++i]!;
+          else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+        }
+        const report = runDreamConsolidation({ projectRoot, outputDir });
+        process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+        return 0;
+      }
+
+      case 'report-issue': {
+        let projectRoot = process.cwd();
+        let outputDir = 'docs/cadenz';
+        let kind: HarnessIssue['kind'] = 'other';
+        let story: string | undefined;
+        let summary = '';
+        let command: string | undefined;
+        let evidence: string | undefined;
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--root' && args[i + 1]) projectRoot = args[++i]!;
+          else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+          else if (a === '--kind' && args[i + 1]) kind = args[++i]! as HarnessIssue['kind'];
+          else if (a === '--story' && args[i + 1]) story = args[++i]!;
+          else if (a === '--summary' && args[i + 1]) summary = args[++i]!;
+          else if (a === '--command' && args[i + 1]) command = args[++i]!;
+          else if (a === '--evidence' && args[i + 1]) evidence = args[++i]!;
+        }
+        if (!summary) throw new Error('report-issue requires --summary "<description>"');
+        const eventsDir = join(projectRoot, outputDir, 'events');
+        const issue = appendHarnessIssue(eventsDir, { kind, story, summary, command, evidence });
+        process.stdout.write(JSON.stringify({ ok: true, issue }, null, 2) + '\n');
+        return 0;
       }
 
       default:

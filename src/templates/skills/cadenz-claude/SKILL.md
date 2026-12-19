@@ -72,9 +72,9 @@ Pipeline: **Analyze → PRD → UX → Architecture → Epics → Story → Dev 
 
 ### Skill invocation
 
-If there's **even a 1% chance** an Cadenz skill applies, invoke it via the Skill tool. Use natural-language phrases ("create the prd", "review this branch", "kick off dev") — the runtime routes by the skill's `description:`. Do not paraphrase what you think the skill would say.
+If there's **even a 1% chance** a Cadenz skill applies, invoke it via the Skill tool. Use natural-language phrases ("create the prd", "review this branch", "kick off dev") — the runtime routes by the skill's `description:`. Do not paraphrase what you think the skill would say.
 
-User instructions in CLAUDE.md or `cadenz/config.yaml` override skill defaults. Record overrides; don't bake them into new skills.
+Keep `CLAUDE.md` lean (<100 lines). When `AGENTS.md` is present, avoid duplicating rules across both files (prefer `@AGENTS.md` plus Claude-only overrides). Record overrides in `{{CADENZ_DIR}}/custom/*.toml` rather than mutating shipped skills.
 
 Full catalog: `{{CADENZ_DIR}}/skills/SKILL-INDEX.md`.
 
@@ -83,13 +83,14 @@ Full catalog: `{{CADENZ_DIR}}/skills/SKILL-INDEX.md`.
 - **No auto-chain.** Each skill ends with "Run cadenz-X when ready." Wait for user.
 - **Gates are mandatory.** When a skill says "⏸ HALT" or "⏸ GATE", wait for explicit user confirmation regardless of harness auto-mode. Auto-mode never bypasses Cadenz gates.
 - **Validate before persisting** to `{{OUTPUT_DIR}}/`.
-- **Story-driven dev.** No code without a story file. Use `cadenz-story` first.
+- **Adaptive delivery.** Use `cadenz-build` (`oneshot` for small bounded changes, `full` for complex work) or `cadenz-story` → `cadenz-dev` → `cadenz-review` for phased sprints.
 - **Frontend = visual verification.** Inspect the rendered UI (browser preview, Playwright, or optional DOM inspector MCP when configured) at every GREEN.
 
 ### State
 
 - Engine: `{{CADENZ_DIR}}/` (immutable) · Artifacts: `{{OUTPUT_DIR}}/` (evolves)
-- State: `{{OUTPUT_DIR}}/state.yaml` · Lessons: `{{OUTPUT_DIR}}/lessons.md`
+- State: `{{OUTPUT_DIR}}/events/*.jsonl` (`cadenz-rt.mjs state`, conflict-free JSONL) · Lessons: `{{OUTPUT_DIR}}/lessons.md`
+- Review & Approvals (base-branch immutable): `{{OUTPUT_DIR}}/REVIEW.md` · `.claude/approvals.yml`
 - Project: {{project_name}} ({{user_name}}, {{communication_language}})
 
 ## Lessons File

@@ -3,12 +3,12 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync, mkdirSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { mergeConfigYaml } from '../src/index.js';
+import { mergeConfigYaml } from '../src/core/index.js';
 import { scripts } from '../src/templates/scripts.js';
-import { PHASES, TOP_LEVEL_KEYS, SCHEMA_VERSION } from '../src/templates/mcp/state-schema.mjs';
+import { PHASES, TOP_LEVEL_KEYS, SCHEMA_VERSION } from '../src/templates/mcp/state-schema.js';
 
 const PKG_ROOT = join(import.meta.dirname, '..');
-const BIN = join(PKG_ROOT, 'bin', 'cadenz.js');
+const BIN = join(PKG_ROOT, 'dist', 'bin', 'cadenz.js');
 
 describe('Phase 0 P0 stabilization fixes', () => {
   let dir: any;
@@ -70,7 +70,7 @@ describe('Phase 0 P0 stabilization fixes', () => {
     expect(entry!.content).toContain('mergeFindings');
 
     const pkg = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf-8'));
-    expect(pkg.files).toContain('src/templates/scripts/cadenz-review/*.mjs');
+    expect(pkg.files).toContain('dist/templates/scripts/cadenz-review/*.mjs');
     expect(pkg.files).not.toContain('src/scaffold.js');
     expect(existsSync(join(PKG_ROOT, 'src', 'scaffold.js'))).toBe(false);
   });
@@ -111,9 +111,9 @@ describe('Phase 0 P0 stabilization fixes', () => {
     expect(TOP_LEVEL_KEYS).toContain('ticket_sync');
     expect(TOP_LEVEL_KEYS).toContain('backlog_future_scope');
 
-    const mcpServer = readFileSync(join(PKG_ROOT, 'src/templates/mcp/cadenz-state-server.mjs'), 'utf-8');
-    expect(mcpServer).toContain("'.state.lock'");
-    expect(mcpServer).not.toContain("'.mcp.lock'");
+    const mcpServer = readFileSync(join(PKG_ROOT, 'dist/templates/mcp/cadenz-state-server.mjs'), 'utf-8');
+    expect(mcpServer).toMatch(/['"]\.state\.lock['"]/);
+    expect(mcpServer).not.toMatch(/['"]\.mcp\.lock['"]/);
   });
 
   it('code-editing skills allow writing src/** and tests/** and contain zero feature-dev: plugin lock-in', () => {

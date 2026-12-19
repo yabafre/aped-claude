@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveSkillFullContent } from './_helpers/resolve-skills.js';
-import { PHASES, STATUSES } from '../src/templates/mcp/state-schema.mjs';
-import { TOOLS } from '../src/templates/mcp/cadenz-ticket-server.mjs';
+import { PHASES, STATUSES } from '../src/templates/mcp/state-schema.js';
+import { TOOLS } from '../src/templates/mcp/cadenz-ticket-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SKILLS_DIR = join(__dirname, '..', 'src', 'templates', 'skills');

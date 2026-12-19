@@ -8,7 +8,7 @@ import { rules } from '../src/templates/rules.js';
 import { getTemplates } from '../src/templates/index.js';
 
 const PKG_ROOT = join(import.meta.dirname, '..');
-const BIN = join(PKG_ROOT, 'bin', 'cadenz.js');
+const BIN = join(PKG_ROOT, 'dist', 'bin', 'cadenz.js');
 
 describe('Cadenz v7 Phase 2 — Native agents, path-scoped rules, lifecycle hooks & v7 skills', () => {
   let dir: string;
@@ -21,9 +21,9 @@ describe('Cadenz v7 Phase 2 — Native agents, path-scoped rules, lifecycle hook
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('scaffolds 6 native .claude/agents with tiered models (haiku locator, sonnet evaluators/simplifier)', () => {
+  it('scaffolds 7 native .claude/agents with tiered models (haiku locator, sonnet evaluators/simplifier/verifier-voter)', () => {
     const emitted = agents({ cadenzDir: '.cadenz', outputDir: 'docs/cadenz' });
-    expect(emitted.length).toBe(6);
+    expect(emitted.length).toBe(7);
 
     const names = emitted.map((t) => t.path);
     expect(names).toContain('.claude/agents/cadenz-locator.md');
@@ -32,6 +32,7 @@ describe('Cadenz v7 Phase 2 — Native agents, path-scoped rules, lifecycle hook
     expect(names).toContain('.claude/agents/cadenz-blind-hunter.md');
     expect(names).toContain('.claude/agents/cadenz-edge-case-hunter.md');
     expect(names).toContain('.claude/agents/cadenz-ui-auditor.md');
+    expect(names).toContain('.claude/agents/cadenz-verifier-voter.md');
 
     const locator = emitted.find((t) => t.path.endsWith('cadenz-locator.md'))!;
     expect(locator.content).toContain('model: haiku');
@@ -51,6 +52,9 @@ describe('Cadenz v7 Phase 2 — Native agents, path-scoped rules, lifecycle hook
     const reviewMd = emitted.find((t) => t.path === 'docs/cadenz/REVIEW.md');
     expect(reviewMd).toBeDefined();
     expect(reviewMd!.content).toContain('Nit Policy');
+    const approvalsYml = emitted.find((t) => t.path === '.claude/approvals.yml');
+    expect(approvalsYml).toBeDefined();
+    expect(approvalsYml!.content).toContain('mode: observe');
   });
 
   it('emits cadenz-facilitate, cadenz-build, cadenz-build-auto, cadenz-orchestrate, and cadenz-ux anti-slop reference', () => {
@@ -94,10 +98,10 @@ describe('Cadenz v7 Phase 2 — Native agents, path-scoped rules, lifecycle hook
     mkdirSync(join(dir, 'docs', 'cadenz'), { recursive: true });
     writeFileSync(join(dir, 'docs', 'cadenz', 'state.yaml'), 'pipeline:\n  current_phase: dev\nsprint:\n  active_epic: 2\n', 'utf-8');
 
-    const preSrc = readFileSync(join(PKG_ROOT, 'src/templates/hooks/pre-compact.js'), 'utf-8')
+    const preSrc = readFileSync(join(PKG_ROOT, 'dist/templates/hooks/pre-compact.js'), 'utf-8')
       .replaceAll('{{CADENZ_DIR}}', '.cadenz')
       .replaceAll('{{OUTPUT_DIR}}', 'docs/cadenz');
-    const postSrc = readFileSync(join(PKG_ROOT, 'src/templates/hooks/post-compact.js'), 'utf-8')
+    const postSrc = readFileSync(join(PKG_ROOT, 'dist/templates/hooks/post-compact.js'), 'utf-8')
       .replaceAll('{{CADENZ_DIR}}', '.cadenz')
       .replaceAll('{{OUTPUT_DIR}}', 'docs/cadenz');
     const prePath = join(dir, '.cadenz', 'hooks', 'pre-compact.js');
@@ -123,7 +127,7 @@ describe('Cadenz v7 Phase 2 — Native agents, path-scoped rules, lifecycle hook
     expect(postOut.hookSpecificOutput.additionalContext).toContain('epic-2-context.md');
 
     // 2. TaskCompleted exits 2 when tests fail
-    const gateSrc = readFileSync(join(PKG_ROOT, 'src/templates/hooks/post-task-completed.js'), 'utf-8')
+    const gateSrc = readFileSync(join(PKG_ROOT, 'dist/templates/hooks/post-task-completed.js'), 'utf-8')
       .replaceAll('{{CADENZ_DIR}}', '.cadenz');
     const gatePath = join(dir, '.cadenz', 'hooks', 'post-task-completed.js');
     writeFileSync(gatePath, gateSrc, 'utf-8');
@@ -141,7 +145,7 @@ describe('Cadenz v7 Phase 2 — Native agents, path-scoped rules, lifecycle hook
     // 3. PostToolUse ui-lint hook emits advisory context on slop TSX
     const rtBuilt = readFileSync(join(PKG_ROOT, 'dist/runtime/cadenz-rt.mjs'), 'utf-8');
     writeFileSync(join(dir, '.cadenz', 'scripts', 'cadenz-rt.mjs'), rtBuilt, 'utf-8');
-    const uiHookSrc = readFileSync(join(PKG_ROOT, 'src/templates/hooks/post-edit-ui-lint.js'), 'utf-8')
+    const uiHookSrc = readFileSync(join(PKG_ROOT, 'dist/templates/hooks/post-edit-ui-lint.js'), 'utf-8')
       .replaceAll('{{CADENZ_DIR}}', '.cadenz');
     const uiHookPath = join(dir, '.cadenz', 'hooks', 'post-edit-ui-lint.js');
     writeFileSync(uiHookPath, uiHookSrc, 'utf-8');

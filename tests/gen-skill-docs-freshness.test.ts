@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderTemplate, findTmplFiles } from '../scripts/gen-skill-docs.mjs';
+import { renderTemplate, findTmplFiles } from '../scripts/gen-skill-docs.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..');
