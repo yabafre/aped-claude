@@ -17,6 +17,7 @@
     "bin/aped-method.js",
     "assets/brand/*.svg",
     "dist/runtime/*.mjs",
+    "dist/core/*.js",
     "src/index.js",
     "src/subcommands.js",
     "src/doctor.js",
