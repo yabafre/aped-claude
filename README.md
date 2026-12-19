@@ -12,7 +12,7 @@
 [![Node](https://img.shields.io/node/v/cadenz.svg?style=flat-square)](https://nodejs.org)
 [![License](https://img.shields.io/npm/l/cadenz.svg?style=flat-square)](./LICENSE)
 
-**Harness-First AI-Native SDLC for Claude Code & Codex.** `cadenz` scaffolds 44 skills, a zero-dependency TypeScript/Zod runtime (`aped-rt.mjs`), native `.claude/agents/`, path-scoped `.claude/rules/`, core security/coherence hooks, anti-slop UX playbooks, and conflict-free multi-worktree orchestration into any [Claude Code](https://claude.ai/download) or Codex project.
+**Harness-First AI-Native SDLC for Claude Code & Codex.** `cadenz` scaffolds 45 skills, a zero-dependency TypeScript/Zod runtime (`aped-rt.mjs`), native `.claude/agents/`, path-scoped `.claude/rules/`, core security/coherence hooks, anti-slop UX playbooks, and conflict-free multi-worktree orchestration into any [Claude Code](https://claude.ai/download) or Codex project.
 
 Cross-tool ready: skills are symlinked (or copied via `--copy` on Windows) to `.claude/skills/`, `.opencode/skills/`, and `.agents/skills/` — one source of truth, every agent sees the same scaffold. With a `.codex/` (or `.agents/`) marker present, `cadenz` also projects a conventional OpenAI Codex surface: `.agents/skills/`, `.codex/config.toml`, `.codex/hooks.json`, and a root `AGENTS.md`.
 
@@ -120,6 +120,9 @@ cadenz compact-hooks       # install PreCompact + PostCompact context recovery h
 cadenz task-completed      # install TaskCompleted exit-code-2 verification gate
 cadenz auto-format         # install PostToolUse Biome/Prettier/Ruff/gofmt hook
 cadenz ui-lint-hook        # install PostToolUse anti-slop UI/A11y linter hook
+cadenz stop-verify         # install Stop exit-code-2 verification loop hook (7.1+)
+cadenz subagent-stop       # install SubagentStop evidence-contract hook (7.1+)
+cadenz run <story>         # run fresh-context autonomous loop via claude -p / codex exec (7.1+)
 ```
 
 ### Maintenance & optional add-ons
@@ -150,7 +153,7 @@ Each opt-in subcommand also accepts `--uninstall` to remove its installed bits.
 
 ## Skill catalog
 
-`cadenz` ships **44 skills** as directories under `src/templates/skills/aped-*/`. Invoke them by name via Claude Code's Skill tool, or — recommended — let the runtime route automatically by using a phrase that matches the skill's `description:` (e.g. "create the prd", "run an architecture review", "kick off dev", "run deep recon", "forge this idea").
+`cadenz` ships **45 skills** as directories under `src/templates/skills/aped-*/`. Invoke them by name via Claude Code's Skill tool, or — recommended — let the runtime route automatically by using a phrase that matches the skill's `description:` (e.g. "create the prd", "run an architecture review", "kick off dev", "run deep recon", "forge this idea").
 
 Each skill is a directory: `SKILL.md` (entry), optional `workflow.md` (phases), optional `steps/step-NN-*.md` (micro-steps). The 10 phase skills (`aped-analyze`, `aped-prd`, `aped-ux`, `aped-arch`, `aped-epics`, `aped-story`, `aped-dev`, `aped-review`, `aped-debug`, `aped-brainstorm`) are fully decomposed into 5–10 steps each; 9 medium skills carry `SKILL.md` + `workflow.md`; the other 25 (including the 8 new v7 skills: `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`) ship as lean `SKILL.md` entries.
 

@@ -5,7 +5,7 @@ tags: [aped, personas, agents, teams]
 
 # cadenz / APED — Personas & Native Agents
 
-`cadenz` (formerly APED Method) runs work through **named personas** and **6 native Claude Code subagents** (`.claude/agents/aped-*.md`) so each agent stays in character, runs on the right model tier, and enforces strict scope boundaries across **44 skills**.
+`cadenz` (formerly APED Method) runs work through **named personas** and **6 native Claude Code subagents** (`.claude/agents/aped-*.md`) so each agent stays in character, runs on the right model tier, and enforces strict scope boundaries across **45 skills**.
 
 > 🔗 See: [Workflow](./aped-workflow.md) · [Phases](./aped-phases.md) · [Quickstart](./aped-quickstart.md)
 
@@ -242,7 +242,7 @@ A provider-agnostic ticket abstraction. Skills call `aped-ticket` methods (`crea
 
 #### Skill count
 
-`cadenz` ships **44 skills** as of v7.0.1.
+`cadenz` ships **45 skills** as of v7.1.0.
 
 ### 6.0.0 — BMAD-style skill decomposition
 

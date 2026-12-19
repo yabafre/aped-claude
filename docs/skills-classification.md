@@ -2,7 +2,7 @@
 
 This matrix classifies every shipped `cadenz` / APED skill by its dependence on `.aped/config.yaml` keys and `docs/aped/state.yaml` machinery. The distinction tells the agent (and the human reader) which skills run anywhere vs which need pipeline state to be initialized first.
 
-**v7.0.0+:** every skill is a directory (`aped-X/SKILL.md` ± `workflow.md` ± `steps/`). The count is **44 skills** (36 in v6.9.0 + 8 new v7 skills: `aped-facilitate`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`). The hard-dep "setup pointer" line lives in each skill's `SKILL.md`. Since v6.6.0, skill bodies that share boilerplate are generated from `.tmpl` sources via `scripts/gen-skill-docs.mjs`.
+**v7.1.0+:** every skill is a directory (`aped-X/SKILL.md` ± `workflow.md` ± `steps/`). The count is **45 skills** (36 in v6.9.0 + 9 v7 skills: `aped-facilitate`, `aped-customize`, `aped-build`, `aped-build-auto`, `aped-orchestrate`, `aped-recon`, `aped-forge`, `aped-ingest`, `aped-walkthrough`). The hard-dep "setup pointer" line lives in each skill's `SKILL.md`. Since v6.6.0, skill bodies that share boilerplate are generated from `.tmpl` sources via `scripts/gen-skill-docs.mjs`.
 
 > Inspired by [Matt Pocock's ADR 0001](https://github.com/mattpocock/skills/blob/main/docs/adr/0001-explicit-setup-pointer-only-for-hard-dependencies.md): hard-deps carry an explicit setup pointer; soft-deps stay token-light and reference config in vague prose only.
 
@@ -35,7 +35,7 @@ A skill is **soft-dep** if it works on any project with default config and no up
 | `aped-sprint` | Reads `sprint.stories` from `state.yaml`, dispatches each into a `git worktree`. Without an epics phase output, there's nothing to dispatch. |
 | `aped-lead` | Coordinates across the worktrees produced by `aped-sprint`. Standalone invocation has no worktrees to lead. |
 
-### Soft-dep (36)
+### Soft-dep (37)
 
 | Skill | Notes |
 |-------|-------|
@@ -75,6 +75,7 @@ A skill is **soft-dep** if it works on any project with default config and no up
 | `aped-forge` | Multi-persona adversarial idea pressure-tester (v7.0+) that hardens or kills half-formed concepts before planning. |
 | `aped-ingest` | Cited note synthesizer (v7.0+) that converts transcripts, threads, and voice memos into structured actionable notes. |
 | `aped-walkthrough` | Guided human review (v7.0+) of commits, PRs, files, or directories with risk-first ordering. |
+| `aped-customize` | 5-layer `.aped/custom/*.toml` override manager & AAIF v7 custom skill scaffolder (`--new-skill`, v7.1+). |
 
 ## Reading hard-dep setup pointers
 
@@ -92,4 +93,4 @@ Orthogonal to the hard/soft classification: every skill ships in directory form.
 | `SKILL.md` + `workflow.md` | 9 medium skills (`aped-arch-audit`, `aped-from-ticket`, `aped-sprint`, `aped-retro`, `aped-ship`, `aped-prfaq`, `aped-receive-review`, `aped-lead`, `aped-iterate`) | Skill has structured phases but no per-step micro-files. |
 | `SKILL.md` + `workflow.md` + `steps/step-NN-*.md` | 10 phase skills — `aped-story` (8 steps), `aped-dev` (8), `aped-review` (5 since 6.2.0 slim redesign), `aped-epics` (9), `aped-arch` (10), `aped-ux` (7), `aped-prd` (6), `aped-debug` (9), `aped-brainstorm` (7), `aped-analyze` (6) | Long workflows that benefit from progressive disclosure — Claude only loads the slice relevant to the current step. |
 
-Total: 25 + 9 + 10 = **44 skills** (6 ticket hard-dep + 2 sprint hard-dep + 36 soft-dep). The phase-skill `aped-review` was 12 steps in 6.1.x; the slim redesign in 6.2.0 brought it down to 5 steps (Spec / Code / Edge auditors merged the 11-persona Stage 1 / 1.5 / 2 split). Layout choice is purely about file size, not capability — a `SKILL.md`-only skill is no less capable than a fully-decomposed one.
+Total: 26 + 9 + 10 = **45 skills** (6 ticket hard-dep + 2 sprint hard-dep + 37 soft-dep). The phase-skill `aped-review` was 12 steps in 6.1.x; the slim redesign in 6.2.0 brought it down to 5 steps (Spec / Code / Edge auditors merged the 11-persona Stage 1 / 1.5 / 2 split). Layout choice is purely about file size, not capability — a `SKILL.md`-only skill is no less capable than a fully-decomposed one.

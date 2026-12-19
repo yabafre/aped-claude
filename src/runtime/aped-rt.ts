@@ -27,6 +27,7 @@ import { collectGitEvidence } from './git-evidence.js';
 import { verifyCitations } from './recon-citations.js';
 import { bisectPolluter } from './find-polluter.js';
 import { runHarnessEvals } from './eval-runner.js';
+import { runFreshContextLoop } from './loop-runner.js';
 import { spawnSync } from 'node:child_process';
 import type { StoryEvent } from './schemas.js';
 
@@ -42,6 +43,7 @@ export const RUNTIME_COMMANDS = [
   'recon-citations',
   'find-polluter',
   'eval',
+  'run',
 ] as const;
 
 export function runRuntimeCli(argv: string[]): number {
@@ -255,6 +257,46 @@ export function runRuntimeCli(argv: string[]): number {
         const report = runHarnessEvals({ projectRoot, apedDir, outputDir, k });
         process.stdout.write(JSON.stringify(report, null, 2) + '\n');
         return report.ok ? 0 : 1;
+      }
+
+      case 'run': {
+        let story = '';
+        let cwd = process.cwd();
+        let outputDir = 'docs/aped';
+        let runner: 'claude' | 'codex' = 'claude';
+        let maxIterations = 5;
+        let circuitBreakerLimit = 3;
+        let verifyCmd: string | undefined;
+        let dryRun = false;
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i]!;
+          if (a === '--story' && args[i + 1]) story = args[++i]!;
+          else if (a === '--cwd' && args[i + 1]) cwd = args[++i]!;
+          else if (a === '--output-dir' && args[i + 1]) outputDir = args[++i]!;
+          else if (a === '--runner' && args[i + 1]) {
+            const val = args[++i]!;
+            if (val === 'claude' || val === 'codex') runner = val;
+          } else if (a === '--max-iterations' && args[i + 1]) {
+            maxIterations = Number.parseInt(args[++i]!, 10) || 5;
+          } else if (a === '--circuit-breaker' && args[i + 1]) {
+            circuitBreakerLimit = Number.parseInt(args[++i]!, 10) || 3;
+          } else if (a === '--verify' && args[i + 1]) verifyCmd = args[++i]!;
+          else if (a === '--dry-run') dryRun = true;
+          else if (!a.startsWith('-') && !story) story = a;
+        }
+        if (!story) throw new Error('run requires a story key (e.g. aped-rt run 1-1-auth --dry-run)');
+        const result = runFreshContextLoop({
+          story,
+          cwd,
+          outputDir,
+          runner,
+          maxIterations,
+          circuitBreakerLimit,
+          ...(verifyCmd ? { verifyCmd } : {}),
+          dryRun,
+        });
+        process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+        return result.status === 'blocked' ? 1 : 0;
       }
 
       default:

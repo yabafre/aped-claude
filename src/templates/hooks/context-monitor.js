@@ -30,6 +30,11 @@ process.on('unhandledRejection', () => process.exit(0));
 
 const WARNING_THRESHOLD = 35;
 const CRITICAL_THRESHOLD = 25;
+// Set APED_DUMB_ZONE_MODE=1 (or explicit APED_CONTEXT_*_THRESHOLD) to enable
+// Frequent Intentional Compaction (45% used / 55% remaining WARN, 60% used / 40% remaining CRIT).
+const DUMB_ZONE = process.env.APED_DUMB_ZONE_MODE === '1' || process.env.APED_DUMB_ZONE_MODE === 'true';
+const EFFECTIVE_WARNING = Number(process.env.APED_CONTEXT_WARNING_THRESHOLD) || (DUMB_ZONE ? 55 : WARNING_THRESHOLD);
+const EFFECTIVE_CRITICAL = Number(process.env.APED_CONTEXT_CRITICAL_THRESHOLD) || (DUMB_ZONE ? 40 : CRITICAL_THRESHOLD);
 const STALE_SECONDS = 60;
 const DEBOUNCE_CALLS = 5;
 
@@ -72,11 +77,11 @@ function runHook(rawInput) {
   const limit = detectContextWindow(data);
   const usedPct = Math.round((used / limit) * 100);
   const remaining = 100 - usedPct;
-  if (remaining > WARNING_THRESHOLD) return;
+  if (remaining > EFFECTIVE_WARNING) return;
 
   const warnPath = join(tmpdir(), `aped-ctx-${sessionId}-warned.json`);
   const warnData = readWarn(warnPath);
-  const isCritical = remaining <= CRITICAL_THRESHOLD;
+  const isCritical = remaining <= EFFECTIVE_CRITICAL;
   const currentLevel = isCritical ? 'critical' : 'warning';
   const severityEscalated =
     currentLevel === 'critical' && warnData.lastLevel === 'warning';

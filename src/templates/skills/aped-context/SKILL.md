@@ -113,6 +113,14 @@ Before presenting the project context to the user, walk this checklist. Each `[ 
 - [ ] **No bare "see the codebase"** — if a convention exists, name it; if it doesn't, say so explicitly.
 - [ ] **Doc freshness classified** — every documentation file under root or `docs/` is tagged `fresh` / `stale` / `unknown` based on its mtime versus the modules it describes. Stale docs carry an explicit warning in `project-context.md`.
 
+## Compound Memory & `CLAUDE.md` / `AGENTS.md` Governance (v7)
+
+When invoked with `record` (or after an observed agent mistake):
+1. **Cost-of-Retrieval Filter (`<= 100` lines)**: keep root `CLAUDE.md` / `AGENTS.md` as a concise routing map (build/test commands, invariants, pitfalls not derivable from code). Move file-scoped rules to `.claude/rules/*.md` with `paths:` globs.
+2. **Git SHA Provenance**: stamp managed context blocks with `<!-- Verified YYYY-MM-DD against <short-sha> -->` so future refreshes inspect only `git log <sha>..HEAD`.
+3. **Mechanization Bias**: before adding a prose rule to `CLAUDE.md` or `{{OUTPUT_DIR}}/lessons.md`, propose a deterministic enforcement mechanism first (hook, linter rule, test, or `.claude/rules/*.md`). Once mechanized, tag the lesson `[MECHANIZED]` and remove redundant prose.
+4. **4-Grounds Human-Rule Ledger**: never delete a human-authored rule unless one of four grounds holds: (a) proven stale against current code/git history, (b) already mechanized by an active linter/hook/test, (c) directly contradicts a verified invariant, or (d) explicit line-by-line user approval.
+
 ## Output
 
 Write project context to `{{OUTPUT_DIR}}/project-context.md`:

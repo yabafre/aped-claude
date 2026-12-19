@@ -528,3 +528,63 @@ export function uiLintHookTemplates(c) {
     },
   ];
 }
+
+export function stopVerifyTemplates(c) {
+  const a = c.apedDir;
+  return [
+    {
+      path: `${a}/hooks/stop-verify.js`,
+      executable: true,
+      content: substitute(loadTemplate('hooks/stop-verify.js'), c),
+    },
+    {
+      path: '.claude/settings.local.json',
+      content: stringifySettings({
+        hooks: {
+          Stop: [
+            {
+              matcher: '',
+              hooks: [
+                {
+                  type: 'command',
+                  command: `\${CLAUDE_PROJECT_DIR}/${a}/hooks/stop-verify.js`,
+                  timeout: 120,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    },
+  ];
+}
+
+export function subagentStopTemplates(c) {
+  const a = c.apedDir;
+  return [
+    {
+      path: `${a}/hooks/subagent-stop.js`,
+      executable: true,
+      content: substitute(loadTemplate('hooks/subagent-stop.js'), c),
+    },
+    {
+      path: '.claude/settings.local.json',
+      content: stringifySettings({
+        hooks: {
+          SubagentStop: [
+            {
+              matcher: '',
+              hooks: [
+                {
+                  type: 'command',
+                  command: `\${CLAUDE_PROJECT_DIR}/${a}/hooks/subagent-stop.js`,
+                  timeout: 5,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    },
+  ];
+}
